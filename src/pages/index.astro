@@ -53,7 +53,11 @@ const command = (name: string) => `open ${name.toLowerCase().replaceAll(" ", "-"
   <Band id="about" title="What I Care About" tone="paper">
     <ul class="grid four">
       {values.map(({ title, text, scene }) => (
-        <li class="pane" data-scene={scene}>
+        <li class="pane">
+          <div class="scene" aria-hidden="true">
+            <canvas data-scene={scene}></canvas>
+          </div>
+
           <div class="inside">
             <h3>{title}</h3>
             <p>{text}</p>
@@ -164,5 +168,17 @@ const command = (name: string) => `open ${name.toLowerCase().replaceAll(" ", "-"
         </li>
       ))}
     </ul>
+
+    <div class="scene ending" slot="after" aria-hidden="true">
+      <canvas data-scene="ending"></canvas>
+    </div>
   </Band>
+
+  <script>
+    import { startEdges } from "../scripts/edges";
+    import { startScenes } from "../scripts/scenes";
+
+    startEdges();
+    startScenes();
+  </script>
 </Base>

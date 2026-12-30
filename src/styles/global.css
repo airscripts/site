@@ -522,6 +522,22 @@ canvas {
   transition: background var(--turn);
 }
 
+/* The hills lie on the section above, which is why the first pixel overlaps. */
+.edge {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  background: var(--surface);
+  pointer-events: none;
+  transition: background var(--turn);
+}
+
+/* The picture that closes the page reaches its lower edge. */
+.band:has(> .ending) {
+  padding-bottom: 0;
+}
+
 .first {
   --surface: var(--first);
 
@@ -577,6 +593,23 @@ canvas {
 .pane:focus-within {
   box-shadow: 9px 9px 0 var(--lift);
   transform: translate(-6px, -6px);
+}
+
+.scene {
+  height: 11rem;
+  overflow: hidden;
+  border-bottom: var(--pixel) solid var(--line);
+}
+
+.scene canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.scene.ending {
+  height: 18.125rem;
+  margin-top: 2.5rem;
+  border: 0;
 }
 
 .tab {
