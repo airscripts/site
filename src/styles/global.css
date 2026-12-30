@@ -199,6 +199,12 @@ h2 {
   text-wrap: balance;
 }
 
+/* Only for text so large that a single word is wider than its box. */
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}
+
 h3 {
   margin-bottom: 0.5rem;
   font: 700 1.125rem/1.3 var(--font-mono);
@@ -276,7 +282,7 @@ canvas {
 .bar .wrap {
   display: flex;
   align-items: center;
-  gap: 0 min(1.625rem, 3vw);
+  gap: 0 min(1.625rem, 6.5vw);
   min-height: var(--bar);
 }
 
@@ -430,7 +436,7 @@ canvas {
 }
 
 .menu a {
-  font: 400 3.25rem/1 var(--font-pixel);
+  font: 400 min(3.25rem, 16vw) / 1 var(--font-pixel);
   text-decoration: none;
 }
 
@@ -781,6 +787,21 @@ canvas {
   }
 }
 
+/* A small screen with very large text: the source and the date stand below each other. */
+@media (max-width: 15em) {
+  .posts li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .posts .chip {
+    justify-self: start;
+  }
+
+  .posts time {
+    text-align: left;
+  }
+}
+
 .links {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
   gap: 0.75rem;
@@ -838,6 +859,7 @@ canvas {
 
 .count {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 0.5625rem 1.125rem;
   border-bottom: 4px solid var(--line);

@@ -49,6 +49,9 @@ export function startStory() {
   let current = -1;
   let lockedUntil = 0;
   let isLocked = false;
+  /** The chapter that was at the top when the visitor last scrolled the list. */
+  let reading = 0;
+  let width = innerWidth;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   let talking: ReturnType<typeof setTimeout> | undefined;
 
@@ -138,7 +141,6 @@ export function startStory() {
   const fit = () => {
     const wasLocked = isLocked;
     const top = scrollY;
-    const reading = wasLocked ? current : nearest();
 
     // Measuring makes the page short for a moment, which also loses the place in the list.
     story.classList.add("locked");
@@ -150,11 +152,18 @@ export function startStory() {
     steps.hidden = !isLocked;
 
     if (!isLocked) {
-      if (wasLocked) cards[current]!.scrollIntoView({ behavior: "instant" });
+      if (wasLocked) reading = current;
+
+      if (wasLocked || innerWidth !== width)
+        cards[reading]!.scrollIntoView({ behavior: "instant" });
       else scrollTo({ top, behavior: "instant" });
+
+      width = innerWidth;
 
       return;
     }
+
+    width = innerWidth;
 
     if (!wasLocked && current >= 0) goTo(reading, true);
 
@@ -165,7 +174,18 @@ export function startStory() {
 
   fit();
   goTo(Math.max(0, named), true);
+  reading = current;
   addEventListener("resize", fit);
+
+  // By the time of a rotation the cards have moved, so the place has to be known before. The
+  // scroll that a rotation causes by itself comes with a new width and does not count.
+  addEventListener(
+    "scroll",
+    () => {
+      if (!isLocked && innerWidth === width) reading = nearest();
+    },
+    { passive: true },
+  );
   // Fonts change how tall the cards are.
   void document.fonts.ready.then(fit);
 

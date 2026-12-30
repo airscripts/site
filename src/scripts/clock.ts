@@ -24,11 +24,19 @@ export const isCalm = () => calm.matches;
 export function startClock(draw: Draw): () => void {
   let time = 1;
   let before = performance.now();
+  let wasCalm = isCalm();
 
   const drawStill = () => draw({ time, step: 0, still: true });
 
   const loop = (now: number) => {
     requestAnimationFrame(loop);
+
+    // Asking for less motion ends at a still picture. The event for it may never come while a loop
+    // reads the setting in every frame.
+    if (isCalm() !== wasCalm) {
+      wasCalm = isCalm();
+      drawStill();
+    }
 
     if (now - before < INTERVAL || document.hidden || isCalm()) return;
 
@@ -45,7 +53,6 @@ export function startClock(draw: Draw): () => void {
   addEventListener("resize", () => {
     if (isCalm()) drawStill();
   });
-  calm.addEventListener("change", drawStill);
 
   return drawStill;
 }

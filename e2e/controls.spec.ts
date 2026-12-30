@@ -101,3 +101,14 @@ test("without scripts every post on the page can be read", async ({ browser }) =
   await expect(page.locator(".posts li:not(:visible)")).toHaveCount(0);
   await context.close();
 });
+
+test("less motion during a sunset ends it at once", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#theme").click();
+  await page.waitForTimeout(300);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.theme), { timeout: 1500 })
+    .toBe("night");
+});
