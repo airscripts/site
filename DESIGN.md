@@ -89,7 +89,17 @@ small scenes beside the values, and `src/story/` what grows in the story.
 The game is part of the site: the same Pyro, the same landscape, and no server. `src/game/` holds the
 rules, which know nothing of the browser, and what draws them. Both are plain TypeScript.
 
-- **Fair:** `bodies.ts` follows what is drawn, less its outermost two or three units. What looks like
+- **Story:** the volcano woke up. Pyro takes the last egg on its back and runs, and the lava comes
+  after it. In Beyond one is safe for a moment, then it begins again.
+- **Hatching:** feathers warm the egg. When Pyro falls, a warm egg opens by tapping or holding, before
+  the lava is there. The hatchling is small and slower, and grows in steps. It works in the Daily
+  Run too, because everybody has to earn it there.
+- **Powers:** nine, and each changes how one plays: a ride on a ptero, a giant that shakes the ground,
+  chicks that run along. A new one needs its rule in `run.ts`, a sign in `hazards.ts`, and a text in
+  `powers.ts`.
+- **Egg Shield:** a shell that follows the outline of Pyro in every pose (`shell.ts`) and a piece on
+  the head. Nothing ever covers the face.
+- **Fair:** `bodies.ts` follows what is drawn, less a hair's breadth and what is thin. What looks like
   a hit is one. Change a picture and its body together. A robot in the tests must pass every course.
 - **Hard:** the run gets faster for 4,000 meters, obstacles come in groups, and some come closer.
 - **Seven lands:** each brings its colors (`moods.ts`), plants (`scenery.ts`), obstacles
@@ -98,6 +108,7 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   where a meteor will land.
 - **The Nest:** feathers buy longer powers and things for one run. Never money. The Daily Run takes
   nothing along, so it is the same for everybody.
+- **Flashing:** nothing flashes more than three times in a second.
 - **Sound:** off until the visitor turns it on. A combo adds voices to the tune.
 - **Start screen:** one key, one word, and one short line for each move. Everything else is a button.
 - **Shared picture:** the name, the score, and the address, in the pixel letters, and nothing else.

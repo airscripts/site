@@ -31,7 +31,20 @@ const JINGLES = {
     [392, 0, 0.08],
     [262, 0.08, 0.14],
   ],
-  revived: [
+  fallen: [
+    [392, 0, 0.1],
+    [294, 0.1, 0.1],
+    [220, 0.2, 0.2],
+  ],
+  crack: [
+    [1568, 0, 0.03],
+    [880, 0.03, 0.04],
+  ],
+  gild: [
+    [1319, 0, 0.05],
+    [1760, 0.05, 0.08],
+  ],
+  hatched: [
     [262, 0, 0.08],
     [392, 0.08, 0.08],
     [523, 0.16, 0.08],
@@ -71,11 +84,11 @@ export class Sounds {
 
   private context: AudioContext | undefined;
 
-  /** A browser allows sound only after a touch or a key, and by the first call there was one. */
+  /** A browser allows sound only from within a touch or a key, so each run begins with a call. */
   open(): AudioContext {
     this.context ??= new AudioContext();
 
-    if (this.context.state === "suspended") void this.context.resume();
+    if (this.context.state !== "running") void this.context.resume();
 
     return this.context;
   }

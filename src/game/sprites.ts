@@ -1,9 +1,11 @@
 import type { Plumage } from "../world/raptor/skins";
+import { drawEgg } from "../world/egg";
 import { drawRaptor, type Pose } from "../world/raptor";
 import { drawSprite, type SpritePart } from "../world/sprite";
 import { createCanvas } from "../world/stamp";
 import type { Hazard } from "./bodies";
 import { HAZARD_FRAMES, paintHazard } from "./hazards";
+import { paintShell } from "./shell";
 import type { ZoneName } from "./zones";
 
 /** Room for the largest picture, in units of the stage: tail, claws, and open feathers. */
@@ -17,8 +19,25 @@ const NIGHTS = 6;
 /** Pictures for one turn of the legs. */
 export const STRIDES = 20;
 
-/** So many pictures stay. At the largest size they take about 50 MB. */
+/** So many pictures stay. At the largest size they take about 36 MB. */
 const KEPT = 200;
+
+interface Look {
+  night: number;
+  plumage: Plumage;
+  /** How large it is, compared with a grown one. */
+  size: number;
+  /** Whether a shell protects it. */
+  shelled: boolean;
+}
+
+/** Where the middle and the ground are in a picture. */
+interface Place {
+  middle: number;
+  feet: number;
+}
+
+type Paint = (context: CanvasRenderingContext2D, place: Place) => void;
 
 /** Every picture is painted once and then only copied, which leaves time for 60 of them a second. */
 export class Sprites {
@@ -39,13 +58,70 @@ export class Sprites {
     ground: number,
     name: string,
     pose: Pose,
-    { night, plumage }: { night: number; plumage: Plumage },
+    { night, plumage, size, shelled }: Look,
   ) {
     const step = Math.round(night * NIGHTS);
 
-    this.draw(context, x, ground, `raptor ${name} ${plumage} ${step}`, (inner, middle, feet) => {
-      drawRaptor(inner, middle, feet, this.scale, pose, { night: step / NIGHTS, plumage });
+    const known = `${name} ${size.toFixed(2)} ${pose.shell}`;
+
+    const raptor = this.picture(`raptor ${known} ${plumage} ${step}`, size, (inner, place) => {
+      drawRaptor(inner, place.middle, place.feet, this.scale * size, pose, {
+        night: step / NIGHTS,
+        plumage,
+      });
     });
+
+    if (shelled) {
+      const shell = this.picture(`shell ${known}`, size, (inner, { feet }) => {
+        paintShell(inner, raptor, feet, this.scale);
+      });
+
+      this.copy(context, x, ground, shell, size);
+    }
+
+    this.copy(context, x, ground, raptor, size);
+  }
+
+  egg(
+    context: CanvasRenderingContext2D,
+    x: number,
+    ground: number,
+    { crack, tilt, night, size }: { crack: number; tilt: number; night: number; size: number },
+  ) {
+    const step = Math.round(night * NIGHTS);
+    const cracked = Math.round(crack * 9) / 9;
+
+    this.draw(
+      context,
+      x,
+      ground,
+      `egg ${cracked} ${tilt} ${size.toFixed(2)} ${step}`,
+      (inner, { middle, feet }) => {
+        drawEgg(inner, middle, feet, this.scale * size, {
+          crack: cracked,
+          tilt,
+          peek: true,
+          night: step / NIGHTS,
+        });
+      },
+    );
+  }
+
+  /** The friendly ptero that carries Pyro, looking ahead. */
+  mount(context: CanvasRenderingContext2D, x: number, ground: number, frame: number) {
+    const size = 1.9;
+
+    const mount = this.picture(`mount ${frame}`, size, (inner, { middle, feet }) => {
+      inner.translate(middle * 2, 0);
+      inner.scale(-1, 1);
+      paintHazard(inner, "low", middle, feet, this.scale * size, {
+        frame,
+        night: 0,
+        zone: "meadow",
+      });
+    });
+
+    this.copy(context, x, ground, mount, size);
   }
 
   hazard(
@@ -63,7 +139,7 @@ export class Sprites {
       x,
       ground,
       `${hazard} ${frame} ${step} ${hazard === "roller" ? zone : ""}`,
-      (inner, middle, feet) => {
+      (inner, { middle, feet }) => {
         paintHazard(inner, hazard, middle, feet, this.scale, { frame, night: step / NIGHTS, zone });
       },
     );
@@ -77,7 +153,7 @@ export class Sprites {
     name: string,
     parts: () => SpritePart[],
   ) {
-    this.draw(context, x, ground, name, (inner, middle, feet) => {
+    this.draw(context, x, ground, name, (inner, { middle, feet }) => {
       drawSprite(inner, parts(), middle, feet, this.scale);
     });
   }
@@ -87,17 +163,27 @@ export class Sprites {
     x: number,
     ground: number,
     name: string,
-    paint: (context: CanvasRenderingContext2D, middle: number, feet: number) => void,
+    paint: Paint,
   ) {
-    const middle = Math.round((WIDTH / 2) * this.scale);
-    const feet = Math.round(ABOVE * this.scale);
+    this.copy(context, x, ground, this.picture(name, 1, paint));
+  }
+
+  /** A larger one needs a larger picture. */
+  private placeFor(size: number): Place {
+    const scale = this.scale * Math.max(1, size);
+
+    return { middle: Math.round((WIDTH / 2) * scale), feet: Math.round(ABOVE * scale) };
+  }
+
+  private picture(name: string, size: number, paint: Paint): HTMLCanvasElement {
+    const { middle, feet } = this.placeFor(size);
 
     let picture = this.pictures.get(name);
 
     if (!picture) {
       const inner = createCanvas(middle * 2, feet + Math.ceil(BELOW * this.scale));
 
-      paint(inner, middle, feet);
+      paint(inner, { middle, feet });
       picture = inner.canvas;
     }
 
@@ -106,6 +192,18 @@ export class Sprites {
     this.pictures.set(name, picture);
 
     if (this.pictures.size > KEPT) this.pictures.delete(this.pictures.keys().next().value!);
+
+    return picture;
+  }
+
+  private copy(
+    context: CanvasRenderingContext2D,
+    x: number,
+    ground: number,
+    picture: HTMLCanvasElement,
+    size = 1,
+  ) {
+    const { middle, feet } = this.placeFor(size);
 
     context.drawImage(picture, Math.round(x) - middle, Math.round(ground) - feet);
   }

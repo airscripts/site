@@ -7,7 +7,7 @@ import { Music } from "../game/music";
 import { find, say } from "../game/page";
 import { POWER_NAMES } from "../game/powers";
 import { dayOf, seedOf } from "../game/random";
-import { type Book, loadBook, saveBook, turnTo, write } from "../game/records";
+import { type Book, loadBook, saveBook, turnTo, unpack, write } from "../game/records";
 import { savePicture, share, showResult } from "../game/result";
 import { type Entry, rivals, rivalsOf } from "../game/rivals";
 import { type Event, Run, TICK } from "../game/run";
@@ -100,6 +100,7 @@ export function startGame() {
 
   const enter = (next: State) => {
     state = next;
+    if (next === "running" && book.sound) sounds.open();
     game.dataset.state = next;
     if (next !== "running") music.stop(next === "over");
 
@@ -116,6 +117,9 @@ export function startGame() {
         ? new Run(Math.floor(Math.random() * 2 ** 32), book)
         : new Run(seedOf(day), emptyKit());
 
+    // It is gone from here on, whatever becomes of the run.
+    if (day === undefined) keep(unpack(book));
+
     others = day === undefined ? rivals : rivalsOf(day);
     won = [];
     dark = currentTheme() === "night";
@@ -124,6 +128,7 @@ export function startGame() {
     countdown = 0;
 
     hud.begin(others);
+    hud.announce("Run! The lava is coming");
     enter("running");
     stage.focus({ preventScroll: true });
     say("Go!");
@@ -150,9 +155,10 @@ export function startGame() {
 
     keep(write(book, run, day));
 
-    won.push(
-      ...achievements.filter(({ id }) => book.achievements.includes(id) && !known.includes(id)),
-    );
+    // Whoever deletes the records in a pause wins some of them twice in one run.
+    const told = new Set([...known, ...won.map(({ id }) => id)]);
+
+    won.push(...achievements.filter(({ id }) => book.achievements.includes(id) && !told.has(id)));
 
     hud.hideToast();
     menus.refresh();
@@ -179,19 +185,30 @@ export function startGame() {
         hud.announce(POWER_NAMES[event.power].name);
         break;
       case "spell":
-        hud.announce(HAPPENINGS[event.spell].text);
+        hud.announce(HAPPENINGS[event.spell].text, true);
         break;
       case "zone":
         hud.announce(ZONES.find(({ name }) => name === event.zone)!.title);
+        if (event.zone === "beyond") hud.announce("Safe! For a moment");
+        if (event.zone === "meadow") hud.announce("It wakes up again. Run!");
         break;
       case "guest":
-        hud.announce(GUESTS[event.guest].text);
+        hud.announce(`${GUESTS[event.guest].text} +${GUESTS[event.guest].feathers} feathers`);
         break;
       case "saved":
         hud.announce("The shell broke, you did not");
         break;
-      case "revived":
-        hud.announce("Up again, from the ashes");
+      case "fallen":
+        hud.insist("Tap to hatch!");
+        say("You fell, and the lava is coming. Press Jump again and again to hatch your egg.");
+        break;
+      case "hatched":
+        hud.insist();
+        hud.announce(event.feathers > 0 ? `Hatched! +${event.feathers} feathers` : "Hatched!");
+        say("The egg hatched. Run!");
+        break;
+      case "end":
+        hud.insist();
         break;
     }
   };
@@ -217,7 +234,7 @@ export function startGame() {
 
   /** The combo adds voices to the tune, and the speed of the run hurries it a little. */
   const playAlong = () => {
-    if (!book.sound || !book.music) return music.stop();
+    if (!book.sound || !book.music || run.hatching) return music.stop();
 
     const { multiplier, zone = "meadow", speed } = run;
     const level = multiplier >= 6 ? 3 : multiplier >= 4 ? 2 : multiplier >= 2 ? 1 : 0;
@@ -285,6 +302,8 @@ export function startGame() {
   const onKey = (event: KeyboardEvent) => {
     const { code, repeat, target } = event;
 
+    // Those belong to the browser.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (document.querySelector("dialog[open]")) return;
 
     // A key that is still held from the run must not press the button that has the focus now.
@@ -304,6 +323,7 @@ export function startGame() {
     if (code === "KeyM" && target === stage) {
       keep({ ...book, sound: !book.sound });
       menus.refresh();
+      say(book.sound ? "Sound on." : "Sound off.");
 
       return;
     }

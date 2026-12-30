@@ -302,7 +302,8 @@ export function head(pose: Head): Drawn {
   function cap(): Part[] {
     if (!pose.shell) return [];
 
-    const [x, y] = place([-1.4, -3.6]);
+    // A grown head has its eyes further up, so the piece sits further back.
+    const [x, y] = place([aged(-1.4, -4.6), aged(-3.6, -5.4)]);
     const dome = oval(x, y, 11, 10.6);
 
     return [

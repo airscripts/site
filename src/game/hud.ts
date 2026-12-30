@@ -11,6 +11,7 @@ export class Hud {
   private readonly rival = find("rival");
   private readonly feathers = find("gathered");
   private readonly powers = find("powers");
+  private readonly warmth = find("warmth");
   private readonly combo = find("combo");
   private readonly multiplier = find("multiplier");
   private readonly comboTime = find("combo-time");
@@ -20,18 +21,33 @@ export class Hud {
   private ahead: Entry | undefined;
   private waiting: string[] = [];
   private left = 0;
+  private isWarm = false;
+  /** What stays until it is done. */
+  private urgent: string | undefined;
 
   begin(others: readonly Entry[]) {
     this.others = others;
     this.ahead = nextRival(others, 0);
     this.waiting = [];
     this.left = 0;
+    this.isWarm = false;
+    this.urgent = undefined;
     this.toast.hidden = true;
   }
 
-  /** Shows TEXT for a moment, after what came before it. */
-  announce(text: string) {
-    this.waiting.push(text);
+  /** Shows TEXT for a moment, after what came before it, or at once when it is a WARNING. */
+  announce(text: string, warning = false) {
+    if (!warning) this.waiting.push(text);
+    else {
+      this.waiting.unshift(text);
+      this.left = 0;
+    }
+  }
+
+  /** Shows TEXT until it is called again, without one. */
+  insist(text?: string) {
+    this.urgent = text;
+    this.left = 0;
   }
 
   /** Shows NUMBER large, or nothing any more. */
@@ -61,6 +77,11 @@ export class Hud {
     const { ahead } = this;
 
     put(this.rival, ahead ? `Next: ${ahead.name} ${show(ahead.score)}` : "Nobody is ahead");
+
+    this.warmth.style.scale = `${run.warmth.toFixed(2)} 1`;
+
+    if (run.warmth === 1 && !this.isWarm) this.announce("Your egg is warm");
+    this.isWarm = run.warmth === 1;
 
     this.combo.hidden = run.multiplier === 1;
     put(this.multiplier, `x${run.multiplier}`);
@@ -98,6 +119,13 @@ export class Hud {
   }
 
   private showToast(step: number) {
+    if (this.urgent) {
+      this.toast.hidden = false;
+      put(this.toast, this.urgent);
+
+      return;
+    }
+
     this.left -= step;
 
     if (this.left > 0) return;

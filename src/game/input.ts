@@ -25,6 +25,9 @@ export class Controls {
   /** Presses that nobody has read yet: a quick tap may end before the next picture. */
   private readonly fresh = new Set<keyof Input>();
 
+  /** What was read last. */
+  private last: Input = { jump: false, duck: false };
+
   constructor({ stage, jump, duck, isPlaying }: Options) {
     addEventListener("keydown", (event) => {
       if (!isPlaying() || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -86,9 +89,19 @@ export class Controls {
   read(): Input {
     const all = [...this.held.values(), ...this.fresh];
 
-    this.fresh.clear();
+    const isDown = (does: keyof Input) => {
+      // A new press while the last one still counts as held: let go for a moment, or quick taps
+      // would run together into one.
+      if (this.fresh.has(does) && this.last[does]) return false;
 
-    return { jump: all.includes("jump"), duck: all.includes("duck") };
+      this.fresh.delete(does);
+
+      return all.includes(does);
+    };
+
+    this.last = { jump: isDown("jump"), duck: isDown("duck") };
+
+    return this.last;
   }
 
   release() {

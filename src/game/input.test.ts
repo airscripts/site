@@ -58,6 +58,16 @@ describe("the controls", () => {
     expect([controls.read().jump, controls.read().jump]).toEqual([true, false]);
   });
 
+  it("tell quick taps apart, even when the next begins before anybody looks", () => {
+    finger(jump, "pointerdown", 100, 1);
+    const first = controls.read().jump;
+
+    finger(page, "pointerup", 100, 1);
+    finger(jump, "pointerdown", 100, 2);
+
+    expect([first, controls.read().jump, controls.read().jump]).toEqual([true, false, true]);
+  });
+
   it("duck with the button, or by moving a finger down", () => {
     finger(duck, "pointerdown", 100, 2);
     expect(controls.read()).toEqual({ jump: false, duck: true });

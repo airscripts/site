@@ -44,8 +44,12 @@ export function paintPostcard(run: Run, look: Look): HTMLCanvasElement {
   const { things } = run;
 
   run.things = things.filter(({ x }) => Math.abs(x - run.x) > CLEAR);
-  scene.draw(run, 0, { ...look, time: 1.2, calm: false, waiting: false, posing: true });
-  run.things = things;
+
+  try {
+    scene.draw(run, 0, { ...look, time: 1.2, calm: false, waiting: false, posing: true });
+  } finally {
+    run.things = things;
+  }
 
   const context = createCanvas(WIDTH, HEIGHT);
 

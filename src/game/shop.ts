@@ -1,7 +1,7 @@
 import type { Power } from "./course";
 
 /** What stays once it is bought, step by step. */
-export type Upgrade = "magnet" | "dash" | "slow" | "double" | "luck";
+export type Upgrade = Exclude<Power, "egg" | "pack"> | "luck";
 
 /** What is used up by the next Endless Run. */
 export type Supply = "egg" | "start" | "phoenix";
@@ -11,34 +11,53 @@ interface Offer {
   text: string;
 }
 
+/** How much longer one step makes a power last, in seconds. */
+const LONGER = { magnet: 2, dash: 0.6, slow: 1, double: 2, ride: 0.8, rex: 0.8, gold: 1 };
+
 export const UPGRADES: Record<Upgrade, Offer & { prices: readonly number[] }> = {
   magnet: {
     name: "Stronger Magnet",
-    text: "Lasts 2 s longer.",
+    text: `Lasts ${LONGER.magnet} s longer.`,
     prices: [80, 200, 450, 900, 1_800],
   },
-  dash: { name: "Longer Dash", text: "Lasts 0.6 s longer.", prices: [120, 300, 700, 1_400, 2_800] },
+  dash: {
+    name: "Longer Dash",
+    text: `Lasts ${LONGER.dash} s longer.`,
+    prices: [120, 300, 700, 1_400, 2_800],
+  },
   slow: {
     name: "Deeper Breath",
-    text: "Slow Time, 1 s longer.",
+    text: `Slow Time, ${LONGER.slow} s longer.`,
     prices: [80, 200, 450, 900, 1_800],
   },
   double: {
     name: "Double Trouble",
-    text: "Lasts 2 s longer.",
+    text: `Lasts ${LONGER.double} s longer.`,
+    prices: [100, 250, 600, 1_200, 2_400],
+  },
+  ride: {
+    name: "Loyal Ptero",
+    text: `Carries you ${LONGER.ride} s longer.`,
+    prices: [120, 300, 700, 1_400, 2_800],
+  },
+  rex: {
+    name: "Bigger Bones",
+    text: `Rex Mode, ${LONGER.rex} s longer.`,
+    prices: [120, 300, 700, 1_400, 2_800],
+  },
+  gold: {
+    name: "Golden Claws",
+    text: `Lasts ${LONGER.gold} s longer.`,
     prices: [100, 250, 600, 1_200, 2_400],
   },
   luck: { name: "Lucky Bone", text: "Powers come sooner.", prices: [250, 800, 2_500] },
 };
 
 export const SUPPLIES: Record<Supply, Offer & { price: number }> = {
-  egg: { name: "Packed Egg", text: "Start with an Egg Shield.", price: 60 },
-  start: { name: "Head Start", text: "Dash through the first 300 meters.", price: 120 },
-  phoenix: { name: "Phoenix Feather", text: "Get up once after the end.", price: 250 },
+  egg: { name: "Packed Shell", text: "Start with an Egg Shield.", price: 60 },
+  start: { name: "Head Start", text: "Dash through about 300 meters.", price: 120 },
+  phoenix: { name: "Warm Egg", text: "Your egg is warm from the start.", price: 250 },
 };
-
-/** How much longer one step makes a power last, in seconds. */
-const LONGER: Partial<Record<Power, number>> = { magnet: 2, dash: 0.6, slow: 1, double: 2 };
 
 export type Levels = Record<Upgrade, number>;
 export type Supplies = Record<Supply, boolean>;
@@ -50,12 +69,12 @@ export interface Kit {
 }
 
 export const emptyKit = (): Kit => ({
-  levels: { magnet: 0, dash: 0, slow: 0, double: 0, luck: 0 },
+  levels: { magnet: 0, dash: 0, slow: 0, double: 0, ride: 0, rex: 0, gold: 0, luck: 0 },
   supplies: { egg: false, start: false, phoenix: false },
 });
 
 export const extraSeconds = (power: Power, levels: Levels) =>
-  power === "egg" ? 0 : (LONGER[power] ?? 0) * levels[power];
+  power === "egg" || power === "pack" ? 0 : LONGER[power] * levels[power];
 
 /** From 0 to 1: how much sooner powers come. */
 export const luckOf = (levels: Levels) => levels.luck * 0.12;

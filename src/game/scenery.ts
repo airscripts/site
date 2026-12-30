@@ -204,7 +204,8 @@ export class Scenery {
   private forms = new Map<string, Form>();
   private unit = 0;
 
-  draw(view: View, scale: number, palms: () => readonly HTMLCanvasElement[]) {
+  /** Where nothing moves by, all of them belong to the place STILL. */
+  draw(view: View, scale: number, palms: () => readonly HTMLCanvasElement[], still?: ZoneName) {
     const { context, width, height, unit, offset } = view;
     const key = `${view.mood?.key} ${unit}`;
 
@@ -224,7 +225,7 @@ export class Scenery {
 
     for (let index = first; index < first + width / gap + 3; index += 1) {
       const came = Math.max(0, (index * gap - width) / SPEED / scale / METER);
-      const { name } = zoneAt(came);
+      const name = still ?? zoneAt(came).name;
       const kind = Math.floor(noise(index + 4) * 3);
       const picture = name === "meadow" ? palms()[kind]! : this.picture(name, kind, view);
       const x = index * gap + noise(index) * gap * 0.5 - shift;
@@ -247,7 +248,6 @@ export class Scenery {
     const made = paint(form, view);
 
     this.forms.set(key, form);
-
     this.pictures.set(key, made);
 
     return made;

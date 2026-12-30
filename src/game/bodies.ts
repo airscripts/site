@@ -18,8 +18,8 @@ export type Hazard =
 /** A part of a body, around the place where it stands: from left to right, and from low to high. */
 export type Box = readonly [left: number, right: number, low: number, high: number];
 
-/** The boxes follow what is drawn and leave out its outermost two or three units, so what looks like
- * a hit is one, and a hair's breadth is none. */
+/** The boxes follow what is drawn, so what looks like a hit is one. They leave out a hair's breadth
+ * all around, and what is thin: beaks, tails, twigs, and flames. */
 export const BODIES: Record<Hazard, readonly Box[]> = {
   rock: [[-9, 10, 0, 17]],
   rocks: [[-26, 25, 0, 17]],
@@ -83,6 +83,12 @@ export const widthOf = (hazard: Hazard) => {
 
   return right - Math.min(...boxes.map((box) => box[0]));
 };
+
+/** BOXES of somebody who is SIZE times as large. */
+export const sized = (boxes: readonly Box[], size: number): readonly Box[] =>
+  size === 1
+    ? boxes
+    : boxes.map(([left, right, low, high]) => [left * size, right * size, low * size, high * size]);
 
 /** How far apart two bodies are where one is above the other, or nothing when neither is. A number
  * below zero says that they touch. */

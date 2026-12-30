@@ -6,6 +6,19 @@ import { achievements } from "../game/achievements";
 import { POWER_NAMES } from "../game/powers";
 import { SUPPLIES, UPGRADES } from "../game/shop";
 
+const SWITCHES = [
+  { id: "sound", name: "Sound", text: "Jumps, feathers, and crashes." },
+  { id: "music", name: "Music", text: "One tune for each land." },
+  { id: "easy", name: "Easy Pace", text: "A fifth slower. Records count." },
+  { id: "calm", name: "Less Motion", text: "The land stands still." },
+];
+
+/** It is no power, but one wants to read about it in the same place. */
+const WARM_EGG = {
+  name: "Warm Egg",
+  text: "100 feathers warm the egg on your back. Fall, and it hatches if you tap faster than the lava.",
+};
+
 /** What a key, or a finger, does. */
 const MOVES = [
   { name: "Jump", key: "Space", touch: "Tap", text: "Hold to go higher." },
@@ -53,6 +66,7 @@ const MOVES = [
         </p>
         <p class="rival" id="rival"></p>
         <p id="gathered"></p>
+        <i class="warmth" id="warmth"></i>
       </div>
 
       <button class="tool" id="pause" type="button" aria-label="Pause">
@@ -79,7 +93,7 @@ const MOVES = [
           <h2 id="ready-title">Pyro Run</h2>
           <button class="sound-toggle" type="button" data-sound></button>
         </header>
-        <p>How far can you get before the volcano wins?</p>
+        <p>The volcano woke up. Take the last egg and run!</p>
 
         <ul class="keys">
           {MOVES.map(({ name, key, touch, text }) => (
@@ -268,6 +282,7 @@ const MOVES = [
         Feathers come only from running, never from money. The Daily Run takes nothing along, so it
         is the same for everybody.
       </p>
+      <p class="hide" role="status"></p>
     </dialog>
 
     <dialog class="sheet" id="awards" aria-labelledby="awards-title">
@@ -306,51 +321,48 @@ const MOVES = [
       </form>
       <h2 id="settings-title">Settings</h2>
 
-      <div class="switches">
-        <label>
-          <input type="checkbox" id="sound" />
-          <span>
-            <b>Sound</b> Made in your browser, note by note.
-          </span>
-        </label>
-        <label>
-          <input type="checkbox" id="music" />
-          <span>
-            <b>Music</b> A tune for each land, when the sound is on.
-          </span>
-        </label>
-        <label>
-          <input type="checkbox" id="easy" />
-          <span>
-            <b>Easy Pace</b> Everything runs a fifth slower. Records count.
-          </span>
-        </label>
-        <label>
-          <input type="checkbox" id="calm" />
-          <span>
-            <b>Less Motion</b> A still landscape, without shaking.
-          </span>
-        </label>
-      </div>
+      <ul class="switches">
+        {SWITCHES.map(({ id, name, text }) => (
+          <li>
+            <label for={id}>
+              <b>{name}</b>
+              <span>{text}</span>
+            </label>
+            <input type="checkbox" role="switch" id={id} />
+          </li>
+        ))}
+      </ul>
 
-      <h3>The Powers</h3>
+      <p class="tiles">
+        <button type="button" data-open="guide">
+          The Powers
+        </button>
+        <button type="button" id="forget">
+          Delete Records
+        </button>
+      </p>
+      <p class="fine" id="forget-hint" role="status">
+        Records are kept only in this browser.
+      </p>
+    </dialog>
+
+    <dialog class="sheet" id="guide" aria-labelledby="guide-title">
+      <form method="dialog">
+        <button class="shut" aria-label="Close">
+          <i></i>
+          <i></i>
+        </button>
+      </form>
+      <h2 id="guide-title">The Powers</h2>
+
       <dl class="legend">
-        {Object.values(POWER_NAMES).map(({ name, text }) => (
+        {[...Object.values(POWER_NAMES), WARM_EGG].map(({ name, text }) => (
           <div>
             <dt>{name}</dt>
             <dd>{text}</dd>
           </div>
         ))}
       </dl>
-
-      <p class="more">
-        <button type="button" id="forget">
-          Delete My Records
-        </button>
-      </p>
-      <p class="fine" id="forget-hint">
-        Records are kept only in this browser.
-      </p>
     </dialog>
   </div>
 

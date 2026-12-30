@@ -146,7 +146,7 @@ const look = (zone: ZoneName, isNight: boolean): Look =>
 const TURN = 70;
 const STEPS = 14;
 
-export interface Mood extends Omit<Look, "tones" | "dark"> {
+interface Mood extends Omit<Look, "tones" | "dark"> {
   key: string;
   colors: Colors;
   /** From 0, day, to 1, night. */

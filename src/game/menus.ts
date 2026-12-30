@@ -16,7 +16,7 @@ interface Options {
 }
 
 const SURE = "Yes, Delete Them";
-const ASK = "Delete My Records";
+const ASK = "Delete Records";
 const HINT = "Records are kept only in this browser.";
 
 /** The start screen's record, and the sheets with the leaderboard, achievements, and settings. */

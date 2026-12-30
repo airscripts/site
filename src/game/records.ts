@@ -30,7 +30,7 @@ export interface Settings {
 }
 
 /** What all runs together did. */
-export interface Totals {
+interface Totals {
   smashed: number;
   nears: number;
   /** How often Pyro came through all zones. */
@@ -39,6 +39,9 @@ export interface Totals {
   ends: string[];
   survived: string[];
   met: string[];
+  powers: string[];
+  hatched: number;
+  gilded: number;
 }
 
 /** Everything the game remembers. It never leaves the browser. */
@@ -72,7 +75,17 @@ export const emptyBook = (): Book => ({
   streak: 0,
   achievements: [],
   spent: 0,
-  totals: { smashed: 0, nears: 0, laps: 0, ends: [], survived: [], met: [] },
+  totals: {
+    smashed: 0,
+    nears: 0,
+    laps: 0,
+    ends: [],
+    survived: [],
+    met: [],
+    powers: [],
+    hatched: 0,
+    gilded: 0,
+  },
   ...emptyKit(),
 });
 
@@ -101,6 +114,9 @@ function totalsIn(value: unknown): Totals {
     ends: texts(saved.ends),
     survived: texts(saved.survived),
     met: texts(saved.met),
+    powers: texts(saved.powers),
+    hatched: count(saved.hatched),
+    gilded: count(saved.gilded),
   };
 }
 
@@ -193,13 +209,16 @@ const both = (known: string[], more: Iterable<string | undefined>) => [
 ];
 
 /** TOTALS with what RUN did. */
-export const addUp = (totals: Totals, run: Run): Totals => ({
+const addUp = (totals: Totals, run: Run): Totals => ({
   smashed: totals.smashed + run.smashed,
   nears: totals.nears + run.nears,
   laps: totals.laps + run.lap,
   ends: both(totals.ends, [run.endedBy]),
   survived: both(totals.survived, run.survived),
   met: both(totals.met, run.met),
+  powers: both(totals.powers, run.found),
+  hatched: totals.hatched + run.hatched,
+  gilded: totals.gilded + run.gilded,
 });
 
 /** The feathers one can spend. */
@@ -229,6 +248,9 @@ export function buySupply(book: Book, name: Supply): Book {
   };
 }
 
+/** BOOK after an Endless Run took along what was packed. */
+export const unpack = (book: Book): Book => ({ ...book, supplies: emptyKit().supplies });
+
 /** BOOK after RUN, which was the one of DAY when that is given. */
 export function write(book: Book, run: Run, day?: string): Book {
   const next: Book = {
@@ -252,9 +274,6 @@ export function write(book: Book, run: Run, day?: string): Book {
 
   next.runs = book.runs + 1;
   next.totals = addUp(book.totals, run);
-
-  // Whatever was packed is used up, except on the Daily Run, which takes nothing along.
-  if (day === undefined) next.supplies = emptyKit().supplies;
 
   next.achievements = [...book.achievements, ...met.map(({ id }) => id)];
 

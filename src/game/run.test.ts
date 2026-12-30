@@ -153,15 +153,230 @@ describe("a run", () => {
 
     expect(run.secondsOf("magnet")).toBe(13);
 
-    for (let time = 0; time < 40 / TICK && !run.over; time += 1) {
-      kinds.push(...run.step(REST).map(({ kind }) => kind));
+    for (let time = 0; time < 60 / TICK && !run.over; time += 1) {
+      const isEgg = run.hatching !== undefined;
+
+      kinds.push(...run.step({ jump: isEgg, duck: false }).map(({ kind }) => kind));
     }
 
-    expect(kinds.filter((kind) => ["saved", "revived", "end"].includes(kind))).toEqual([
+    expect(kinds.filter((kind) => ["saved", "fallen", "hatched", "end"].includes(kind))).toEqual([
       "saved",
-      "revived",
+      "fallen",
+      "hatched",
       "end",
     ]);
+  });
+
+  it("dashes at first with a Head Start", () => {
+    const { levels, supplies } = emptyKit();
+    const run = new Run(1, { levels, supplies: { ...supplies, start: true } });
+
+    play(run, 200, () => REST);
+
+    expect([run.over, run.smashed > 0]).toEqual([false, true]);
+  });
+
+  it("counts what was brought along as a power, and a guest's gift as feathers", () => {
+    const { levels, supplies } = emptyKit();
+
+    for (const name of ["egg", "start", "phoenix"] as const) {
+      expect(new Run(1, { levels, supplies: { ...supplies, [name]: true } }).taken, name).toBe(1);
+    }
+
+    const run = new Run(1);
+
+    run.step(REST);
+    run.things = [{ kind: "guest", guest: "golden", x: 60, above: 30 }];
+    play(run, 5, () => REST);
+
+    expect(run.bareMeters).toBeLessThan(5);
+  });
+
+  it("finds powers sooner with luck", () => {
+    const giftsWith = (luck: number) => {
+      const things = Array.from({ length: 20 }, (_, seed) => new Course(seed, luck).until(60_000));
+
+      return things.flat().filter(({ kind }) => kind === "gift").length;
+    };
+
+    expect(giftsWith(0.36)).toBeGreaterThan(giftsWith(0) * 1.1);
+  });
+
+  it("meets some things sooner, because they come closer", () => {
+    for (const hazard of ["roller", "swift"] as const) {
+      const run = alone(hazard);
+
+      play(run, 100, () => REST);
+
+      expect(run.over, hazard).toBe(true);
+      expect(run.x, hazard).toBeLessThan(300 - 50 - 20);
+    }
+  });
+
+  it("counts a close one once, and only in the air", () => {
+    const run = alone("log", 200);
+    const kinds: string[] = [];
+
+    while (run.x < 260) {
+      run.rise = 0.1;
+      run.height = 20;
+      kinds.push(...run.step({ jump: true, duck: false }).map(({ kind }) => kind));
+    }
+
+    expect([run.over, run.nears]).toEqual([false, 1]);
+    expect(kinds.filter((kind) => kind === "near")).toHaveLength(1);
+  });
+
+  it("never cuts a power short with a new one", () => {
+    const run = new Run(1);
+
+    run.step(REST);
+    run.powers.set("dash", 14);
+    run.things = [{ kind: "gift", power: "dash", x: 40, above: 30 }];
+    play(run, 3, () => REST);
+
+    expect(run.taken).toBe(1);
+    expect(run.powers.get("dash")).toBeGreaterThan(13);
+  });
+
+  it("draws the legs up in the air", () => {
+    const { rock } = BODIES;
+    const over = (pose: "running" | "flying") => gapBetween(POSES[pose], 15, rock, 0)! < 0;
+
+    expect([over("running"), over("flying")]).toEqual([true, false]);
+  });
+
+  /** A run whose egg is warm, right after a fall. */
+  const fallen = () => {
+    const { levels, supplies } = emptyKit();
+    const run = new Run(1, { levels, supplies: { ...supplies, phoenix: true } });
+
+    run.step(REST);
+    run.things = [{ kind: "hazard", hazard: "rock", x: 60 }];
+    while (!run.hatching) run.step(REST);
+
+    return run;
+  };
+
+  const seconds = (run: Run, most: number, think: (tick: number) => Input) => {
+    let tick = 0;
+
+    for (; tick * TICK < most && run.hatching && !run.over; tick += 1) run.step(think(tick));
+
+    return tick * TICK;
+  };
+
+  it("lets the egg hatch by tapping, sooner than by holding, and never by waiting", () => {
+    const [tapped, held, left] = [fallen(), fallen(), fallen()];
+    const x = tapped.x;
+
+    const quick = seconds(tapped, 9, (tick) => ({ jump: tick % 20 < 10, duck: false }));
+    const slow = seconds(held, 9, () => ({ jump: true, duck: false }));
+
+    seconds(left, 9, () => REST);
+
+    expect(quick).toBeLessThan(slow - 1);
+    expect([tapped.hatched, held.hatched, tapped.over, tapped.x]).toEqual([1, 1, false, x]);
+    expect(tapped.feathers).toBeGreaterThan(held.feathers);
+    expect([left.hatched, left.over, left.endedBy]).toEqual([0, true, "rock"]);
+  });
+
+  it("begins small after hatching, and grows up again", () => {
+    const run = fallen();
+
+    seconds(run, 9, () => ({ jump: true, duck: false }));
+    expect([run.growth, run.size < 0.7]).toEqual([0, true]);
+
+    for (let tick = 0; tick < 10 / TICK; tick += 1) {
+      run.step(REST);
+      run.things = [];
+    }
+
+    expect([run.growth, run.size]).toEqual([1, 1]);
+  });
+
+  it("warms the egg with a hundred feathers, and the next one with two hundred", () => {
+    const run = new Run(1);
+
+    const eat = (count: number) => {
+      run.things = Array.from({ length: count }, () => ({
+        kind: "feather",
+        x: run.x + 10,
+        above: 20,
+      }));
+      run.step(REST);
+    };
+
+    run.step(REST);
+    eat(99);
+    expect(run.warmth).toBeCloseTo(0.99);
+    eat(1);
+    expect(run.warmth).toBe(1);
+
+    run.things = [{ kind: "hazard", hazard: "rock", x: run.x + 40 }];
+    while (!run.hatching) run.step(REST);
+    seconds(run, 9, () => ({ jump: true, duck: false }));
+    eat(100);
+    expect(run.warmth).toBe(0.5);
+  });
+
+  it("flies over everything on a ptero, up and down, through feathers", () => {
+    const run = new Run(1);
+
+    run.step(REST);
+    run.things = [{ kind: "gift", power: "ride", x: 30, above: 30 }];
+    run.step(REST);
+    play(run, 20, () => REST);
+    run.things.push({ kind: "hazard", hazard: "rock", x: run.x + 60 });
+
+    for (let tick = 0; tick < 100; tick += 1) run.step({ jump: true, duck: false });
+    const high = run.height;
+
+    for (let tick = 0; tick < 100; tick += 1) run.step({ jump: false, duck: true });
+
+    expect(high).toBeGreaterThan(run.height + 40);
+    expect([run.over, run.height > 0, run.bestRide > 3]).toEqual([false, true, true]);
+  });
+
+  it("breaks what stands near when Rex lands", () => {
+    const run = new Run(1);
+
+    run.step(REST);
+    run.powers.set("rex", 5);
+    run.step({ jump: true, duck: false });
+    run.things = [{ kind: "hazard", hazard: "rocks", x: 380 }];
+    while (!run.grounded) run.step(REST);
+
+    expect([run.smashed, run.things.some(({ kind }) => kind === "hazard")]).toEqual([1, true]);
+  });
+
+  it("turns what is in the way into feathers with the Golden Touch", () => {
+    const run = alone("rock");
+
+    run.powers.set("gold", 5);
+    play(run, 20, () => REST);
+
+    expect([run.over, run.gilded, run.feathers]).toEqual([false, 1, 3]);
+  });
+
+  it("runs with two chicks, which double the feathers and take a hit each", () => {
+    const run = new Run(1);
+
+    run.step(REST);
+    run.things = [{ kind: "gift", power: "pack", x: 30, above: 30 }];
+    run.step(REST);
+    run.things = [{ kind: "feather", x: 60, above: 20 }];
+    play(run, 6, () => REST);
+    expect([run.chicks, run.feathers]).toEqual([2, 2]);
+
+    for (const chicks of [1, 0]) {
+      run.things = [{ kind: "hazard", hazard: "rock", x: run.x + 60 }];
+      for (let tick = 0; tick < 1.5 / TICK; tick += 1) run.step(REST);
+      expect([run.over, run.chicks]).toEqual([false, chicks]);
+      run.things = [];
+    }
+
+    expect(run.powers.has("pack")).toBe(false);
   });
 
   it("comes through every zone in turn, and begins again", () => {

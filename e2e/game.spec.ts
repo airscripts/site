@@ -136,7 +136,7 @@ test("new feathers can be worn only once they are won", async ({ page }) => {
   await expect(page.getByLabel("Ember")).toBeDisabled();
   await page.getByLabel("Midnight").check();
   expect(await saved(page)).toMatchObject({ plumage: "midnight" });
-  await expect(page.locator("#awards")).toContainText("2 of 47 done.");
+  await expect(page.locator("#awards")).toContainText("2 of 56 done.");
 });
 
 test("the shop sells for feathers, and only what one can pay", async ({ page }) => {
@@ -145,28 +145,41 @@ test("the shop sells for feathers, and only what one can pay", async ({ page }) 
   await page.getByRole("button", { name: /The Nest/ }).click();
 
   const nest = page.getByRole("dialog", { name: "The Nest" });
-  const egg = nest.getByRole("button", { name: /Packed Egg/ });
+  const status = nest.getByRole("status");
+  const egg = nest.getByRole("button", { name: /Packed Shell/ });
 
   await expect(nest.locator("#purse")).toHaveText("300");
   await egg.click();
   await expect(nest.locator("#purse")).toHaveText("240");
-  await expect(page.getByRole("status")).toHaveText("Bought. 240 feathers left.");
+  await expect(status).toHaveText("Bought. 240 feathers left.");
   await expect(egg).toHaveAttribute("aria-disabled", "true");
   await expect(egg).toBeFocused();
 
   // Both can be reached and pressed, and neither sells anything.
   await egg.press("Enter");
-  await expect(page.getByRole("status")).toHaveText("Packed");
+  await expect(status).toHaveText("Packed");
   await nest.getByRole("button", { name: /Lucky Bone/ }).press("Enter");
-  await expect(page.getByRole("status")).toHaveText("Not enough feathers yet.");
+  await expect(status).toHaveText("Not enough feathers yet.");
   await expect(nest.locator("#purse")).toHaveText("240");
   expect(await saved(page)).toMatchObject({ spent: 60, supplies: { egg: true } });
 
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.locator("#powers")).toContainText("Egg Shield");
-  await lose(page);
   expect(await saved(page)).toMatchObject({ supplies: { egg: false } });
+});
+
+test("an egg from the shop gives a second life to whoever taps", async ({ page }) => {
+  await remember(page, { ...BOOK, supplies: { phoenix: true } });
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.locator("#toast")).toHaveText("Tap to hatch!", { timeout: 20_000 });
+
+  for (let tap = 0; tap < 9; tap += 1) await page.keyboard.press("Space", { delay: 40 });
+
+  await expect(page.getByRole("status").first()).toHaveText("The egg hatched. Run!");
+  await expect(page.locator("#hud")).toBeVisible();
+  await lose(page);
 });
 
 test("the sound is off until one wants it, and then plays a tune", async ({ page }) => {
@@ -208,9 +221,12 @@ test("settings stay, and records are deleted only after a second yes", async ({ 
   await remember(page, BOOK);
   await page.goto("/game/");
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByLabel(/Easy Pace/).check();
+  await page.getByRole("switch", { name: /Easy Pace/ }).check();
+  await page.getByRole("button", { name: "The Powers" }).click();
+  await expect(page.getByRole("dialog", { name: "The Powers" })).toContainText("Golden Touch");
+  await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Delete My Records" }).click();
+  await page.getByRole("button", { name: "Delete Records" }).click();
   expect(await saved(page)).toMatchObject({ runs: 4, easy: true });
   await page.getByRole("button", { name: "Yes, Delete Them" }).click();
   expect(await saved(page)).toMatchObject({ runs: 0, scores: [], easy: true });

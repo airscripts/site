@@ -9,6 +9,7 @@ import {
   parseBook,
   purseOf,
   turnTo,
+  unpack,
   write,
 } from "./records";
 import { board, LINES, nextRival, rivals, rivalsOf } from "./rivals";
@@ -31,7 +32,7 @@ describe("the book", () => {
       plumage: "midnight",
       feathers: 500,
       spent: 200,
-      levels: { magnet: 2, dash: 0, slow: 1, double: 0, luck: 3 },
+      levels: { ...emptyBook().levels, magnet: 2, slow: 1, luck: 3 },
       supplies: { egg: true, start: false, phoenix: true },
       totals: { ...emptyBook().totals, laps: 1, ends: ["rock"] },
     };
@@ -76,6 +77,14 @@ describe("the book", () => {
     expect(book.daily.scores).toEqual([]);
   });
 
+  it("adds to the sums of all runs", () => {
+    const values = { smashed: 3, nears: 2, x: 2_000, endedBy: "log" } as const;
+    const once = write(emptyBook(), finished(values));
+    const { totals } = write(once, finished({ ...values, endedBy: "rock" }));
+
+    expect(totals).toMatchObject({ smashed: 6, nears: 4, ends: ["log", "rock"] });
+  });
+
   it("counts days in a row, over the end of a year too", () => {
     let book = emptyBook();
 
@@ -112,11 +121,11 @@ describe("the shop", () => {
     expect(buyUpgrade(done, "luck")).toBe(done);
   });
 
-  it("uses up what is packed in an Endless Run, never in a Daily Run", () => {
+  it("uses up what is packed when a run begins, and keeps what is bought during it", () => {
     const packed = buySupply(rich, "egg");
 
-    expect(write(packed, finished({}), "2026-12-30").supplies.egg).toBe(true);
-    expect(write(packed, finished({})).supplies.egg).toBe(false);
+    expect(unpack(packed)).toEqual({ ...packed, supplies: emptyBook().supplies });
+    expect(write(packed, finished({})).supplies.egg).toBe(true);
   });
 });
 

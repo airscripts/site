@@ -182,8 +182,64 @@ const feats: readonly Achievement[] = [
   {
     id: "collector",
     name: "Collector",
-    text: "Find all five powers in one run.",
-    isMet: (run) => run.found.size === POWERS.length,
+    text: "Find six different powers in one run.",
+    isMet: (run) => run.found.size >= 6,
+  },
+  {
+    id: "powers",
+    name: "Power Tour",
+    text: "Find every power there is.",
+    isMet: (run, book) =>
+      POWERS.every((power) => run.found.has(power) || book.totals.powers.includes(power)),
+  },
+  {
+    id: "ride",
+    name: "Frequent Flyer",
+    text: "Collect 25 feathers on one Ptero Ride.",
+    isMet: (run) => run.bestRide >= 25,
+  },
+  {
+    id: "rex",
+    name: "Rextinction",
+    text: "Break ten things in one Rex Mode.",
+    isMet: (run) => run.bestRex >= 10,
+  },
+  {
+    id: "midas",
+    name: "Midas",
+    text: "Turn 100 things into feathers in all.",
+    isMet: (run, book) => book.totals.gilded + run.gilded >= 100,
+  },
+  {
+    id: "parent",
+    name: "Helicopter Parent",
+    text: "Bring both chicks through a whole Pack.",
+    isMet: (run) => run.families >= 1,
+  },
+
+  {
+    id: "rebirth",
+    name: "Out Of The Shell",
+    text: "Hatch again after a fall.",
+    isMet: (run) => run.hatched >= 1,
+  },
+  {
+    id: "early",
+    name: "Early Bird",
+    text: "Hatch with two and a half seconds to spare.",
+    isMet: (run) => run.earliest >= 2.5,
+  },
+  {
+    id: "lives",
+    name: "Three Lives",
+    text: "Hatch twice in one run.",
+    isMet: (run) => run.hatched >= 2,
+  },
+  {
+    id: "phoenix",
+    name: "Phoenix",
+    text: "Hatch 50 times in all.",
+    isMet: (run, book) => book.totals.hatched + run.hatched >= 50,
   },
 
   {
@@ -195,8 +251,8 @@ const feats: readonly Achievement[] = [
   {
     id: "minimalist",
     name: "Minimalist",
-    text: "Run 600 meters without a feather.",
-    isMet: (run) => (run.bareMeters ?? run.meters) >= 600,
+    text: "Run 150 meters without a feather.",
+    isMet: (run) => (run.bareMeters ?? run.meters) >= 150,
   },
   {
     id: "flightless",

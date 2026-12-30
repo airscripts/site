@@ -22,8 +22,8 @@ interface Options {
   bare?: boolean;
 }
 
-/** What grows and shines in a place, each from 0 to 1. */
-export interface Land {
+/** How much grows and shines in a place, where 1 is as on the pages. */
+interface Land {
   trees: number;
   grass: number;
   /** The sun, the moon, the clouds, and the volcano. */

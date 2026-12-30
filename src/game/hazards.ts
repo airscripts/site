@@ -532,11 +532,60 @@ export function token(power: Power): SpritePart[] {
         "two",
       ),
     ],
+    ride: [
+      sign(
+        polygon([
+          [X - 8, y - 3],
+          [X - 3.5, y - 5],
+          [X, y - 0.5],
+          [X + 3.5, y - 5],
+          [X + 8, y - 3],
+          [X + 3.5, y - 1],
+          [X, y + 5.5],
+          [X - 3.5, y - 1],
+        ]),
+        "wing",
+      ),
+    ],
+    rex: [-4.4, 0, 4.4].map((across, index) =>
+      sign(
+        polygon([
+          [X + across - 2, y - 5 - (index === 1 ? 1 : 0)],
+          [X + across + 2, y - 5 - (index === 1 ? 1 : 0)],
+          [X + across, y + (index === 1 ? 6.5 : 4)],
+        ]),
+        "body",
+        `claw ${index}`,
+      ),
+    ),
+    gold: [
+      sign(
+        polygon([
+          [X, y - 7],
+          [X + 2, y - 2],
+          [X + 7, y],
+          [X + 2, y + 2],
+          [X, y + 7],
+          [X - 2, y + 2],
+          [X - 7, y],
+          [X - 2, y - 2],
+        ]),
+        "gold",
+      ),
+    ],
+    pack: [
+      sign(oval(X - 3.4, y + 1.6, 3, 4), "shell", "one"),
+      sign(oval(X + 3.6, y - 0.4, 3, 4), "shell", "two"),
+    ],
   };
 
   return [
     { material: "gold", group: "coin", shape: oval(X, y, 12, 12) },
-    { material: power === "egg" ? "wing" : "white", group: "face", shape: oval(X, y, 9.4, 9.4) },
+    {
+      material: ["egg", "gold", "pack"].includes(power) ? "wing" : "white",
+      group: "face",
+      shape: oval(X, y, 9.4, 9.4),
+    },
     ...signs[power],
   ];
 }

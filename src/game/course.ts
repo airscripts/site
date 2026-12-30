@@ -16,9 +16,19 @@ const FULL_SPEED = 4_000;
 /** What comes towards Pyro sets out when it is this near. */
 export const WAKES = 460;
 
-export type Power = "egg" | "magnet" | "dash" | "slow" | "double";
+export const POWERS = [
+  "egg",
+  "magnet",
+  "dash",
+  "slow",
+  "double",
+  "ride",
+  "rex",
+  "gold",
+  "pack",
+] as const;
 
-export const POWERS: readonly Power[] = ["egg", "magnet", "dash", "slow", "double"];
+export type Power = (typeof POWERS)[number];
 
 export interface Obstacle {
   kind: "hazard";
@@ -27,7 +37,7 @@ export interface Obstacle {
   x: number;
 }
 
-interface Feather {
+export interface Feather {
   kind: "feather";
   x: number;
   above: number;
@@ -245,7 +255,7 @@ export class Course {
       const above = 26 + random() * 34;
 
       extras.push({ kind: "gift", power: this.draw(this.powers, POWERS), x, above });
-      this.giftAt = meters + (210 + random() * 170) * (1 - this.luck);
+      this.giftAt = meters + (170 + random() * 150) * (1 - this.luck);
     } else if (this.guest) {
       const above = this.guest === "chicken" ? 12 : 88;
 
