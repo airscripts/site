@@ -12,6 +12,8 @@ const MATERIALS = {
   shell: ["#ffffff", "#fff6ee", "#ffeadf", "#f7cfd6", "#d9a3c4", "#5a2a6e"],
   stone: ["#f3dcf0", "#cfaed8", "#a883bd", "#7f5c9c", "#5d3f7c", "#2a1350"],
   leaf: ["#d6f5a8", "#93d977", "#54b56a", "#2f8a68", "#1f625c", "#123a45"],
+  ice: ["#ffffff", "#d4f3ff", "#9fdcf7", "#63b4e6", "#3b82c4", "#16366e"],
+  crystal: ["#ffffff", "#f3d0ff", "#d68bff", "#a54fe0", "#7a2fb8", "#33105c"],
   wing: ["#d3a6ee", "#a673dd", "#7d4cc4", "#5f36a4", "#452585", "#1c0c42"],
   twig: ["#e0a05a", "#c27a38", "#9a5828", "#74401f", "#522b18", "#2e1510"],
 } as const;

@@ -87,7 +87,8 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     crest: flap * 0.5 + jaw * 0.3 + Math.sin(phase * 2 - 1.2) * 0.06 * run + Math.sin(sway) * 0.04,
   });
 
-  const legs = { turn, run };
+  // Low down, a knee that rises as high as usual would show above the back.
+  const legs = { turn, run, rise: 13 - crouch * 9 };
   const size = aged(0.62, 1);
 
   const farLeg = hindLeg({
@@ -128,7 +129,7 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
       [aged(55, 57), aged(34, 31) + y, aged(10.8, 8.7)],
       [aged(61, 67), aged(31.4, 29.6) + y, aged(9.6, 9.2)],
       [aged(65, 74.5) + lean * 0.5, aged(25.4, 23.4) + y * 0.9, aged(7.6, 6.9)],
-      [aged(67.6, 79.4) + ahead * 0.6, aged(20, 16) + calm * 1.1, aged(6.6, 4.9)],
+      [aged(67.6, 79.4) + ahead * 0.6, aged(20, 16) + calm * 1.1 - crouch * 3.4, aged(6.6, 4.9)],
       [aged(70, 83.6) + ahead, aged(16, 9.8) + calm - Math.abs(look) * 0.3, aged(6, 4.3)],
     ];
   }

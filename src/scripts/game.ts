@@ -2,6 +2,8 @@ import { type Achievement, achievements, earned } from "../game/achievements";
 import { Hud } from "../game/hud";
 import { Controls } from "../game/input";
 import { Menus } from "../game/menus";
+import { HAPPENINGS, GUESTS } from "../game/happenings";
+import { Music } from "../game/music";
 import { find, say } from "../game/page";
 import { POWER_NAMES } from "../game/powers";
 import { dayOf, seedOf } from "../game/random";
@@ -9,8 +11,10 @@ import { type Book, loadBook, saveBook, turnTo, write } from "../game/records";
 import { savePicture, share, showResult } from "../game/result";
 import { type Entry, rivals, rivalsOf } from "../game/rivals";
 import { type Event, Run, TICK } from "../game/run";
+import { emptyKit } from "../game/shop";
 import { Scene } from "../game/scene";
-import { Sounds, tuneOf } from "../game/sounds";
+import { jingleOf, Sounds } from "../game/sounds";
+import { ZONES } from "../game/zones";
 import { currentTheme } from "./theme";
 
 type State = "ready" | "running" | "paused" | "over";
@@ -42,6 +46,7 @@ export function startGame() {
 
   const scene = new Scene(canvas);
   const sounds = new Sounds();
+  const music = new Music(() => sounds.open());
   const hud = new Hud();
 
   let book = loadBook();
@@ -90,11 +95,13 @@ export function startGame() {
     keep,
     isCalm,
     isDaily: () => day !== undefined,
+    onBuy: () => sounds.play("power"),
   });
 
   const enter = (next: State) => {
     state = next;
     game.dataset.state = next;
+    if (next !== "running") music.stop(next === "over");
 
     for (const name of ["ready", "paused", "over"] as const) find(name).hidden = name !== next;
 
@@ -104,7 +111,11 @@ export function startGame() {
 
   const begin = (daily: boolean) => {
     day = daily ? dayOf(new Date()) : undefined;
-    run = new Run(day === undefined ? Math.floor(Math.random() * 2 ** 32) : seedOf(day));
+    run =
+      day === undefined
+        ? new Run(Math.floor(Math.random() * 2 ** 32), book)
+        : new Run(seedOf(day), emptyKit());
+
     others = day === undefined ? rivals : rivalsOf(day);
     won = [];
     dark = currentTheme() === "night";
@@ -144,6 +155,7 @@ export function startGame() {
     );
 
     hud.hideToast();
+    menus.refresh();
     enter("over");
 
     showResult(run, {
@@ -157,13 +169,31 @@ export function startGame() {
   };
 
   const hear = (event: Event) => {
-    const tune = tuneOf(event);
+    const jingle = jingleOf(event);
 
     scene.show(event, run, isCalm());
-    if (tune) sounds.play(tune);
-    if (event.kind === "power") hud.announce(POWER_NAMES[event.power].name);
-    if (event.kind === "eruption") hud.announce("Meteors! Watch the shadows");
-    if (event.kind === "saved") hud.announce("The shell broke, you did not");
+    if (jingle) sounds.play(jingle);
+
+    switch (event.kind) {
+      case "power":
+        hud.announce(POWER_NAMES[event.power].name);
+        break;
+      case "spell":
+        hud.announce(HAPPENINGS[event.spell].text);
+        break;
+      case "zone":
+        hud.announce(ZONES.find(({ name }) => name === event.zone)!.title);
+        break;
+      case "guest":
+        hud.announce(GUESTS[event.guest].text);
+        break;
+      case "saved":
+        hud.announce("The shell broke, you did not");
+        break;
+      case "revived":
+        hud.announce("Up again, from the ashes");
+        break;
+    }
   };
 
   /** Achievements are told the moment they happen, and kept even if the run is left. */
@@ -183,6 +213,16 @@ export function startGame() {
     sounds.play("award");
 
     for (const { name } of fresh) hud.announce(`Achievement: ${name}`);
+  };
+
+  /** The combo adds voices to the tune, and the speed of the run hurries it a little. */
+  const playAlong = () => {
+    if (!book.sound || !book.music) return music.stop();
+
+    const { multiplier, zone = "meadow", speed } = run;
+    const level = multiplier >= 6 ? 3 : multiplier >= 4 ? 2 : multiplier >= 2 ? 1 : 0;
+
+    music.play({ zone, level, haste: 1 + Math.min(0.16, speed / 4_000) });
   };
 
   const advance = (step: number) => {
@@ -207,6 +247,7 @@ export function startGame() {
       run.step(controls.read()).forEach(hear);
     }
 
+    playAlong();
     checkAwards(step);
     hud.show(run, step);
   };
@@ -239,6 +280,8 @@ export function startGame() {
 
   const isFree = (target: EventTarget | null) => target === document.body || target === stage;
 
+  const look = () => ({ plumage: book.plumage, dark });
+
   const onKey = (event: KeyboardEvent) => {
     const { code, repeat, target } = event;
 
@@ -254,6 +297,13 @@ export function startGame() {
     if ((code === "KeyP" && target === stage) || code === "Escape") {
       if (state === "running") pause();
       else if (state === "paused") resume();
+
+      return;
+    }
+
+    if (code === "KeyM" && target === stage) {
+      keep({ ...book, sound: !book.sound });
+      menus.refresh();
 
       return;
     }
@@ -281,8 +331,8 @@ export function startGame() {
   find("pause").addEventListener("click", pause);
   find("resume").addEventListener("click", resume);
   find("stop").addEventListener("click", finish);
-  find("share").addEventListener("click", () => share(run));
-  find("picture").addEventListener("click", () => savePicture(canvas, run));
+  find("share").addEventListener("click", () => share(run, look()));
+  find("picture").addEventListener("click", () => savePicture(run, look()));
 
   // The menu of the site covers the run.
   document.getElementById("burger")?.addEventListener("click", pause);

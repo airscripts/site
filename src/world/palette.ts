@@ -1,6 +1,6 @@
 import { blend } from "./color";
 
-const DAWN = {
+export const DAWN = {
   top: "#ff7fb3",
   mid: "#ffab8a",
   low: "#ffe27a",
@@ -15,7 +15,7 @@ const DAWN = {
 };
 
 type Name = keyof typeof DAWN;
-type Tones = Record<Name, string>;
+export type Tones = Record<Name, string>;
 
 const DUSK: Tones = {
   top: "#4a2391",
@@ -31,7 +31,7 @@ const DUSK: Tones = {
   sun: "#ffd98a",
 };
 
-const NIGHT: Tones = {
+export const NIGHT: Tones = {
   top: "#0e0522",
   mid: "#2a1259",
   low: "#6a34a8",
@@ -55,19 +55,24 @@ const LAYERS: readonly Layer[] = ["far", "hill", "wood", "near"];
 
 export type Colors = Tones & Record<`${Layer}Lit` | `${Layer}Dark`, string>;
 
+/** ONE with a part of OTHER in it. */
+export const mixTones = (one: Tones, other: Tones, amount: number) =>
+  Object.fromEntries(
+    (Object.keys(DAWN) as Name[]).map((name) => [name, blend(one[name], other[name], amount)]),
+  ) as Tones;
+
 /** The colors of the landscape at NIGHT, from 0 to 1. Between day and night lies the dusk. */
 export function colorsAt(night: number): Colors {
   const dark = night > 0.5;
 
-  const tones = Object.fromEntries(
-    (Object.keys(DAWN) as Name[]).map((name) => [
-      name,
-      night < 0.5
-        ? blend(DAWN[name], DUSK[name], night * 2)
-        : blend(DUSK[name], NIGHT[name], night * 2 - 1),
-    ]),
-  ) as Tones;
+  const tones =
+    night < 0.5 ? mixTones(DAWN, DUSK, night * 2) : mixTones(DUSK, NIGHT, night * 2 - 1);
 
+  return withSides(tones, dark);
+}
+
+/** Adds a lit and a dark side to each layer of TONES. */
+export function withSides(tones: Tones, dark: boolean): Colors {
   const sides = LAYERS.flatMap((layer) => [
     [`${layer}Lit`, blend(tones[layer], dark ? "#a884ff" : "#fff0b8", dark ? 0.22 : 0.32)],
     [`${layer}Dark`, blend(tones[layer], "#1d0a45", 0.22)],

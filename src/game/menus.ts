@@ -1,8 +1,9 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
-import { find, show } from "./page";
+import { find, say, show } from "./page";
 import { dayOf } from "./random";
-import { type Book, emptyBook, turnTo } from "./records";
-import { showAwards, showBoard, showPlumages } from "./sheets";
+import { type Book, buySupply, buyUpgrade, emptyBook, purseOf, turnTo } from "./records";
+import { showAwards, showBoard, showPlumages, showShop } from "./sheets";
+import type { Supply, Upgrade } from "./shop";
 
 interface Options {
   read: () => Book;
@@ -10,6 +11,8 @@ interface Options {
   isCalm: () => boolean;
   /** Whether the run at hand is the one of the day. */
   isDaily: () => boolean;
+  /** Called when something was bought. */
+  onBuy: () => void;
 }
 
 const SURE = "Yes, Delete Them";
@@ -21,6 +24,7 @@ export class Menus {
   constructor(private readonly options: Options) {
     this.startSheets();
     this.startAwards();
+    this.startShop();
     this.startSettings();
     this.refresh();
   }
@@ -32,6 +36,7 @@ export class Menus {
     const best = book.scores[0];
     const { streak } = turnTo(book, dayOf(new Date()));
 
+    find("wealth").textContent = show(purseOf(book));
     find("best").hidden = best === undefined;
 
     if (best !== undefined) {
@@ -41,6 +46,13 @@ export class Menus {
     }
 
     find<HTMLInputElement>("sound").checked = book.sound;
+    find<HTMLInputElement>("music").checked = book.music;
+
+    for (const button of document.querySelectorAll("[data-sound]")) {
+      button.setAttribute("aria-pressed", String(book.sound));
+      button.textContent = book.sound ? "Sound: On" : "Sound: Off";
+    }
+
     find<HTMLInputElement>("easy").checked = book.easy;
     find<HTMLInputElement>("calm").checked = isCalm();
   }
@@ -72,6 +84,7 @@ export class Menus {
     }
 
     if (name === "awards") this.fillAwards();
+    if (name === "nest") showShop(find("nest"), this.options.read());
 
     find<HTMLDialogElement>(name).showModal();
   }
@@ -104,12 +117,51 @@ export class Menus {
     });
   }
 
+  private startShop() {
+    const { read, keep, onBuy } = this.options;
+    const nest = find("nest");
+
+    nest.addEventListener("click", ({ target }) => {
+      const button = (target as Element).closest<HTMLElement>("[data-upgrade], [data-supply]");
+
+      if (!button) return;
+
+      const { upgrade, supply } = button.dataset;
+      const before = read();
+
+      const after = upgrade
+        ? buyUpgrade(before, upgrade as Upgrade)
+        : buySupply(before, supply as Supply);
+
+      if (after === before) {
+        say(
+          button.textContent.endsWith("feathers") ? "Not enough feathers yet." : button.textContent,
+        );
+
+        return;
+      }
+
+      keep(after);
+      showShop(nest, after);
+      onBuy();
+      say(`Bought. ${show(purseOf(after))} feathers left.`);
+    });
+  }
+
   private startSettings() {
     const { read, keep } = this.options;
 
-    for (const name of ["sound", "easy", "calm"] as const) {
+    for (const name of ["sound", "music", "easy", "calm"] as const) {
       find(name).addEventListener("change", ({ target }) => {
         keep({ ...read(), [name]: (target as HTMLInputElement).checked });
+        this.refresh();
+      });
+    }
+
+    for (const button of document.querySelectorAll("[data-sound]")) {
+      button.addEventListener("click", () => {
+        keep({ ...read(), sound: !read().sound });
+        this.refresh();
       });
     }
 
@@ -124,9 +176,9 @@ export class Menus {
         return;
       }
 
-      const { sound, easy, calm } = read();
+      const { sound, music, easy, calm } = read();
 
-      keep({ ...emptyBook(), sound, easy, ...(calm === undefined ? {} : { calm }) });
+      keep({ ...emptyBook(), sound, music, easy, ...(calm === undefined ? {} : { calm }) });
       this.refresh();
       button.textContent = ASK;
       hint.textContent = "Your records are gone.";

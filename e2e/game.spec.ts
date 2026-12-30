@@ -139,6 +139,68 @@ test("new feathers can be worn only once they are won", async ({ page }) => {
   await expect(page.locator("#awards")).toContainText("2 of 17 done.");
 });
 
+test("the shop sells for feathers, and only what one can pay", async ({ page }) => {
+  await remember(page, BOOK);
+  await page.goto("/game/");
+  await page.getByRole("button", { name: /The Nest/ }).click();
+
+  const nest = page.getByRole("dialog", { name: "The Nest" });
+  const egg = nest.getByRole("button", { name: /Packed Egg/ });
+
+  await expect(nest.locator("#purse")).toHaveText("300");
+  await egg.click();
+  await expect(nest.locator("#purse")).toHaveText("240");
+  await expect(page.getByRole("status")).toHaveText("Bought. 240 feathers left.");
+  await expect(egg).toHaveAttribute("aria-disabled", "true");
+  await expect(egg).toBeFocused();
+
+  await egg.click();
+  await nest.getByRole("button", { name: /Lucky Bone/ }).click();
+  await expect(nest.locator("#purse")).toHaveText("240");
+  expect(await saved(page)).toMatchObject({ spent: 60, supplies: { egg: true } });
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.locator("#powers")).toContainText("Egg Shield");
+  await lose(page);
+  expect(await saved(page)).toMatchObject({ supplies: { egg: false } });
+});
+
+test("the sound is off until one wants it, and then plays a tune", async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+
+    Object.assign(window, { tones: 0 });
+
+    OscillatorNode.prototype.start = function (...when) {
+      (window as unknown as { tones: number }).tones += 1;
+      start.apply(this, when);
+    };
+  });
+
+  const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones);
+
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.waitForTimeout(700);
+  expect(await tones()).toBe(0);
+
+  await page.keyboard.press("m");
+  await expect.poll(tones, { timeout: 5_000 }).toBeGreaterThan(10);
+  expect(await saved(page)).toMatchObject({ sound: true });
+});
+
+test("the picture of a run can be saved", async ({ page }) => {
+  await page.goto("/game/");
+  await page.keyboard.press("Space");
+  await lose(page);
+
+  const download = page.waitForEvent("download");
+
+  await page.getByRole("button", { name: "Save Picture" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^pyro-run-\d+\.png$/);
+});
+
 test("settings stay, and records are deleted only after a second yes", async ({ page }) => {
   await remember(page, BOOK);
   await page.goto("/game/");
@@ -167,7 +229,7 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
     await page.goto("/game/");
     await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text);
 
-    for (const name of ["", "leaderboard", "awards", "settings"]) {
+    for (const name of ["", "nest", "leaderboard", "awards", "settings"]) {
       if (name) await page.locator(`#ready [data-open="${name}"]`).click();
 
       const wide = await page.evaluate((id) => {

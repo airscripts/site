@@ -28,9 +28,11 @@ export class Brush {
 
   /** Runs PAINT with everything half transparent. */
   faded(opacity: number, paint: () => void) {
-    this.context.globalAlpha = opacity;
+    const before = this.context.globalAlpha;
+
+    this.context.globalAlpha = before * opacity;
     paint();
-    this.context.globalAlpha = 1;
+    this.context.globalAlpha = before;
   }
 }
 

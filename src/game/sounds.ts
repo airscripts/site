@@ -3,7 +3,7 @@ import type { Event } from "./run";
 type Note = readonly [frequency: number, at: number, seconds: number];
 
 /** Short tunes, made of notes instead of files. */
-const TUNES = {
+const JINGLES = {
   jump: [
     [330, 0, 0.06],
     [494, 0.05, 0.08],
@@ -31,9 +31,21 @@ const TUNES = {
     [392, 0, 0.08],
     [262, 0.08, 0.14],
   ],
-  eruption: [
+  revived: [
+    [262, 0, 0.08],
+    [392, 0.08, 0.08],
+    [523, 0.16, 0.08],
+    [784, 0.24, 0.24],
+  ],
+  guest: [
+    [1047, 0, 0.06],
+    [1319, 0.06, 0.06],
+    [1568, 0.12, 0.06],
+    [2093, 0.18, 0.2],
+  ],
+  spell: [
     [98, 0, 0.3],
-    [82, 0.25, 0.4],
+    [147, 0.25, 0.4],
   ],
   end: [
     [392, 0, 0.12],
@@ -47,29 +59,33 @@ const TUNES = {
   ],
 } satisfies Record<string, readonly Note[]>;
 
-type Tune = keyof typeof TUNES;
+type Jingle = keyof typeof JINGLES;
 
 const LOUDNESS = 0.05;
 
-export const tuneOf = ({ kind }: Event): Tune | undefined =>
-  kind in TUNES ? (kind as Tune) : undefined;
+export const jingleOf = ({ kind }: Event): Jingle | undefined =>
+  kind in JINGLES ? (kind as Jingle) : undefined;
 
 export class Sounds {
   on = false;
 
   private context: AudioContext | undefined;
 
-  play(tune: Tune) {
-    if (!this.on) return;
-
-    // A browser allows sound only after a touch or a key, and by now there was one.
+  /** A browser allows sound only after a touch or a key, and by the first call there was one. */
+  open(): AudioContext {
     this.context ??= new AudioContext();
 
-    const { context } = this;
+    if (this.context.state === "suspended") void this.context.resume();
 
-    if (context.state === "suspended") void context.resume();
+    return this.context;
+  }
 
-    for (const [frequency, at, seconds] of TUNES[tune]) {
+  play(jingle: Jingle) {
+    if (!this.on) return;
+
+    const context = this.open();
+
+    for (const [frequency, at, seconds] of JINGLES[jingle]) {
       const start = context.currentTime + at;
       const voice = context.createOscillator();
       const volume = context.createGain();

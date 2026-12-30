@@ -2,8 +2,9 @@ import type { Plumage } from "../world/raptor/skins";
 import { drawRaptor, type Pose } from "../world/raptor";
 import { drawSprite, type SpritePart } from "../world/sprite";
 import { createCanvas } from "../world/stamp";
-import type { Hazard } from "./course";
+import type { Hazard } from "./bodies";
 import { HAZARD_FRAMES, paintHazard } from "./hazards";
+import type { ZoneName } from "./zones";
 
 /** Room for the largest picture, in units of the stage: tail, claws, and open feathers. */
 const WIDTH = 184;
@@ -52,14 +53,20 @@ export class Sprites {
     x: number,
     ground: number,
     hazard: Hazard,
-    { night, time }: { night: number; time: number },
+    { night, time, zone }: { night: number; time: number; zone: ZoneName },
   ) {
     const step = Math.round(night * NIGHTS);
     const frame = Math.floor(time * 11) % HAZARD_FRAMES[hazard];
 
-    this.draw(context, x, ground, `${hazard} ${frame} ${step}`, (inner, middle, feet) => {
-      paintHazard(inner, hazard, middle, feet, this.scale, { frame, night: step / NIGHTS });
-    });
+    this.draw(
+      context,
+      x,
+      ground,
+      `${hazard} ${frame} ${step} ${hazard === "roller" ? zone : ""}`,
+      (inner, middle, feet) => {
+        paintHazard(inner, hazard, middle, feet, this.scale, { frame, night: step / NIGHTS, zone });
+      },
+    );
   }
 
   /** A picture that looks the same by day and by night, because one has to see it at once. */

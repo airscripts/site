@@ -1,5 +1,5 @@
 import { isDithered } from "./brush";
-import { blend, parse } from "./color";
+import { blend, pack, parse, tint } from "./color";
 import { clamp, ease, mix, noise } from "./math";
 import { createCanvas } from "./stamp";
 import type { View } from "./view";
@@ -32,24 +32,28 @@ export interface Lights {
 export function paintSky({ width, height, colors }: View): HTMLCanvasElement {
   const context = createCanvas(width, height);
   const image = context.createImageData(width, height);
+  const pixels = new Uint32Array(image.data.buffer);
   const stops = [colors.top, colors.mid, colors.low].map(parse);
+
+  const inkOf = (band: number) => {
+    const level = (band / BANDS) * 2;
+    const from = Math.min(1, Math.floor(level));
+
+    return pack(tint(stops[from]!, stops[from + 1]!, level - from));
+  };
+
+  const inks = Array.from({ length: BANDS + 1 }, (_, band) => inkOf(band));
 
   for (let y = 0; y < height; y += 1) {
     const at = clamp(y / (height * 0.8)) * BANDS;
     const meets = clamp(((at % 1) - 0.5) * 1.5 + 0.5);
 
-    for (let x = 0; x < width; x += 1) {
-      const band = Math.min(BANDS, Math.floor(at) + (isDithered(meets, x, y) ? 1 : 0));
-      const level = (band / BANDS) * 2;
-      const from = Math.min(1, Math.floor(level));
-      const pixel = (y * width + x) * 4;
+    // Along a row only two pixels take turns.
+    const [even, odd] = [0, 1].map(
+      (x) => inks[Math.min(BANDS, Math.floor(at) + (isDithered(meets, x, y) ? 1 : 0))]!,
+    );
 
-      for (const part of [0, 1, 2] as const) {
-        image.data[pixel + part] = mix(stops[from]![part], stops[from + 1]![part], level - from);
-      }
-
-      image.data[pixel + 3] = 255;
-    }
+    for (let x = 0; x < width; x += 1) pixels[y * width + x] = x & 1 ? odd! : even!;
   }
 
   context.putImageData(image, 0, 0);

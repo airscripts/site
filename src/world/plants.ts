@@ -16,12 +16,14 @@ interface Forest {
   /** The width of one treetop. */
   crown: number;
   seed: number;
+  /** How much of the treetops there is, from 0, bare hills, to 1. */
+  trees?: number;
 }
 
 /** A row of treetops: round crowns along a slow curve, with light on top of each. */
 export function drawForest(view: View, forest: Forest) {
   const { context, width, height, unit, colors, offset } = view;
-  const { layer, base, hills, length, speed, crown, seed } = forest;
+  const { layer, base, hills, length, speed, crown, seed, trees = 1 } = forest;
   const shift = Math.round(offset * speed);
   const size = crown * unit;
 
@@ -40,7 +42,7 @@ export function drawForest(view: View, forest: Forest) {
       const across = (at - center) / radius;
 
       if (Math.abs(across) < 1) {
-        top = Math.min(top, land - Math.sqrt(1 - across * across) * radius * 0.85);
+        top = Math.min(top, land - Math.sqrt(1 - across * across) * radius * 0.85 * trees);
       }
     }
 
@@ -199,12 +201,12 @@ export function grassAt({ unit }: View, at: number, tall: number): number {
 }
 
 /** Grass in front of the feet, so whoever stands here stands in the meadow and not on it. */
-export function drawBlades(view: View, x: number, reach: number) {
+export function drawBlades(view: View, x: number, reach: number, grass = 1) {
   const { context, ground, unit, colors } = view;
   const shift = Math.round(view.offset);
 
   for (let at = Math.round(x - reach); at < x + reach; at += 1) {
-    const high = grassAt(view, at + shift + 31, 4);
+    const high = grassAt(view, at + shift + 31, 4 * grass);
 
     context.fillStyle = colors.near;
     context.fillRect(at, ground + 2 - high, 1, high + 2);
@@ -265,7 +267,7 @@ function drawAmmonite({ brush, unit, colors }: View, x: number, y: number) {
 }
 
 /** The meadow, with ferns above and, unless it is BARE, old bones below for who looks closely. */
-export function drawMeadow(view: View, bare: boolean) {
+export function drawMeadow(view: View, bare: boolean, grass = 1) {
   const { context, width, height, unit, colors, ground, offset } = view;
   const deep = height - ground;
   const shift = Math.round(offset);
@@ -280,7 +282,7 @@ export function drawMeadow(view: View, bare: boolean) {
 
   for (let x = 0; x < width; x += 1) {
     const at = x + shift;
-    const high = grassAt(view, at, 5);
+    const high = grassAt(view, at, 5 * grass);
 
     context.fillStyle = turf;
     context.fillRect(x, ground - high, 1, high + Math.round(2.4 * unit));
@@ -303,7 +305,7 @@ export function drawMeadow(view: View, bare: boolean) {
     const x = Math.round(index * gap + noise(index + 50) * gap * 0.7 - shift);
     const kind = noise(index + 11);
 
-    if (kind < 0.42) drawFern(view, x);
+    if (kind < 0.42 && grass > 0.6) drawFern(view, x);
     else if (!bare && kind > 0.86) drawBone(view, x, buried);
     else if (!bare && kind > 0.76) drawAmmonite(view, x, buried);
   }

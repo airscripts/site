@@ -1,34 +1,73 @@
+import type { Plumage } from "../world/raptor/skins";
 import { createCanvas } from "../world/stamp";
 import { pixelFont } from "./font";
 import { show } from "./page";
+import type { Run } from "./run";
+import { Scene } from "./scene";
 
+/** A size that every place to share pictures shows whole, and how large its pixels are. */
 const WIDTH = 1200;
 const HEIGHT = 630;
+const CELL = 3;
 
-/** A picture of the last moment of a run with its score, to keep or to share. */
-export function paintPostcard(scene: HTMLCanvasElement, score: number, line: string) {
+/** Around each letter, and once more below it as a shadow, in pixels of the picture. */
+const EDGE = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [-1, 0],
+  [1, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1],
+  [2, 2],
+  [1, 2],
+  [0, 2],
+  [2, 1],
+] as const;
+
+/** Nothing stands closer to Pyro than this on the picture, in units. */
+const CLEAR = 95;
+
+interface Look {
+  plumage: Plumage;
+  dark: boolean;
+}
+
+/** A picture of Pyro in the place where RUN ended, with its score, to keep or to share. It is drawn
+ * for itself, so it looks the same whatever the size of the screen. */
+export function paintPostcard(run: Run, look: Look): HTMLCanvasElement {
+  const small = document.createElement("canvas");
+
+  // The scene draws one pixel of the picture for each of its own, and the copy enlarges them.
+  const scene = new Scene(small, { clientWidth: WIDTH / CELL, clientHeight: HEIGHT / CELL });
+  const { things } = run;
+
+  run.things = things.filter(({ x }) => Math.abs(x - run.x) > CLEAR);
+  scene.draw(run, 0, { ...look, time: 1.2, calm: false, waiting: false, posing: true });
+  run.things = things;
+
   const context = createCanvas(WIDTH, HEIGHT);
 
-  // The whole width where it fits, cut at the top, because Pyro runs at the bottom left.
-  const scale = Math.max(WIDTH / scene.width, HEIGHT / scene.height);
-  const width = WIDTH / scale;
-  const height = HEIGHT / scale;
-
   context.imageSmoothingEnabled = false;
-  context.drawImage(scene, 0, scene.height - height, width, height, 0, 0, WIDTH, HEIGHT);
+  context.drawImage(small, 0, 0, WIDTH, HEIGHT);
 
-  const write = (text: string, y: number, size: number, color: string) => {
+  // The letters stand on the grid of the picture, with an edge that keeps them clear of any sky.
+  const write = (text: string, x: number, y: number, size: number, color: string) => {
     context.font = pixelFont(size);
     context.fillStyle = "#1d1238";
-    context.fillText(text, 60 + size / 20, y + size / 20);
+
+    for (const [across, down] of EDGE) context.fillText(text, x + across * CELL, y + down * CELL);
+
     context.fillStyle = color;
-    context.fillText(text, 60, y);
+    context.fillText(text, x, y);
   };
 
-  write("Pyro Run", 100, 72, "#ffd447");
-  write(show(score), 230, 150, "#ffffff");
-  write(line, 290, 48, "#ffffff");
-  write("airscript.it/game", 340, 40, "#ffd447");
+  write("Pyro Run", 54, 104, 88, "#ffd447");
+  write(show(run.score), 48, 276, 216, "#ffffff");
+
+  context.textAlign = "right";
+  write("airscript.it/game", WIDTH - 48, HEIGHT - 24, 40, "#ffffff");
 
   return context.canvas;
 }

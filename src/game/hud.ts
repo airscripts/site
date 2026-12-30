@@ -1,7 +1,7 @@
 import { find, put, show } from "./page";
 import { POWER_NAMES } from "./powers";
 import { type Entry, nextRival } from "./rivals";
-import { POWER_SECONDS, type Run } from "./run";
+import type { Run } from "./run";
 
 const TOAST_SECONDS = 2.6;
 
@@ -9,6 +9,7 @@ const TOAST_SECONDS = 2.6;
 export class Hud {
   private readonly score = find("score");
   private readonly rival = find("rival");
+  private readonly feathers = find("gathered");
   private readonly powers = find("powers");
   private readonly combo = find("combo");
   private readonly multiplier = find("multiplier");
@@ -50,6 +51,7 @@ export class Hud {
 
   show(run: Run, step: number) {
     put(this.score, show(run.score));
+    put(this.feathers, `${show(run.feathers)} ${run.feathers === 1 ? "feather" : "feathers"}`);
 
     if (this.ahead && run.score >= this.ahead.score) {
       this.announce(`You passed ${this.ahead.name}`);
@@ -68,7 +70,9 @@ export class Hud {
     this.showToast(step);
   }
 
-  private showPowers({ powers }: Run) {
+  private showPowers(run: Run) {
+    const { powers } = run;
+
     const names = [...powers.keys()].join(" ");
 
     if (this.powers.dataset.names !== names) {
@@ -87,7 +91,7 @@ export class Hud {
 
     [...powers].forEach(([power, left], index) => {
       const bar = this.powers.children[index]?.querySelector("i");
-      const part = power === "egg" ? 1 : left / POWER_SECONDS[power];
+      const part = power === "egg" ? 1 : Math.min(1, left / run.secondsOf(power));
 
       if (bar) bar.style.scale = `${part.toFixed(2)} 1`;
     });

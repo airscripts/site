@@ -1,8 +1,9 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
 import { achievements, isUnlocked, sourceOf } from "./achievements";
 import { show } from "./page";
-import type { Book } from "./records";
+import { type Book, purseOf } from "./records";
 import { board, rivals, rivalsOf } from "./rivals";
+import { priceOf, SUPPLIES, type Supply, type Upgrade, UPGRADES } from "./shop";
 
 function element<Name extends keyof HTMLElementTagNameMap>(
   name: Name,
@@ -82,4 +83,52 @@ export function showPlumages(box: HTMLElement, hint: HTMLElement, book: Book) {
   const source = next && sourceOf(next);
 
   hint.textContent = source ? `Next: ${source.name}. ${source.text}` : "You have them all.";
+}
+
+/** Brings what the shop shows up to date: the feathers one has, and what each thing costs now. */
+export function showShop(sheet: HTMLElement, book: Book) {
+  const purse = purseOf(book);
+
+  sheet.querySelector("#purse")!.textContent = show(purse);
+
+  const label = (
+    button: HTMLButtonElement,
+    name: string,
+    price: number | undefined,
+    done: string,
+  ) => {
+    const isDear = price !== undefined && price > purse;
+    const words = price === undefined ? done : `${show(price)} feathers`;
+
+    button.textContent = words;
+    button.setAttribute(
+      "aria-label",
+      price === undefined ? `${name}: ${done}` : `Buy ${name}: ${words}`,
+    );
+
+    // It stays in reach of the keyboard, so nobody loses their place by buying.
+    button.setAttribute("aria-disabled", String(price === undefined || isDear));
+  };
+
+  for (const button of sheet.querySelectorAll<HTMLButtonElement>("[data-upgrade]")) {
+    const name = button.dataset.upgrade as Upgrade;
+    const level = book.levels[name];
+    const { prices, name: title } = UPGRADES[name];
+    const rungs = button.parentElement!.querySelector<HTMLElement>(".rungs")!;
+
+    label(button, title, priceOf(name, book.levels), "Complete");
+    rungs.setAttribute("aria-label", `Step ${level} of ${prices.length}`);
+    [...rungs.children].forEach((step, index) => step.classList.toggle("on", index < level));
+  }
+
+  for (const button of sheet.querySelectorAll<HTMLButtonElement>("[data-supply]")) {
+    const name = button.dataset.supply as Supply;
+
+    label(
+      button,
+      SUPPLIES[name].name,
+      book.supplies[name] ? undefined : SUPPLIES[name].price,
+      "Packed",
+    );
+  }
 }

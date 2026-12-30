@@ -104,7 +104,7 @@
 
 .toast {
   position: absolute;
-  top: 26%;
+  top: 40%;
   left: 50%;
   max-width: calc(100% - 1.5rem);
   padding: 0.375rem 1rem 0.5rem;
@@ -171,20 +171,70 @@
   font-size: clamp(2.5rem, 7vw, 3.5rem);
 }
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.game .head h2 {
+  margin: 0;
+}
+
+.sound-toggle {
+  min-height: var(--control);
+  padding: 0 0.875rem;
+  border: 2px solid var(--line);
+  background: none;
+  color: inherit;
+  font: 0.875rem/1.2 var(--font-mono);
+  cursor: pointer;
+}
+
+.sound-toggle[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* One key, one word, and one short line each, in columns that stay in line. */
 .keys {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 0.875rem;
+  gap: 0.625rem 1rem;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  margin: 1.25rem 0;
   font-size: 1rem;
   line-height: 1.4;
 }
 
+.keys li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
 .keys kbd {
-  display: inline-block;
-  margin-right: 0.25rem;
-  padding: 0.0625rem 0.5rem;
+  padding: 0.25rem 0.625rem;
   border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
   font: 700 0.8125rem/1.5 var(--font-mono);
+  text-align: center;
+}
+
+.keys span {
+  color: var(--soft);
+}
+
+/* Large letters on a narrow screen leave no room for three columns. */
+@media (max-width: 17rem) {
+  .keys li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
 }
 
 .for-touch {
@@ -202,7 +252,14 @@
 }
 
 .game .actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.875rem;
   margin-top: 1.25rem;
+}
+
+.game .actions .button {
+  justify-content: center;
 }
 
 .game .button {
@@ -237,6 +294,47 @@
 
 .more button:hover {
   text-decoration-thickness: 3px;
+}
+
+/* Equal boxes in rows, so the eye finds each one at once. */
+.tiles {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+@media (min-width: 34rem) {
+  #over .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 17rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tiles button {
+  min-height: var(--control);
+  padding: 0.375rem 0.5rem;
+  border: 2px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: 0.875rem/1.3 var(--font-mono);
+  cursor: pointer;
+}
+
+.tiles button:hover {
+  border-color: var(--line);
+  background: var(--tint);
+}
+
+.tiles span {
+  color: var(--aside);
+  font-weight: 700;
 }
 
 .result {
@@ -403,6 +501,74 @@
   font-weight: 700;
 }
 
+/* The shop. */
+
+.purse {
+  margin-bottom: 1.25rem;
+}
+
+.purse b {
+  font: 2.25rem/1 var(--font-pixel);
+}
+
+.offers {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.625rem;
+  margin: 0.625rem 0 1.25rem;
+}
+
+.offers li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem;
+  border: var(--pixel) solid var(--line);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.offers h4 {
+  margin: 0;
+  font: 700 1rem/1.4 var(--font-mono);
+}
+
+.rungs {
+  display: flex;
+  gap: 4px;
+  margin: 0.375rem 0 0.625rem;
+}
+
+.rungs i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+}
+
+.rungs .on {
+  background: var(--hot);
+}
+
+.price {
+  align-self: flex-start;
+  min-height: var(--control);
+  margin-top: auto;
+  padding: 0 0.875rem;
+  border: var(--pixel) solid var(--line);
+  background: var(--yellow);
+  color: var(--ink);
+  font: 700 0.875rem/1.2 var(--font-mono);
+  cursor: pointer;
+}
+
+.price[aria-disabled="true"] {
+  border-style: dashed;
+  background: none;
+  color: var(--soft);
+  cursor: not-allowed;
+}
+
 .game .feathers {
   margin-top: 1rem;
 }
@@ -498,11 +664,20 @@
 
   .game .actions,
   .keys,
-  .more {
-    margin-top: 0.5rem;
+  .tiles {
+    margin: 0.5rem 0;
+  }
+
+  .keys {
+    gap: 0.375rem 1rem;
+  }
+
+  #ready .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .toast {
+    top: 26%;
     font-size: 1.5rem;
   }
 }

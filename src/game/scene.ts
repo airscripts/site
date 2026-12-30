@@ -1,11 +1,16 @@
 import { Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
 import type { Plumage } from "../world/raptor/skins";
-import { DAY, type Obstacle } from "./course";
+import { FLIES } from "./bodies";
+import { METER, type Obstacle } from "./course";
 import { pixelFont } from "./font";
-import { feather, token } from "./hazards";
+import { feather, GUEST_FRAMES, guestParts, token } from "./hazards";
+import { moodAt } from "./moods";
 import type { Event, Run } from "./run";
+import { drawRoof, Scenery } from "./scenery";
 import { Sprites, STRIDES } from "./sprites";
+import { drawWeather } from "./weather";
+import { zoneAt } from "./zones";
 
 /** How many units one wants to see at least, across and upwards. */
 const WIDE = 430;
@@ -16,6 +21,9 @@ const LARGEST = 1.5;
 
 /** How far one turn of the legs carries, in units. */
 const TURN = 92;
+
+/** How far the tail reaches behind Pyro, in units. */
+const TAIL = 88;
 
 /** From how far away a stone of the volcano is seen to fall. */
 const FALL = 185;
@@ -29,6 +37,8 @@ interface Look {
   calm: boolean;
   /** Whether Pyro waits for the run to begin. */
   waiting: boolean;
+  /** Whether Pyro poses for a picture, whatever just happened. */
+  posing?: boolean;
 }
 
 /** Draws a run in the landscape of the site. */
@@ -36,11 +46,16 @@ export class Scene {
   readonly landscape: Landscape;
 
   private readonly sprites = new Sprites();
+  private readonly scenery = new Scenery();
   private scale = 1;
   private shaken = 0;
   private flashes: { x: number; y: number; text: string; age: number; sum: number }[] = [];
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    /** The size of the picture, unless it fills what is around the canvas. */
+    private readonly size?: { clientWidth: number; clientHeight: number },
+  ) {
     this.landscape = new Landscape(canvas, {
       lights: { wide: 0.3, narrow: 0.4 },
       volcano: { wide: 0.68, narrow: 0.62 },
@@ -50,12 +65,14 @@ export class Scene {
 
   /** Pixels are as large as they can be while one still sees far enough. */
   private fit() {
-    const { clientWidth, clientHeight } = this.landscape.view.canvas.parentElement!;
+    const frame = this.size ?? this.landscape.view.canvas.parentElement!;
+    const { clientWidth, clientHeight } = frame;
     const cell = Math.floor(Math.min(clientWidth / WIDE, clientHeight / (HIGH * 1.1)));
 
-    this.landscape.fit(Math.max(1, cell), (width, height) => {
-      return clamp(Math.min(width / WIDE, (height * 0.9) / HIGH) * 1.15, 1, 2.2);
-    });
+    const unit = (width: number, height: number) =>
+      clamp(Math.min(width / WIDE, (height * 0.9) / HIGH) * 1.15, 1, 2.2);
+
+    this.landscape.fit(Math.max(1, cell), unit, frame);
 
     const { width, ground } = this.landscape.view;
 
@@ -66,9 +83,13 @@ export class Scene {
     this.sprites.fit(this.scale);
   }
 
-  /** Where Pyro stands: far enough from the edge to be seen, with most of the way ahead. */
+  /** Where Pyro stands: with the whole tail in sight where there is room, and most of the way ahead. */
   get stand() {
-    return Math.round(this.landscape.view.width * 0.08 + 44 * this.scale);
+    if (this.size) return Math.round(TAIL * 1.15 * this.scale);
+
+    const { scale, landscape } = this;
+
+    return Math.round(clamp(landscape.view.width * 0.2, 60 * scale, TAIL * scale));
   }
 
   /** Feathers that come together show one sum, because many small numbers hide each other. */
@@ -133,6 +154,16 @@ export class Scene {
       case "power":
         particles.burst(this.stand, middle, 18);
         break;
+      case "guest": {
+        const { x, y } = at(event.x, event.above);
+
+        particles.burst(x, y, 40);
+        break;
+      }
+      case "revived":
+        particles.burst(this.stand, middle, 60);
+        if (!calm) this.shaken = 0.3;
+        break;
       case "end":
         particles.burst(this.stand + 10 * this.scale, middle, 26);
         if (!calm) this.shaken = 0.35;
@@ -140,25 +171,40 @@ export class Scene {
     }
   }
 
-  draw(run: Run, step: number, { time, plumage, dark, calm, waiting }: Look) {
+  draw(run: Run, step: number, { time, plumage, dark, calm, waiting, posing = false }: Look) {
     this.fit();
 
     const { landscape, sprites, scale, stand } = this;
     const { view, volcano, particles } = landscape;
     const { context, ground } = view;
-    const night = dark ? 1 - run.night : run.night;
-    const isTurned = Math.floor(run.meters / DAY) % 2 === 1;
+    const mood = moodAt(run.x / METER, dark);
+    const { night, trees, grass, sky, roof } = mood;
+    const { happening, strength } = run;
+    const zone = zoneAt(run.x / METER).name;
 
     view.night = night;
+    view.mood = mood;
     view.pace = step * 30;
-    landscape.toNight = isTurned !== dark;
-    volcano.heat = run.heat;
+    landscape.toNight = mood.toNight;
+    volcano.heat = happening === "eruption" ? strength : 0;
+
+    landscape.land = {
+      trees,
+      grass,
+      sky,
+
+      drawProps: (palms) => {
+        drawRoof(view, roof);
+        this.scenery.draw(view, scale, palms);
+      },
+    };
+
     view.offset = calm ? 0 : run.x * scale;
 
     this.shake(step, calm);
     landscape.drawBehind(time, !calm);
 
-    if (run.heat > 0.3 && !calm && Math.random() < step * 7) {
+    if (volcano.heat > 0.3 && sky > 0.5 && !calm && Math.random() < step * 7) {
       particles.throwStone(landscape.crater);
     }
 
@@ -173,12 +219,25 @@ export class Scene {
         const y = ground - (thing.above - 10 + sway) * scale;
 
         if (thing.kind === "feather") sprites.sign(context, x, y, "feather", feather);
-        else sprites.sign(context, x, y, thing.power, () => token(thing.power));
+        else if (thing.kind === "gift") {
+          sprites.sign(context, x, y, thing.power, () => token(thing.power));
+        } else {
+          const { guest } = thing;
+          const frame = Math.floor(time * 9) % GUEST_FRAMES[guest];
+          const feet = guest === "chicken" ? ground + 1 : y;
+
+          sprites.sign(context, x, feet, `${guest} ${frame}`, () => guestParts(guest, frame));
+        }
       }
     }
 
-    this.drawPyro(run, { time, plumage, dark, calm, waiting });
+    this.drawPyro(run, { time, plumage, dark, calm, waiting, posing });
     landscape.drawInFront(stand, 26 * scale, time);
+
+    if (!calm || happening === "fog") {
+      drawWeather(view, zone, { time, strength, ...(happening ? { happening } : {}) });
+    }
+
     this.drawFlashes(step);
   }
 
@@ -191,33 +250,52 @@ export class Scene {
 
   private drawHazard(thing: Obstacle, x: number, run: Run, time: number, night: number) {
     const { sprites, scale } = this;
-    const { context, ground, brush } = this.landscape.view;
+    const { context, ground } = this.landscape.view;
+    const zone = zoneAt(thing.x / METER).name;
 
     if (thing.hazard === "meteor") {
-      // It lands long before Pyro is there, and its shadow shows where.
+      // It lands long before Pyro is there, and a glowing spot shows where.
       const left = clamp((thing.x - run.x - FALL) / FALL);
 
       if (left > 0) {
-        const half = Math.round((4 + (1 - left) * 8) * scale);
-
-        brush.color = "#1d1238";
-        brush.dot(x - half, ground, half * 2, Math.max(1, 2 * scale));
+        this.drawSpot(x, 1 - left, time);
 
         const y = ground - left * ground * 1.1;
 
-        sprites.hazard(context, x + left * 60 * scale, y, "meteor", { night, time });
+        sprites.hazard(context, x + left * 60 * scale, y, "meteor", { night, time, zone });
 
         return;
       }
     }
 
-    sprites.hazard(context, x, ground + 1 - thing.above * scale, thing.hazard, { night, time });
+    const above = FLIES[thing.hazard] ?? 0;
+
+    sprites.hazard(context, x, ground + 1 - above * scale, thing.hazard, { night, time, zone });
   }
 
-  private drawPyro(run: Run, { time, plumage, calm, waiting }: Look) {
+  /** Where something will land: the ground glows, more and more. */
+  private drawSpot(x: number, near: number, time: number) {
+    const { scale } = this;
+    const { brush, ground } = this.landscape.view;
+    const isBright = Math.sin(time * (8 + near * 16)) > 0;
+
+    for (const [half, high, color] of [
+      [17, 5, "#7a1f1f"],
+      [13, 4, "#e8503a"],
+      [8, 2.6, isBright ? "#fff3a0" : "#ff9a2e"],
+    ] as const) {
+      const wide = Math.round(half * (0.6 + near * 0.4) * scale);
+      const tall = Math.max(1, Math.round(high * scale));
+
+      brush.color = color;
+      brush.dot(x - wide, ground - Math.round(tall / 2) + 1, wide * 2, tall);
+    }
+  }
+
+  private drawPyro(run: Run, { time, plumage, calm, waiting, posing }: Look) {
     const { sprites, scale, stand } = this;
     const { context, ground, brush } = this.landscape.view;
-    const feet = ground + 1 - run.height * scale;
+    const feet = ground + 1 - (posing ? 0 : run.height * scale);
     const look = { night: this.landscape.view.night, plumage };
 
     const isBlinking = run.isSafe && !run.powers.has("dash") && !calm && time % 0.16 < 0.06;
@@ -225,7 +303,11 @@ export class Scene {
     if (run.powers.has("dash")) this.drawFlames(feet, time);
     if (isBlinking) return;
 
-    if (run.over) {
+    if (posing) {
+      const pose = { phase: 1.1, stride: 1, jaw: 0.5, look: 0.3 };
+
+      sprites.raptor(context, stand, feet, "pose", pose, look);
+    } else if (run.over) {
       const pose = { stride: 0, jaw: 0.8, look: -0.4, flap: 0.5, blink: true, crouch: 0.2 };
 
       sprites.raptor(context, stand, feet, "over", pose, look);

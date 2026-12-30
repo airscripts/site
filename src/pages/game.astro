@@ -4,6 +4,14 @@ import "../styles/game.css";
 import Base from "../layouts/Base.astro";
 import { achievements } from "../game/achievements";
 import { POWER_NAMES } from "../game/powers";
+import { SUPPLIES, UPGRADES } from "../game/shop";
+
+/** What a key, or a finger, does. */
+const MOVES = [
+  { name: "Jump", key: "Space", touch: "Tap", text: "Hold to go higher." },
+  { name: "Glide", key: "Space x2", touch: "Tap x2", text: "Hold the second one." },
+  { name: "Duck", key: "Down", touch: "Swipe", text: "In the air: drop fast." },
+];
 ---
 
 <Base
@@ -22,7 +30,7 @@ import { POWER_NAMES } from "../game/powers";
       class="stage"
       id="stage"
       role="application"
-      aria-label="Pyro Run. Space to jump, down to duck, P to pause."
+      aria-label="Pyro Run. Space to jump, down to duck, P to pause, M for the sound."
       tabindex="-1"
     >
       <canvas aria-hidden="true"></canvas>
@@ -44,6 +52,7 @@ import { POWER_NAMES } from "../game/powers";
           </output>
         </p>
         <p class="rival" id="rival"></p>
+        <p id="gathered"></p>
       </div>
 
       <button class="tool" id="pause" type="button" aria-label="Pause">
@@ -66,22 +75,21 @@ import { POWER_NAMES } from "../game/powers";
 
     <section class="screen" id="ready" aria-labelledby="ready-title">
       <div class="slate">
-        <h2 id="ready-title">Pyro Run</h2>
-        <p>The volcano wakes up. Run, collect feathers, and pass the rivals.</p>
+        <header class="head">
+          <h2 id="ready-title">Pyro Run</h2>
+          <button class="sound-toggle" type="button" data-sound></button>
+        </header>
+        <p>How far can you get before the volcano wins?</p>
 
         <ul class="keys">
-          <li class="for-keys">
-            <kbd>Space</kbd> Jump, hold for higher. Again in the air: flap and glide.
-          </li>
-          <li class="for-keys">
-            <kbd>Down</kbd> Duck, or drop fast in the air.
-          </li>
-          <li class="for-touch">
-            <kbd>Tap</kbd> Jump, hold for higher. Again in the air: flap and glide.
-          </li>
-          <li class="for-touch">
-            <kbd>Swipe Down</kbd> Duck, or drop fast in the air.
-          </li>
+          {MOVES.map(({ name, key, touch, text }) => (
+            <li>
+              <kbd class="for-keys">{key}</kbd>
+              <kbd class="for-touch">{touch}</kbd>
+              <b>{name}</b>
+              <span>{text}</span>
+            </li>
+          ))}
         </ul>
 
         <p class="actions">
@@ -95,7 +103,10 @@ import { POWER_NAMES } from "../game/powers";
 
         <p class="fine" id="best" hidden></p>
 
-        <p class="more">
+        <p class="tiles">
+          <button type="button" data-open="nest">
+            The Nest <span id="wealth"></span>
+          </button>
           <button type="button" data-open="leaderboard">
             Leaderboard
           </button>
@@ -111,7 +122,10 @@ import { POWER_NAMES } from "../game/powers";
 
     <section class="screen" id="paused" aria-labelledby="paused-title" hidden>
       <div class="slate">
-        <h2 id="paused-title">Paused</h2>
+        <header class="head">
+          <h2 id="paused-title">Paused</h2>
+          <button class="sound-toggle" type="button" data-sound></button>
+        </header>
         <p>Pyro catches a breath.</p>
 
         <p class="actions">
@@ -123,7 +137,7 @@ import { POWER_NAMES } from "../game/powers";
           </button>
         </p>
 
-        <p class="more">
+        <p class="tiles">
           <button type="button" data-open="settings">
             Settings
           </button>
@@ -152,7 +166,6 @@ import { POWER_NAMES } from "../game/powers";
         </dl>
 
         <p id="goal"></p>
-        <ul class="won" id="won" hidden></ul>
 
         <p class="actions">
           <button class="button" type="button" id="again">
@@ -161,7 +174,12 @@ import { POWER_NAMES } from "../game/powers";
           <button class="button plain" type="button" id="other"></button>
         </p>
 
-        <p class="more">
+        <ul class="won" id="won" hidden></ul>
+
+        <p class="tiles">
+          <button type="button" data-open="nest">
+            The Nest
+          </button>
           <button type="button" data-open="leaderboard">
             Leaderboard
           </button>
@@ -207,6 +225,51 @@ import { POWER_NAMES } from "../game/powers";
       </p>
     </dialog>
 
+    <dialog class="sheet" id="nest" aria-labelledby="nest-title">
+      <form method="dialog">
+        <button class="shut" aria-label="Close">
+          <i></i>
+          <i></i>
+        </button>
+      </form>
+      <h2 id="nest-title">The Nest</h2>
+      <p class="purse">
+        <b id="purse">0</b> feathers to spend
+      </p>
+
+      <h3>To Keep</h3>
+      <ul class="offers">
+        {Object.entries(UPGRADES).map(([id, { name, text, prices }]) => (
+          <li>
+            <h4>{name}</h4>
+            <p>{text}</p>
+            <p class="rungs" role="img">
+              {prices.map(() => (
+                <i />
+              ))}
+            </p>
+            <button class="price" type="button" data-upgrade={id} />
+          </li>
+        ))}
+      </ul>
+
+      <h3>For The Next Run</h3>
+      <ul class="offers">
+        {Object.entries(SUPPLIES).map(([id, { name, text }]) => (
+          <li>
+            <h4>{name}</h4>
+            <p>{text}</p>
+            <button class="price" type="button" data-supply={id} />
+          </li>
+        ))}
+      </ul>
+
+      <p class="fine">
+        Feathers come only from running, never from money. The Daily Run takes nothing along, so it
+        is the same for everybody.
+      </p>
+    </dialog>
+
     <dialog class="sheet" id="awards" aria-labelledby="awards-title">
       <form method="dialog">
         <button class="shut" aria-label="Close">
@@ -247,7 +310,13 @@ import { POWER_NAMES } from "../game/powers";
         <label>
           <input type="checkbox" id="sound" />
           <span>
-            <b>Sound</b> Short tones, made in your browser.
+            <b>Sound</b> Made in your browser, note by note.
+          </span>
+        </label>
+        <label>
+          <input type="checkbox" id="music" />
+          <span>
+            <b>Music</b> A tune for each land, when the sound is on.
           </span>
         </label>
         <label>

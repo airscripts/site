@@ -16,13 +16,15 @@ interface Leg {
   turn: number;
   /** From 0, standing, to 1, running. */
   run: number;
+  /** How high the foot is lifted. */
+  rise: number;
   size: number;
   ground: number;
   /** The leg behind the body is darker. */
   behind: boolean;
 }
 
-export function hindLeg({ hip, turn, run, size, ground, behind }: Leg): Part[] {
+export function hindLeg({ hip, turn, run, rise, size, ground, behind }: Leg): Part[] {
   const darker = behind ? 2 : 0;
   const step = fraction(turn);
   const grounded = step < 0.5;
@@ -32,7 +34,7 @@ export function hindLeg({ hip, turn, run, size, ground, behind }: Leg): Part[] {
 
   const standing = behind ? -3.5 : 3.5;
   const x = hip[0] + 1 + mix(standing, running, run) * mix(0.75, 1, size);
-  const lift = grounded ? 0 : Math.sin(Math.PI * half ** 0.8) * 13 * run;
+  const lift = grounded ? 0 : Math.sin(Math.PI * half ** 0.8) * rise * run;
 
   const heel = mix(-0.42, cycle(HEEL, turn), run);
   const toe = mix(0, cycle(TOES, turn), run);

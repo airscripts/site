@@ -36,7 +36,10 @@ export class View implements Size {
   pace = 1;
   colors: Colors = colorsAt(0);
 
-  private painted: number | undefined;
+  /** Colors that a place brings along, instead of those of the time of day. */
+  mood: { key: string; colors: Colors } | undefined;
+
+  private painted: string | undefined;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -80,11 +83,12 @@ export class View implements Size {
   /** Brings the colors up to date, and calls PAINT only when what it painted is out of date. */
   prepare(paint: () => void) {
     const step = Math.round(this.night * this.steps) / this.steps;
+    const key = this.mood?.key ?? String(step);
 
-    if (step === this.painted) return;
+    if (key === this.painted) return;
 
-    this.painted = step;
-    this.colors = colorsAt(step);
+    this.painted = key;
+    this.colors = this.mood?.colors ?? colorsAt(step);
     paint();
   }
 }

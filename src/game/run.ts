@@ -33,7 +33,7 @@ const COMBO_SECONDS = 3.2;
 const COMBO_FOR_EACH = 6;
 const BEST_MULTIPLIER = 8;
 
-export const POWER_SECONDS: Record<Power, number> = {
+const POWER_SECONDS: Record<Power, number> = {
   egg: Infinity,
   magnet: 9,
   dash: 3.4,
@@ -118,7 +118,8 @@ export class Run {
   private comboLeft = 0;
   private mercy = 0;
   private spell: Happening | undefined;
-  private zone: ZoneName | undefined;
+  /** Where Pyro is. */
+  zone: ZoneName | undefined;
   private air = 0;
   /** Who jumps on the moon comes down as lightly, or the end of it would pull Pyro down. */
   private light = false;

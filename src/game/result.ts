@@ -3,6 +3,7 @@ import { find, say, show } from "./page";
 import { paintPostcard, toBlob } from "./postcard";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
+import type { Plumage } from "../world/raptor/skins";
 
 interface Result {
   others: readonly Entry[];
@@ -50,7 +51,13 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
 
 const isClosed = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
-export async function share(run: Run) {
+interface Look {
+  plumage: Plumage;
+  dark: boolean;
+}
+
+/** Shares the score, with a picture where the system can take one. */
+export async function share(run: Run, look: Look) {
   const text = `I ran ${show(run.meters)} meters with Pyro and scored ${show(run.score)}. Can you pass me?`;
   const url = new URL("/game/", location.href).href;
   const button = find("share");
@@ -62,8 +69,13 @@ export async function share(run: Run) {
   };
 
   try {
-    if (navigator.share) await navigator.share({ title: "Pyro Run", text, url });
-    else {
+    if (navigator.share) {
+      const blob = await toBlob(paintPostcard(run, look));
+      const files = blob ? [new File([blob], "pyro-run.png", { type: "image/png" })] : [];
+      const canTake = files.length > 0 && navigator.canShare?.({ files });
+
+      await navigator.share({ title: "Pyro Run", text, url, ...(canTake ? { files } : {}) });
+    } else {
       await navigator.clipboard.writeText(`${text} ${url}`);
       answer("Copied");
     }
@@ -73,9 +85,8 @@ export async function share(run: Run) {
   }
 }
 
-export async function savePicture(scene: HTMLCanvasElement, run: Run) {
-  const line = `${show(run.meters)} meters, ${show(run.feathers)} feathers`;
-  const blob = await toBlob(paintPostcard(scene, run.score, line));
+export async function savePicture(run: Run, look: Look) {
+  const blob = await toBlob(paintPostcard(run, look));
 
   if (!blob) return;
 

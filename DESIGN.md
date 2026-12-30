@@ -86,22 +86,24 @@ small scenes beside the values, and `src/story/` what grows in the story.
 
 ## Pyro Run
 
-- **One button is enough.** Space, a click, or a tap jumps, and holding jumps higher. A second press
-  in the air flaps and glides. Down ducks. Nobody needs two fingers or a gesture: every move has a
-  key and a button.
-- **Fair.** Obstacles touch less than they show, a press shortly before the landing counts, and a
-  robot in the tests gets through every course. What falls shows its shadow first.
-- **One more run.** The result says how far away the next rival is, and one key starts again.
-- **Honest.** The rivals are invented and the leaderboard says so. Nothing leaves the browser, nothing
-  costs money, and nobody is told to come back.
-- **Calm on request.** Less motion keeps the landscape still and never shakes. Easy Pace slows
-  everything down, and its records count. Sound is off until somebody turns it on.
-- **It waits.** The run pauses when the page loses the focus, and counts down before it goes on.
-- **Fast.** Every pose is painted once and then copied. A picture has to be ready within 16
-  milliseconds, also on a phone.
+The game is part of the site: the same Pyro, the same landscape, and no server. `src/game/` holds the
+rules, which know nothing of the browser, and what draws them. Both are plain TypeScript.
 
-The rules in `src/game/run.ts` and `src/game/course.ts` know nothing of the browser, and move in fixed
-steps, so a run is the same on every screen. The day of the visitor is the seed of the Daily Run.
+- **Fair:** `bodies.ts` follows what is drawn, less its outermost two or three units. What looks like
+  a hit is one. Change a picture and its body together. A robot in the tests must pass every course.
+- **Hard:** the run gets faster for 4,000 meters, obstacles come in groups, and some come closer.
+- **Seven lands:** each brings its colors (`moods.ts`), plants (`scenery.ts`), obstacles
+  (`zones.ts`), and tune (`tunes.ts`). A new land comes in from the right.
+- **Events:** six kinds come over the land in turn, and rarely somebody visits. A glowing spot shows
+  where a meteor will land.
+- **The Nest:** feathers buy longer powers and things for one run. Never money. The Daily Run takes
+  nothing along, so it is the same for everybody.
+- **Sound:** off until the visitor turns it on. A combo adds voices to the tune.
+- **Start screen:** one key, one word, and one short line for each move. Everything else is a button.
+- **Shared picture:** the name, the score, and the address, in the pixel letters, and nothing else.
+- **Kept in the browser:** records, feathers, and settings. The rivals are invented, and the board
+  says so.
+- **Doors:** `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 
 ## Accessibility
 
