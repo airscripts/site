@@ -41,7 +41,10 @@ export function startClock(draw: Draw): () => void {
 
   drawStill();
   requestAnimationFrame(loop);
-  addEventListener("resize", drawStill);
+  // While it moves, the next frame has the new size anyway.
+  addEventListener("resize", () => {
+    if (isCalm()) drawStill();
+  });
   calm.addEventListener("change", drawStill);
 
   return drawStill;

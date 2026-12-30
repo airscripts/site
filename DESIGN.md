@@ -85,4 +85,4 @@ small scenes beside the values, and `src/story/` what grows in the story.
 
 The goal is WCAG 2.2 AA, and the tests check every page by day and by night. Drawings are hidden from
 screen readers, because the words beside them say the same. What Pyro says is announced politely.
-Without scripts, all words, links, and posts are still there.
+Without scripts, all words, links, and the newest posts are still there.

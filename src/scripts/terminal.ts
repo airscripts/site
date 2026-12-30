@@ -147,13 +147,20 @@ export function startTerminal() {
       return button;
     });
 
+    const hadFocus = suggestions.contains(document.activeElement);
+
     suggestions.replaceChildren(...buttons);
     suggestions.scrollLeft = 0;
+
+    if (hadFocus) buttons[0]?.focus();
   };
 
   const act = async (action: Action) => {
-    if (action === "clear") talk.replaceChildren();
-    else if (action === "run") runner.run();
+    if (action === "clear") {
+      if (talk.contains(document.activeElement)) log.focus();
+
+      talk.replaceChildren();
+    } else if (action === "run") runner.run();
     else if (typeof action === "string") chooseTheme(action);
     else {
       await wait(900);
@@ -232,6 +239,9 @@ export function startTerminal() {
 
   // On a phone the keyboard takes half of the screen, and the conversation shrinks with it.
   const fit = () => {
+    // Zooming in is no smaller screen.
+    if (view && view.scale > 1.01) return;
+
     terminal.style.setProperty("--view", `${view?.height ?? innerHeight}px`);
     scrollTo(0, 0);
     log.scrollTop = log.scrollHeight;

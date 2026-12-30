@@ -105,3 +105,38 @@ test.describe("with less motion", () => {
     expect(await picture()).toBe(after);
   });
 });
+
+test("the list keeps its place when the screen changes, and so does the chapter", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/story/");
+
+  const heading = page.getByRole("heading", { level: 2 }).nth(5);
+  const name = await heading.textContent();
+
+  await heading.evaluate((element) => {
+    element.closest(".card")!.scrollIntoView({ behavior: "instant" });
+  });
+
+  // A phone in landscape hides its address bar, which makes the screen a little higher.
+  await page.setViewportSize({ width: 844, height: 420 });
+  await expect(heading).toBeInViewport();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(chapter(page)).toHaveText(name!);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(heading).toBeInViewport();
+});
+
+test("the last step leaves the focus on a button that works", async ({ page }) => {
+  await page.goto("/story/#chapter-10");
+  await settle(page);
+
+  const next = page.getByRole("button", { name: "Next", exact: true });
+
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toBeFocused();
+});

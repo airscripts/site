@@ -89,3 +89,14 @@ test("the page stays out of search results", async ({ page, request }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   expect(await (await request.get("/sitemap-0.xml")).text()).not.toContain("terminal");
 });
+
+test("a suggestion that was used hands the focus on", async ({ page }) => {
+  await page.goto("/terminal/");
+
+  const suggestions = page.getByRole("group", { name: "Suggestions" }).getByRole("button");
+
+  await suggestions.filter({ hasText: "contact" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(log(page)).toContainText("dinosaur");
+  await expect(suggestions.first()).toBeFocused();
+});

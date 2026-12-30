@@ -113,6 +113,15 @@ export function startHero() {
     now = time;
     turnSky(step);
 
+    // Who asks for less motion during a sunset gets its end at once.
+    if (still && isCalm() && view.night !== goal) {
+      const change = halfway;
+
+      view.night = goal;
+      halfway = undefined;
+      change?.();
+    }
+
     if (scrollY >= innerHeight && !still) return;
 
     landscape.fit(cellSize());

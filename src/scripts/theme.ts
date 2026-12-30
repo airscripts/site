@@ -24,11 +24,13 @@ function remember(theme: Theme) {
   }
 }
 
-function isRemembered(): boolean {
+function remembered(): Theme | undefined {
   try {
-    return localStorage.getItem(KEY) !== null;
+    const saved = localStorage.getItem(KEY);
+
+    return saved === "day" || saved === "night" ? saved : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -77,8 +79,17 @@ export function startTheme() {
   button.addEventListener("click", toggleTheme);
   onThemeChange(label);
 
-  // The system still decides until the visitor does.
-  system.addEventListener("change", () => {
-    if (!isRemembered()) setTheme(system.matches ? "night" : "day");
+  // The choice of the visitor counts, and the system decides until there is one.
+  const follow = () => {
+    const theme = remembered() ?? (system.matches ? "night" : "day");
+
+    if (theme !== wanted) setTheme(theme);
+  };
+
+  system.addEventListener("change", follow);
+  // Another tab may have changed it, also while this page waited for the Back button.
+  addEventListener("storage", follow);
+  addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) follow();
   });
 }

@@ -1,6 +1,7 @@
 /** The bubble above Pyro, and the same words for people who listen to the page. */
 export class Speech {
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private place = { x: 0, y: 0 };
 
   constructor(
     private readonly bubble: HTMLElement,
@@ -11,6 +12,8 @@ export class Speech {
   say(text: string, seconds = 1.8) {
     this.bubble.textContent = text;
     this.bubble.classList.add("on");
+    // A longer text needs more room from the edge of the screen.
+    this.moveTo(this.place.x, this.place.y);
 
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.bubble.classList.remove("on"), seconds * 1000);
@@ -32,6 +35,8 @@ export class Speech {
   }
 
   moveTo(x: number, y: number) {
+    this.place = { x, y };
+
     const half = this.bubble.offsetWidth / 2 + 8;
     const left = Math.max(half, Math.min(innerWidth - half, x));
 

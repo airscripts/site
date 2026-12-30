@@ -115,7 +115,7 @@ function help(): Answer {
         { title: "ls", text: "Look at what is here", command: "ls" },
         { title: "open krabb", text: "Open a project or a file", command: "open krabb" },
         { title: "raptor", text: "Let the raptor run", command: "raptor" },
-        { title: "moon", text: "Bring the night, or the sun again", command: "moon" },
+        { title: "moon", text: "Bring the night", command: "moon" },
         { title: "volcano", text: "Better not", command: "volcano" },
         { title: "clear", text: "Start fresh", command: "clear" },
       ],
@@ -124,7 +124,8 @@ function help(): Answer {
   };
 }
 
-function open(name: string, posts: readonly Post[]): Answer {
+/** The file or project NAME, or nothing when there is none. */
+function open(name: string, posts: readonly Post[]): Answer | undefined {
   const wanted = slug(name.replace(/\.md$/i, ""));
   const project = projects.find((project) => slug(project.name) === wanted);
 
@@ -147,9 +148,7 @@ function open(name: string, posts: readonly Post[]): Answer {
   if (wanted === "blog") return listPosts(posts);
 
   // Only names of its own, so that "constructor" is no file.
-  if (Object.hasOwn(files, wanted)) return files[wanted]!();
-
-  return say(`Nothing here is called ${name}.`, ["ls", "projects", "blog"]);
+  return Object.hasOwn(files, wanted) ? files[wanted]!() : undefined;
 }
 
 /** Commands, which count only as the first word. */
@@ -205,18 +204,26 @@ export function answer(text: string, posts: readonly Post[]): Answer {
   const [first = "", ...others] = words.split(/\s+/);
   const rest = others.join(" ");
 
-  // The name keeps its capitals, because the answer may repeat it.
-  if (OPENERS.includes(first) && rest) return open(text.trim().slice(first.length).trim(), posts);
+  const topic = topics.find(([pattern]) => pattern.test(words))?.[1];
+
+  // "show me your projects" names no file, but still says what it is about.
+  if (OPENERS.includes(first) && rest) {
+    const name = text.trim().slice(first.length).trim();
+
+    return (
+      open(name, posts) ??
+      topic?.(posts) ??
+      say(`Nothing here is called ${name}.`, ["ls", "projects", "blog"])
+    );
+  }
 
   // "help me" is a question about work, not the command.
   const isQuestion = words.startsWith("help me");
 
   if (!isQuestion && Object.hasOwn(commands, first)) return commands[first]!(rest, posts);
 
-  const topic = topics.find(([pattern]) => pattern.test(words));
-
   return (
-    topic?.[1](posts) ??
+    topic?.(posts) ??
     say("I do not know that one yet. Try one of these.", [
       "help",
       "whoami",

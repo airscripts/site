@@ -109,7 +109,13 @@ export function startStory() {
 
   /** A step that the visitor took, which a screen reader reads out. */
   const take = (step: number) => {
+    const held = document.activeElement;
+
     goTo(step);
+
+    // A button that just ran out of steps cannot keep the focus.
+    if (held === next && next.disabled) back.focus();
+    if (held === back && back.disabled) next.focus();
 
     const told = cards[current]!.querySelector(".told")!;
     const words = [...told.querySelectorAll("h2, p:not(.actions)")];
@@ -121,8 +127,20 @@ export function startStory() {
     if (performance.now() > lockedUntil) take(current + by);
   };
 
+  /** The chapter at the top of the screen while the story is a list. */
+  const nearest = () => {
+    const away = cards.map((card) => Math.abs(card.getBoundingClientRect().top - story.offsetTop));
+
+    return away.indexOf(Math.min(...away));
+  };
+
   /** Where the card leaves no room for the picture, the chapters stay a list to scroll. */
   const fit = () => {
+    const wasLocked = isLocked;
+    const top = scrollY;
+    const reading = wasLocked ? current : nearest();
+
+    // Measuring makes the page short for a moment, which also loses the place in the list.
     story.classList.add("locked");
 
     const needed = list.offsetTop + list.offsetHeight + PICTURE;
@@ -131,7 +149,16 @@ export function startStory() {
     story.classList.toggle("locked", isLocked);
     steps.hidden = !isLocked;
 
-    if (isLocked) drawStill();
+    if (!isLocked) {
+      if (wasLocked) cards[current]!.scrollIntoView({ behavior: "instant" });
+      else scrollTo({ top, behavior: "instant" });
+
+      return;
+    }
+
+    if (!wasLocked && current >= 0) goTo(reading, true);
+
+    drawStill();
   };
 
   const named = cards.findIndex((card) => `#${card.id}` === location.hash);
@@ -160,6 +187,9 @@ export function startStory() {
     (event) => {
       // With Control pressed it zooms the page.
       if (!isLocked || event.ctrlKey) return;
+
+      // Sideways it belongs to the browser, such as going back on a trackpad.
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
       event.preventDefault();
 

@@ -10,7 +10,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const page = await browser.newPage({
   // The page refuses styles that are not its own, and this picture hides a few things.
   bypassCSP: true,
-  viewport: { width: 1200, height: 662 },
+  viewport: { width: 1200, height: 720 },
   colorScheme: "light",
   reducedMotion: "reduce",
 });

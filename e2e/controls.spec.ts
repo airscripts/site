@@ -80,3 +80,24 @@ test("every control is large enough for a finger", async ({ page }) => {
 
   expect(small).toEqual([]);
 });
+
+test("a second tab follows the choice of day or night", async ({ page, context }) => {
+  const other = await context.newPage();
+  const theme = () => other.evaluate(() => document.documentElement.dataset.theme);
+
+  await other.goto("/story/");
+  expect(await theme()).toBe("day");
+
+  await page.goto("/story/");
+  await page.locator("#theme").click();
+  await expect.poll(theme).toBe("night");
+});
+
+test("without scripts every post on the page can be read", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+
+  await page.goto("/");
+  await expect(page.locator(".posts li:not(:visible)")).toHaveCount(0);
+  await context.close();
+});

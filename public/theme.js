@@ -10,5 +10,6 @@
 
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
 
-  document.documentElement.dataset.theme = saved ?? (dark ? "night" : "day");
+  document.documentElement.dataset.theme =
+    saved === "day" || saved === "night" ? saved : dark ? "night" : "day";
 })();

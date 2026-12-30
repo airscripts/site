@@ -14,6 +14,9 @@ test("answers questions in the visitor's own words", () => {
   expect(ask("What are you working on? Any projects?").parts[1]).toHaveLength(projects.length);
   expect(ask("who is this").parts[0]).toContain("Francesco");
   expect(ask("Can I hire you?").parts[0]).toContain("what I can help with");
+  expect(ask("show me your projects").parts[1]).toHaveLength(projects.length);
+  expect(ask("open the blog").parts[0]).toContain("newest first");
+  expect(ask("open story").action).toEqual({ goTo: "/story/" });
   expect(ask("help me with an app").parts[0]).toContain("what I can help with");
   expect(rows(ask("blog"))).toEqual([{ title: "A Post", text: "Blog", url: posts[0]!.url }]);
 });
