@@ -6,11 +6,12 @@ import { services } from "../data/services";
 import { site } from "../data/site";
 import { values } from "../data/values";
 import Base from "../layouts/Base.astro";
-import { month, posts, sources } from "../lib/posts";
+import { month, posts, select, sources } from "../lib/posts";
+import { slug } from "../lib/slug";
 
 const SHOWN = 8;
 
-const command = (name: string) => `open ${name.toLowerCase().replaceAll(" ", "-")}`;
+const command = (name: string) => `open ${slug(name)}`;
 ---
 
 <Base>
@@ -125,7 +126,7 @@ const command = (name: string) => `open ${name.toLowerCase().replaceAll(" ", "-"
     </div>
 
     <ul class="posts" data-shown={SHOWN}>
-      {posts.map(({ title, date, source, url }, index) => (
+      {select(posts, SHOWN).map(({ title, date, source, url }, index) => (
         <li data-from={source} hidden={index >= SHOWN}>
           <a class="title" href={url}>
             {title}

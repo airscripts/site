@@ -38,7 +38,7 @@ test("opens a project by its name, however it is written", () => {
 
 test("says so when it does not know something, also for names that every object has", () => {
   expect(ask("open constructor").parts[0]).toBe("Nothing here is called constructor.");
-  expect(ask("open toString").parts[0]).toBe("Nothing here is called tostring.");
+  expect(ask("open toString").parts[0]).toBe("Nothing here is called toString.");
   expect(ask("constructor").parts[0]).toMatch(/do not know/);
   expect(ask("lorem ipsum").parts[0]).toMatch(/do not know/);
 });

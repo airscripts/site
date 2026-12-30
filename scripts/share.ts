@@ -24,10 +24,14 @@ await page.addStyleTag({
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(500);
 
+// Down to the ground, without the edge of the next section.
+const ground = await page.locator(".landscape").evaluate((canvas) => {
+  return Math.floor(canvas.getBoundingClientRect().bottom);
+});
+
 await page.screenshot({
   path: fileURLToPath(new URL("../public/images/share.png", import.meta.url)),
-  // Without the edge of the next section, below the ground.
-  clip: { x: 0, y: 0, width: 1200, height: 630 },
+  clip: { x: 0, y: ground - 630, width: 1200, height: 630 },
 });
 
 await browser.close();

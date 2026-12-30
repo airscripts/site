@@ -40,6 +40,8 @@ Three things on the page are made by scripts:
 | `pnpm curtain` | The pixels that fall between two pages |
 
 A push to `main` puts the site online. It is also built once a day, so new posts arrive by themselves.
+GitHub turns that daily build off after 60 days without a change here. The Actions page turns it on
+again.
 The look and the reasons behind it are in [DESIGN.md](DESIGN.md).
 
 ## Resources

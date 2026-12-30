@@ -1,8 +1,27 @@
 import type { Post } from "./posts";
 
+export interface Source {
+  name: string;
+  /** Where the list of posts is. */
+  url: string;
+  /** How the address of each post starts. Anything else is not a post of this source. */
+  home: string;
+  read: (text: string) => Entry[];
+}
+
+interface Entry {
+  title: unknown;
+  url: unknown;
+  date: unknown;
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 function decode(text: string): string {
+  const raw = /^\s*<!\[CDATA\[([\s\S]*)\]\]>\s*$/.exec(text)?.[1];
+
+  if (raw !== undefined) return raw;
+
   return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, name: string) => {
     if (name[0] !== "#") return ENTITIES[name] ?? entity;
 
@@ -12,58 +31,67 @@ function decode(text: string): string {
   });
 }
 
-/** A post, or an error when a feed sends something that does not belong on the page. */
-function check(source: string, home: string, title: unknown, url: unknown, when: unknown): Post {
-  const date = new Date(String(when));
+function between(text: string, start: string, end: string): string | undefined {
+  const from = text.indexOf(start);
+  const to = text.indexOf(end, from);
 
-  if (typeof title !== "string" || !title.trim()) throw new Error("a post has no title");
-
-  if (typeof url !== "string" || !url.startsWith(home)) {
-    throw new Error(`"${title}" is not at ${home}`);
-  }
-
-  if (Number.isNaN(date.getTime())) throw new Error(`"${title}" has no date`);
-
-  return { title: title.trim(), date: date.toISOString().slice(0, 10), source, url };
+  return from < 0 || to < 0 ? undefined : text.slice(from + start.length, to);
 }
 
-/** The posts in an RSS feed of the blog. */
-export function readBlog(text: string): Post[] {
-  const items = [...text.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item = ""]) => {
+function readRss(text: string): Entry[] {
+  const items = text.split("<item>").slice(1);
+
+  return items.map((item) => {
     const field = (name: string) => {
-      const value = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(item)?.[1];
+      const value = between(item, `<${name}>`, `</${name}>`);
 
       return value === undefined ? undefined : decode(value);
     };
 
-    return check(
-      "Blog",
-      "https://blog.airscript.it/",
-      field("title"),
-      field("link"),
-      field("pubDate"),
-    );
+    return { title: field("title"), url: field("link"), date: field("pubDate") };
   });
-
-  if (items.length === 0) throw new Error("the feed has no posts");
-
-  return items;
 }
 
-/** The articles in an answer of the dev.to API. */
-export function readDevTo(text: string): Post[] {
+function readDevTo(text: string): Entry[] {
   const articles: unknown = JSON.parse(text);
 
-  if (!Array.isArray(articles) || articles.length === 0)
-    throw new Error("the answer has no articles");
+  if (!Array.isArray(articles)) throw new Error("the answer is not a list");
 
-  return articles.map((article: Record<string, unknown>) => {
-    return check(
-      "dev.to",
-      "https://dev.to/airscript/",
-      article.title,
-      article.url,
-      article.published_at,
-    );
+  return articles.map((article: Record<string, unknown>) => ({
+    title: article.title,
+    url: article.url,
+    date: article.published_at,
+  }));
+}
+
+export const SOURCES: readonly Source[] = [
+  {
+    name: "Blog",
+    url: "https://blog.airscript.it/index.xml",
+    home: "https://blog.airscript.it/posts/",
+    read: readRss,
+  },
+  {
+    name: "dev.to",
+    url: "https://dev.to/api/articles?username=airscript&per_page=100",
+    home: "https://dev.to/",
+    read: readDevTo,
+  },
+];
+
+/** The posts of SOURCE in TEXT. What is no post, such as a page, is left out. */
+export function readPosts({ name, home, read }: Source, text: string): Post[] {
+  const posts = read(text).flatMap(({ title, url, date }): Post[] => {
+    const day = new Date(String(date));
+
+    if (typeof title !== "string" || !title.trim()) return [];
+    if (typeof url !== "string" || !url.startsWith(home)) return [];
+    if (Number.isNaN(day.getTime())) return [];
+
+    return [{ title: title.trim(), date: day.toISOString().slice(0, 10), source: name, url }];
   });
+
+  if (posts.length === 0) throw new Error("the answer has no posts");
+
+  return posts;
 }

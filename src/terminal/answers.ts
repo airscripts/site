@@ -3,6 +3,7 @@ import { projects } from "../data/projects";
 import { services } from "../data/services";
 import { values } from "../data/values";
 import type { Post } from "../lib/posts";
+import { slug } from "../lib/slug";
 
 /** A line of a list. With an address or a command it can be opened. */
 export interface Row {
@@ -29,13 +30,6 @@ export const FIRST: Answer = {
   ],
   next: ["whoami", "projects", "blog", "contact", "raptor"],
 };
-
-const slug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/\.md$/, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 
 const address = (url: string) => url.replace(/^https:\/\/(www\.)?/, "");
 
@@ -131,7 +125,7 @@ function help(): Answer {
 }
 
 function open(name: string, posts: readonly Post[]): Answer {
-  const wanted = slug(name);
+  const wanted = slug(name.replace(/\.md$/i, ""));
   const project = projects.find((project) => slug(project.name) === wanted);
 
   if (project) {
@@ -211,7 +205,8 @@ export function answer(text: string, posts: readonly Post[]): Answer {
   const [first = "", ...others] = words.split(/\s+/);
   const rest = others.join(" ");
 
-  if (OPENERS.includes(first) && rest) return open(rest, posts);
+  // The name keeps its capitals, because the answer may repeat it.
+  if (OPENERS.includes(first) && rest) return open(text.trim().slice(first.length).trim(), posts);
 
   // "help me" is a question about work, not the command.
   const isQuestion = words.startsWith("help me");

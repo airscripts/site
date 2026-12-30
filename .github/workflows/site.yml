@@ -183,7 +183,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      # In a step of its own, so that nothing it installs runs with the token at hand.
+      # In a step of its own, so that no install script sees the token.
       - run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler" wrangler@4.177.0
         name: Install Wrangler
 
