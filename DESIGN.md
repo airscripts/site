@@ -78,11 +78,34 @@ small scenes beside the values, and `src/story/` what grows in the story.
 - **Home** introduces, and leads to everything else.
 - **Story** shows one chapter at a time, by wheel, swipe, key, or button. Where a card does not fit
   the screen, it is a list that scrolls.
-- **Terminal**, at `/terminal/`, is a secret. No page and no sitemap names it. It is a conversation:
-  whatever it lists can be tapped, so it needs no knowledge of a terminal.
+- **Terminal**, at `/terminal/`, is a secret that no sitemap names. It is a conversation: whatever it
+  lists can be tapped, so it needs no knowledge of a terminal. The doors to it are the prompt at the
+  end of the home page, Ctrl and the backquote key on any page, and ten clicks on Pyro.
+- **Game**, at `/game/`, is Pyro Run. The doors to it are `play` in the terminal, the page for lost
+  visitors, and holding Pyro on the home page.
+
+## Pyro Run
+
+- **One button is enough.** Space, a click, or a tap jumps, and holding jumps higher. A second press
+  in the air flaps and glides. Down ducks. Nobody needs two fingers or a gesture: every move has a
+  key and a button.
+- **Fair.** Obstacles touch less than they show, a press shortly before the landing counts, and a
+  robot in the tests gets through every course. What falls shows its shadow first.
+- **One more run.** The result says how far away the next rival is, and one key starts again.
+- **Honest.** The rivals are invented and the leaderboard says so. Nothing leaves the browser, nothing
+  costs money, and nobody is told to come back.
+- **Calm on request.** Less motion keeps the landscape still and never shakes. Easy Pace slows
+  everything down, and its records count. Sound is off until somebody turns it on.
+- **It waits.** The run pauses when the page loses the focus, and counts down before it goes on.
+- **Fast.** Every pose is painted once and then copied. A picture has to be ready within 16
+  milliseconds, also on a phone.
+
+The rules in `src/game/run.ts` and `src/game/course.ts` know nothing of the browser, and move in fixed
+steps, so a run is the same on every screen. The day of the visitor is the seed of the Daily Run.
 
 ## Accessibility
 
 The goal is WCAG 2.2 AA, and the tests check every page by day and by night. Drawings are hidden from
 screen readers, because the words beside them say the same. What Pyro says is announced politely.
-Without scripts, all words, links, and the newest posts are still there.
+Without scripts, all words, links, and the newest posts are still there. The game needs scripts and
+sight: its menus, boards, and results work with a screen reader, the run itself does not.
