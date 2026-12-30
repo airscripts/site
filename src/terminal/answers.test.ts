@@ -16,6 +16,7 @@ test("answers questions in the visitor's own words", () => {
   expect(ask("Can I hire you?").parts[0]).toContain("what I can help with");
   expect(ask("show me your projects").parts[1]).toHaveLength(projects.length);
   expect(ask("open the blog").parts[0]).toContain("newest first");
+  expect(ask("can I play a game?").action).toEqual({ goTo: "/game/" });
   expect(ask("open story").action).toEqual({ goTo: "/story/" });
   expect(ask("help me with an app").parts[0]).toContain("what I can help with");
   expect(rows(ask("blog"))).toEqual([{ title: "A Post", text: "Blog", url: posts[0]!.url }]);

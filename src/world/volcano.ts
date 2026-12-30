@@ -1,5 +1,5 @@
 import { type Brush, isDithered } from "./brush";
-import { blend } from "./color";
+import { blend, pack, parse } from "./color";
 import { clamp } from "./math";
 import { YELLOW } from "./palette";
 import type { Place } from "./sky";
@@ -21,6 +21,63 @@ const TONGUES = [
   [0.6, 1, "#ffffff"],
 ] as const;
 
+/** What a pixel of the slope shows. Nothing is outside of it. */
+const LIT = 1;
+const LIT_FOLD = 2;
+const DARK = 3;
+const DARK_FOLD = 4;
+const MIST = 5;
+
+interface Slope {
+  size: string;
+  tones: Uint8Array;
+}
+
+let known: Slope | undefined;
+
+/** The slope with its ridge and folds. Finding it takes long and depends only on the size, so a sunset
+ * only gives it new colors. */
+function shapeSlope(wide: number, high: number, unit: number): Uint8Array {
+  const size = `${wide} ${high} ${unit}`;
+
+  if (known?.size === size) return known.tones;
+
+  const tones = new Uint8Array(wide * high);
+  const rim = 7 * unit;
+  const middle = wide / 2;
+
+  for (let y = 0; y < high; y += 1) {
+    const t = y / high;
+    const half = rim + t ** 1.35 * (wide / 2 - rim) + Math.sin(y / (7 * unit)) * 1.2 * unit;
+
+    const ridge =
+      middle +
+      Math.sin(((y * 0.11) / unit) * 2) * 3 * unit * (1 - t) -
+      t * 9 * unit +
+      Math.sin(y / (4.2 * unit)) * 2.2 * unit * t;
+
+    const left = Math.max(0, Math.floor(middle - half));
+    const right = Math.min(wide, middle + half);
+
+    for (let x = left; x < right; x += 1) {
+      const dither = ((x + y) & 1) * 0.5 + 0.25;
+
+      const fold = Math.sin((x - middle) / (5 * unit + y * 0.12) + Math.sin(y / (9 * unit)) * 0.8);
+
+      const isLit = x > ridge + (dither - 0.5) * 3 * unit;
+      const lit = fold > 0.7 + dither * 0.2 ? LIT_FOLD : LIT;
+      const dark = fold < -0.65 - dither * 0.2 ? DARK_FOLD : DARK;
+      const isMist = isDithered(clamp((t - 0.8) * 5 + 0.5), x, y);
+
+      tones[y * wide + x] = isMist ? MIST : isLit ? lit : dark;
+    }
+  }
+
+  known = { size, tones };
+
+  return tones;
+}
+
 export function paintVolcano({ height, unit, colors, night, narrow }: View): HTMLCanvasElement {
   const high = Math.round(height * (narrow ? 0.4 : 0.57));
   const wide = Math.round(high * 2.5);
@@ -33,32 +90,18 @@ export function paintVolcano({ height, unit, colors, night, narrow }: View): HTM
 
   const mist = blend(colors.far, colors.low, 0.35);
 
-  for (let y = 0; y < high; y += 1) {
-    const t = y / high;
-    const half = rim + t ** 1.35 * (wide / 2 - rim) + Math.sin(y / (7 * unit)) * 1.2 * unit;
+  const inks = [colors.farLit, colors.far, colors.far, colors.farDark, mist].map((color) =>
+    pack(parse(color)),
+  );
 
-    const ridge =
-      middle +
-      Math.sin(((y * 0.11) / unit) * 2) * 3 * unit * (1 - t) -
-      t * 9 * unit +
-      Math.sin(y / (4.2 * unit)) * 2.2 * unit * t;
+  const image = context.createImageData(wide, high);
+  const pixels = new Uint32Array(image.data.buffer);
 
-    for (let x = Math.floor(middle - half); x < middle + half; x += 1) {
-      const dither = ((x + y) & 1) * 0.5 + 0.25;
+  shapeSlope(wide, high, unit).forEach((tone, pixel) => {
+    if (tone > 0) pixels[pixel] = inks[tone - 1]!;
+  });
 
-      const fold = Math.sin((x - middle) / (5 * unit + y * 0.12) + Math.sin(y / (9 * unit)) * 0.8);
-
-      const isLit = x > ridge + (dither - 0.5) * 3 * unit;
-      const lit = fold > 0.7 + dither * 0.2 ? colors.far : colors.farLit;
-      const shaded = fold < -0.65 - dither * 0.2 ? colors.farDark : colors.far;
-
-      context.fillStyle = isLit ? lit : shaded;
-
-      if (isDithered(clamp((t - 0.8) * 5 + 0.5), x, y)) context.fillStyle = mist;
-
-      context.fillRect(x, y, 1, 1);
-    }
-  }
+  context.putImageData(image, 0, 0);
 
   for (const [from, length, size, drift] of STREAMS) {
     for (let y = 0; y < length * high; y += 1) {

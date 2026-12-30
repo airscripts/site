@@ -115,6 +115,7 @@ function help(): Answer {
         { title: "ls", text: "Look at what is here", command: "ls" },
         { title: "open krabb", text: "Open a project or a file", command: "open krabb" },
         { title: "raptor", text: "Let the raptor run", command: "raptor" },
+        { title: "play", text: "Run with Pyro yourself", command: "play" },
         { title: "moon", text: "Bring the night", command: "moon" },
         { title: "volcano", text: "Better not", command: "volcano" },
         { title: "clear", text: "Start fresh", command: "clear" },
@@ -169,6 +170,7 @@ const OPENERS = ["cat", "open", "less", "cd", "show"];
 
 /** Words that may stand anywhere in a question. The first line that fits answers. */
 const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answer][] = [
+  [/\b(play|games?)\b/, () => say("Get ready to run.", undefined, { goTo: "/game/" })],
   [
     /\b(raptor|run|dino|dinosaur|pyro)\b/,
     () =>
@@ -244,6 +246,7 @@ const COMPLETIONS = [
   "contact",
   "values",
   "raptor",
+  "play",
   "moon",
   "sun",
   "volcano",

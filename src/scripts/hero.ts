@@ -4,6 +4,7 @@ import { Speech } from "../hero/speech";
 import { clamp } from "../world/math";
 import { Landscape } from "../world/landscape";
 import { type Frame, isCalm, startClock } from "./clock";
+import { openDoors } from "./doors";
 import { currentTheme, onThemeChange, setSunset, type Theme, toggleTheme } from "./theme";
 
 const HELLOS = [
@@ -187,6 +188,9 @@ export function startHero() {
     if (isCalm()) speech.answer("I stole fire once.", 3);
     else eruption.start();
   });
+
+  // After the handler above, so its words win over the usual ones.
+  openDoors(pyroButton, (text) => speech.answer(text));
 
   for (const button of [lightButton, volcanoButton, pyroButton]) button.hidden = false;
 

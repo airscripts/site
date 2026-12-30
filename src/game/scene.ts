@@ -2,6 +2,7 @@ import { Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
 import type { Plumage } from "../world/raptor/skins";
 import { DAY, type Obstacle } from "./course";
+import { pixelFont } from "./font";
 import { feather, token } from "./hazards";
 import type { Event, Run } from "./run";
 import { Sprites, STRIDES } from "./sprites";
@@ -32,7 +33,7 @@ export class Scene {
   private readonly sprites = new Sprites();
   private scale = 1;
   private shaken = 0;
-  private flashes: { x: number; y: number; text: string; age: number }[] = [];
+  private flashes: { x: number; y: number; text: string; age: number; sum: number }[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.landscape = new Landscape(canvas, {
@@ -61,11 +62,34 @@ export class Scene {
     return Math.round(this.landscape.view.width * 0.08 + 44 * this.scale);
   }
 
+  /** Feathers that come together show one sum, because many small numbers hide each other. */
+  private addPoints(points: number) {
+    const last = this.flashes.find(({ sum, age }) => sum > 0 && age < 0.45);
+
+    if (last) {
+      last.sum += points;
+      last.text = `+${last.sum}`;
+      last.age = Math.min(last.age, 0.1);
+    } else {
+      const { ground } = this.landscape.view;
+      const x = this.stand + 34 * this.scale;
+
+      this.flashes.push({
+        x,
+        y: ground - 74 * this.scale,
+        text: `+${points}`,
+        age: 0,
+        sum: points,
+      });
+    }
+  }
+
   /** Sparks and dust for what just happened. */
   show(event: Event, run: Run, calm: boolean) {
     const { particles, view } = this.landscape;
     const at = (x: number, above: number) => this.place(run, x, above);
-    const say = (x: number, y: number, text: string) => this.flashes.push({ x, y, text, age: 0 });
+    const say = (x: number, y: number, text: string) =>
+      this.flashes.push({ x, y, text, age: 0, sum: 0 });
     const middle = view.ground - (run.height + 26) * this.scale;
 
     switch (event.kind) {
@@ -80,7 +104,7 @@ export class Scene {
         const { x, y } = at(event.x, event.above);
 
         particles.burst(x, y, 4);
-        say(x, y, `+${event.points}`);
+        this.addPoints(event.points);
         break;
       }
       case "near":
@@ -114,6 +138,7 @@ export class Scene {
     const night = run.night;
 
     view.night = night;
+    view.pace = step * 30;
     landscape.toNight = Math.floor(run.meters / DAY) % 2 === 1;
     volcano.heat = run.heat;
     view.offset = calm ? 0 : run.x * scale;
@@ -275,7 +300,7 @@ export class Scene {
     const { context, cell } = this.landscape.view;
     const size = Math.max(10, Math.round(30 / cell));
 
-    context.font = `${size}px "Jersey 10", monospace`;
+    context.font = pixelFont(size);
     context.textAlign = "center";
 
     for (const flash of this.flashes) {

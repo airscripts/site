@@ -67,5 +67,11 @@ const image = new URL(site.image, Astro.site).href;
     <main id="main">
       <slot />
     </main>
+
+    <script>
+      import { startShortcut } from "../scripts/doors";
+
+      startShortcut();
+    </script>
   </body>
 </html>

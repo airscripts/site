@@ -1341,3 +1341,24 @@ button.row:hover {
     translate: 0 -6px;
   }
 }
+
+/* A prompt that waits at the end of the page, for whoever knows what it is. */
+.prompt {
+  margin-top: 2.25rem;
+}
+
+.prompt a {
+  display: inline-block;
+  min-width: var(--control);
+  font: 1rem / var(--control) var(--font-mono);
+  text-decoration: none;
+}
+
+.prompt a:hover {
+  text-decoration: underline;
+}
+
+.prompt i {
+  font-style: normal;
+  animation: blink 1.1s steps(1) infinite;
+}

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/story/", "/terminal/", "/not-here/"];
+const PAGES = ["/", "/story/", "/terminal/", "/game/", "/not-here/"];
 const WIDTHS = [320, 390, 768, 1024, 1440, 2560];
 
 for (const path of PAGES) {

@@ -1,0 +1,192 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const BOOK = {
+  runs: 4,
+  feathers: 300,
+  meters: 900,
+  scores: [2100, 700],
+  achievements: ["steps", "night"],
+};
+
+const remember = (page: Page, book: object) =>
+  page.addInitScript((text) => {
+    if (!localStorage.getItem("pyro-run")) localStorage.setItem("pyro-run", text);
+  }, JSON.stringify(book));
+
+const saved = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("pyro-run") ?? "{}"));
+
+/** Runs into the first thing on the way, which takes about three seconds. */
+async function lose(page: Page) {
+  await expect(page.locator("#over")).toBeVisible({ timeout: 20_000 });
+}
+
+test("a run starts, ends, is remembered, and starts again with one key", async ({ page }) => {
+  await page.goto("/game/");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#hud")).toBeVisible();
+  await expect(page.locator("#stage")).toBeFocused();
+
+  await lose(page);
+  await expect(page.getByRole("button", { name: "Run Again" })).toBeFocused();
+  await expect(page.getByRole("status")).toContainText("The run is over.");
+  await expect(page.locator("#goal")).toContainText("Tricera Tops");
+  await expect(page.locator("#won")).toContainText("Gravity Works");
+  expect(await saved(page)).toMatchObject({ runs: 1, achievements: ["gravity"] });
+
+  await page.keyboard.press("Space");
+  await expect(page.locator("#over")).toBeHidden();
+  await expect(page.locator("#hud")).toBeVisible();
+});
+
+test("a run waits while nobody looks", async ({ page }) => {
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+
+  await expect(page.locator("#paused")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Go On" })).toBeFocused();
+
+  const score = await page.locator("#score").textContent();
+
+  await page.waitForTimeout(600);
+  expect(await page.locator("#score").textContent()).toBe(score);
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#paused")).toBeHidden();
+  await expect(page.locator("#toast")).toHaveText(/[1-3]/);
+  await lose(page);
+});
+
+test("a finger can jump and duck, on the picture and on the buttons", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "needs a touch screen");
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Run", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Jump" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Duck" })).toBeVisible();
+  await page.getByRole("button", { name: "Jump" }).tap();
+  await page.locator("#stage").tap();
+  await lose(page);
+});
+
+test("the leaderboard shows own runs among the rivals, and says who is invented", async ({
+  page,
+}) => {
+  await remember(page, BOOK);
+  await page.goto("/game/");
+  await expect(page.locator("#best")).toContainText("2,100");
+  await page.getByRole("button", { name: "Leaderboard" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Leaderboard" });
+
+  await expect(sheet.locator("li")).toHaveCount(10);
+  await expect(sheet.locator(".own")).toHaveText([/2,100/, /700/]);
+  await expect(sheet).toContainText("invented in your browser");
+
+  await sheet.getByLabel("Today").check();
+  await expect(sheet.locator("li")).toHaveCount(10);
+  await expect(sheet.locator(".own")).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Leaderboard" })).toBeFocused();
+});
+
+test("new feathers can be worn only once they are won", async ({ page }) => {
+  await remember(page, BOOK);
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Achievements" }).click();
+
+  await expect(page.getByLabel("Ember")).toBeDisabled();
+  await page.getByLabel("Midnight").check();
+  expect(await saved(page)).toMatchObject({ plumage: "midnight" });
+  await expect(page.locator("#awards")).toContainText("2 of 17 done.");
+});
+
+test("settings stay, and records are deleted only after a second yes", async ({ page }) => {
+  await remember(page, BOOK);
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel(/Easy Pace/).check();
+
+  await page.getByRole("button", { name: "Delete My Records" }).click();
+  expect(await saved(page)).toMatchObject({ runs: 4, easy: true });
+  await page.getByRole("button", { name: "Yes, Delete Them" }).click();
+  expect(await saved(page)).toMatchObject({ runs: 0, scores: [], easy: true });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#best")).toBeHidden();
+});
+
+test("nothing is cut off, however small the screen or large the text", async ({ page }) => {
+  await remember(page, BOOK);
+
+  for (const [width, height, text] of [
+    [320, 568, 100],
+    [320, 568, 200],
+    [844, 390, 100],
+    [844, 390, 200],
+    [390, 844, 200],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/game/");
+    await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text);
+
+    for (const name of ["", "leaderboard", "awards", "settings"]) {
+      if (name) await page.locator(`#ready [data-open="${name}"]`).click();
+
+      const wide = await page.evaluate((id) => {
+        const box = document.getElementById(id || "ready")!;
+        const { right } = box.getBoundingClientRect();
+
+        return [...box.querySelectorAll<HTMLElement>("*")]
+          .filter(
+            (part) => part.checkVisibility() && part.getBoundingClientRect().right > right + 1,
+          )
+          .map((part) => part.outerHTML.slice(0, 80));
+      }, name);
+
+      expect(wide, `${name || "ready"} at ${width}x${height}, ${text}%`).toEqual([]);
+      if (name) await page.keyboard.press("Escape");
+    }
+
+    await page.locator('[data-start="endless"]').click();
+    await expect(page.locator("#pause")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("the terminal, the lost page, and Pyro lead to the game", async ({ page }) => {
+  await page.goto("/not-here/");
+  await page.getByRole("link", { name: "Run With Pyro" }).click();
+  await expect(page).toHaveURL("/game/");
+
+  await page.goto("/");
+
+  const pyro = page.locator("button.pyro");
+
+  await pyro.hover();
+  await page.mouse.down();
+  await expect(page).toHaveURL("/game/", { timeout: 5000 });
+  await page.mouse.up();
+});
+
+test("the prompt, ten clicks, and a shortcut lead to the terminal", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Open The Terminal" }).click();
+  await expect(page).toHaveURL("/terminal/");
+
+  await page.goto("/story/");
+  await page.keyboard.press("Control+Backquote");
+  await expect(page).toHaveURL("/terminal/");
+
+  await page.goto("/");
+
+  // Pyro jumps, so the button moves while it is clicked.
+  for (let click = 0; click < 10; click += 1) {
+    await page.locator("button.pyro").dispatchEvent("click");
+  }
+
+  await expect(page).toHaveURL("/terminal/");
+});
