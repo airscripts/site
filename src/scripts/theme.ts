@@ -1,7 +1,16 @@
 export type Theme = "day" | "night";
 
+/** Shows the way to THEME and calls CHANGE when the page should follow, or refuses. */
+type Sunset = (theme: Theme, change: () => void) => boolean;
+
 const KEY = "theme";
 const root = document.documentElement;
+const changes = new EventTarget();
+
+let sunset: Sunset | undefined;
+
+/** What the visitor chose, which the page may still be on its way to. */
+let wanted: Theme = currentTheme();
 
 export function currentTheme(): Theme {
   return root.dataset.theme === "night" ? "night" : "day";
@@ -15,7 +24,7 @@ function remember(theme: Theme) {
   }
 }
 
-function saved(): boolean {
+function isRemembered(): boolean {
   try {
     return localStorage.getItem(KEY) !== null;
   } catch {
@@ -23,17 +32,28 @@ function saved(): boolean {
   }
 }
 
-/** Changes the theme and tells the page, so that the landscape can move its sun and moon. */
-export function setTheme(theme: Theme) {
+function setTheme(theme: Theme) {
+  wanted = theme;
   root.dataset.theme = theme;
-  document.dispatchEvent(new CustomEvent("themechange", { detail: theme }));
+  changes.dispatchEvent(new Event("change"));
+}
+
+export function onThemeChange(listener: (theme: Theme) => void) {
+  changes.addEventListener("change", () => listener(currentTheme()));
+}
+
+/** Lets a landscape turn day into night before the page changes its colors. */
+export function setSunset(turn: Sunset) {
+  sunset = turn;
 }
 
 export function toggleTheme() {
-  const theme = currentTheme() === "night" ? "day" : "night";
+  const theme = wanted === "night" ? "day" : "night";
 
+  wanted = theme;
   remember(theme);
-  setTheme(theme);
+
+  if (!sunset?.(theme, () => setTheme(theme))) setTheme(theme);
 }
 
 export function startTheme() {
@@ -43,20 +63,19 @@ export function startTheme() {
   if (!button) return;
 
   const label = () => {
-    button.setAttribute(
-      "aria-label",
-      currentTheme() === "night" ? "Switch To Day" : "Switch To Night",
-    );
+    const other = currentTheme() === "night" ? "Day" : "Night";
+
+    button.setAttribute("aria-label", `Switch To ${other}`);
   };
 
   label();
   button.hidden = false;
 
   button.addEventListener("click", toggleTheme);
-  document.addEventListener("themechange", label);
+  onThemeChange(label);
 
   // The system still decides until the visitor does.
   system.addEventListener("change", () => {
-    if (!saved()) setTheme(system.matches ? "night" : "day");
+    if (!isRemembered()) setTheme(system.matches ? "night" : "day");
   });
 }
