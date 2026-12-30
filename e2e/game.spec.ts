@@ -136,7 +136,7 @@ test("new feathers can be worn only once they are won", async ({ page }) => {
   await expect(page.getByLabel("Ember")).toBeDisabled();
   await page.getByLabel("Midnight").check();
   expect(await saved(page)).toMatchObject({ plumage: "midnight" });
-  await expect(page.locator("#awards")).toContainText("2 of 17 done.");
+  await expect(page.locator("#awards")).toContainText("2 of 47 done.");
 });
 
 test("the shop sells for feathers, and only what one can pay", async ({ page }) => {
@@ -154,8 +154,11 @@ test("the shop sells for feathers, and only what one can pay", async ({ page }) 
   await expect(egg).toHaveAttribute("aria-disabled", "true");
   await expect(egg).toBeFocused();
 
-  await egg.click();
-  await nest.getByRole("button", { name: /Lucky Bone/ }).click();
+  // Both can be reached and pressed, and neither sells anything.
+  await egg.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Packed");
+  await nest.getByRole("button", { name: /Lucky Bone/ }).press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Not enough feathers yet.");
   await expect(nest.locator("#purse")).toHaveText("240");
   expect(await saved(page)).toMatchObject({ spent: 60, supplies: { egg: true } });
 
