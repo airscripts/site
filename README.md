@@ -12,19 +12,26 @@ Site's core, containing all references to socials, projects and so on.
 ## Installation
 Follow the steps below to make use of Site.
 
-Clone this repository:
+Clone this repository and install its packages with Node.js 24 and pnpm:
 ```bash
 git clone https://github.com/airscripts/site.git
+cd site
+pnpm install
 ```
 
 ## Usage
-In order to spin an instance of this project, go to the root dir and type:
+Start a local server that follows your changes:
 ```bash
-docker compose up
+pnpm dev
+```
+
+Run every check before a pull request:
+```bash
+make precommit
 ```
 
 ## Resources
-- Hugo Coder: https://github.com/luizdepra/hugo-coder
+- Astro: https://astro.build
 
 ## Contributing
 Contributions and suggestions about how to improve this project are welcome!

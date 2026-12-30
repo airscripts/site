@@ -1,0 +1,19 @@
+---
+/** One section of the home page, with its colour and its title. */
+interface Props {
+  id: string;
+  title: string;
+  tone: "paper" | "first" | "second" | "tint" | "deep";
+}
+
+const { id, title, tone } = Astro.props;
+---
+
+<section class:list={["band", tone]} id={id} aria-labelledby={`${id}-title`}>
+  <div class="wrap">
+    <h2 id={`${id}-title`}>{title}</h2>
+    <slot />
+  </div>
+
+  <slot name="after" />
+</section>

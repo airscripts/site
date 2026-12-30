@@ -1,0 +1,45 @@
+---
+import { chapters } from "../data/story";
+import Base from "../layouts/Base.astro";
+
+const description =
+  "How a dinosaur kid from Puglia became Airscript, told while a raptor grows up.";
+---
+
+<Base title="My Story" description={description}>
+  <h1 class="hide">My Story</h1>
+
+  {/* Without scripts every chapter is on the page, one below the other. */}
+  <div class="story" id="story">
+    <ol class="cards">
+      {chapters.map(({ title, text, aside }, index) => (
+        <li class="card">
+          <p class="count" aria-hidden="true">
+            <span>~/story</span>
+            <span>
+              {index + 1} / {chapters.length}
+            </span>
+          </p>
+
+          <div class="told">
+            <h2>{title}</h2>
+            <p>{text}</p>
+            <p class="aside">{aside}</p>
+
+            {index === chapters.length - 1 && (
+              <p class="actions">
+                <a class="button" href="/#contact">
+                  Say Hello
+                </a>
+
+                <a class="button plain" href="/">
+                  Back Home
+                </a>
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>

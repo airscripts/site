@@ -1,0 +1,47 @@
+---
+import { navigation } from "../data/site";
+
+const here = Astro.url.pathname;
+---
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="/">
+      ~/airscript
+    </a>
+
+    <nav class="wide" aria-label="Main">
+      {navigation.map(({ name, href }) => (
+        <a href={href} aria-current={href === here ? "page" : undefined}>
+          {name}
+        </a>
+      ))}
+    </nav>
+
+    <button class="theme" id="theme" type="button" aria-label="Switch to night" hidden>
+      <canvas width="11" height="11" aria-hidden="true"></canvas>
+      <span aria-hidden="true">Night</span>
+    </button>
+
+    <button
+      class="burger"
+      id="burger"
+      type="button"
+      aria-label="Menu"
+      aria-expanded="false"
+      aria-controls="menu"
+    >
+      <i></i>
+      <i></i>
+      <i></i>
+    </button>
+  </div>
+</header>
+
+<dialog id="menu" class="menu" aria-label="Menu">
+  <nav aria-label="Menu">
+    {navigation.map(({ name, href }) => (
+      <a href={href}>{name}</a>
+    ))}
+  </nav>
+</dialog>
