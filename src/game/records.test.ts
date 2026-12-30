@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { achievements, earned, isUnlocked } from "./achievements";
-import { type Book, emptyBook, parseBook, turnTo, write } from "./records";
+import {
+  type Book,
+  buySupply,
+  buyUpgrade,
+  emptyBook,
+  parseBook,
+  purseOf,
+  turnTo,
+  write,
+} from "./records";
 import { board, LINES, nextRival, rivals, rivalsOf } from "./rivals";
 import { Run } from "./run";
 
@@ -20,6 +29,11 @@ describe("the book", () => {
       daily: { day: "2026-12-30", scores: [900] },
       achievements: ["night"],
       plumage: "midnight",
+      feathers: 500,
+      spent: 200,
+      levels: { magnet: 2, dash: 0, slow: 1, double: 0, luck: 3 },
+      supplies: { egg: true, start: false, phoenix: true },
+      totals: { ...emptyBook().totals, laps: 1, ends: ["rock"] },
     };
 
     expect(parseBook(JSON.stringify(book))).toEqual(book);
@@ -37,6 +51,10 @@ describe("the book", () => {
       daily: 3,
       achievements: ["steps", 4],
       plumage: "legend",
+      spent: 900,
+      levels: { luck: 99, dash: -1, other: 4 },
+      supplies: { egg: "yes" },
+      totals: { ends: [3, "log"], laps: "many" },
     });
 
     expect(parseBook(text)).toEqual({
@@ -44,6 +62,9 @@ describe("the book", () => {
       feathers: 12,
       scores: [40, 5],
       achievements: ["steps"],
+      spent: 12,
+      levels: { ...emptyBook().levels, luck: 3 },
+      totals: { ...emptyBook().totals, ends: ["log"] },
     });
   });
 
@@ -67,6 +88,35 @@ describe("the book", () => {
     expect(turnTo(book, "2027-01-02").streak).toBe(3);
     expect(turnTo(book, "2027-01-03")).toMatchObject({ streak: 0, daily: { scores: [] } });
     expect(write(book, finished({}), "2027-01-05").streak).toBe(1);
+  });
+});
+
+describe("the shop", () => {
+  const rich: Book = { ...emptyBook(), feathers: 300 };
+
+  it("sells a step for its price, and the next one for more", () => {
+    const once = buyUpgrade(rich, "magnet");
+    const twice = buyUpgrade(once, "magnet");
+
+    expect([once.levels.magnet, purseOf(once)]).toEqual([1, 220]);
+    expect([twice.levels.magnet, purseOf(twice)]).toEqual([2, 20]);
+    expect(rich.levels.magnet).toBe(0);
+  });
+
+  it("sells nothing that is too dear, complete, or packed already", () => {
+    const packed = buySupply(rich, "egg");
+    const done = { ...rich, feathers: 99_999, levels: { ...rich.levels, luck: 3 } };
+
+    expect(buyUpgrade(emptyBook(), "magnet")).toEqual(emptyBook());
+    expect(buySupply(packed, "egg")).toBe(packed);
+    expect(buyUpgrade(done, "luck")).toBe(done);
+  });
+
+  it("uses up what is packed in an Endless Run, never in a Daily Run", () => {
+    const packed = buySupply(rich, "egg");
+
+    expect(write(packed, finished({}), "2026-12-30").supplies.egg).toBe(true);
+    expect(write(packed, finished({})).supplies.egg).toBe(false);
   });
 });
 
@@ -95,9 +145,28 @@ describe("achievements", () => {
 
   it("tell nothing before its time, when the run is already in the book", () => {
     const before = { ...emptyBook(), runs: 48, feathers: 850 };
-    const run = finished({ feathers: 90, x: 2_000 });
+    const run = finished({ feathers: 90, bareMeters: 10, x: 2_000 });
 
     expect(write(before, run).achievements).toEqual([]);
+  });
+
+  it("ask in the end for all the others", () => {
+    const others = achievements.map(({ id }) => id).filter((id) => id !== "everything");
+    const run = finished({ x: 2_000 });
+    const but = { ...emptyBook(), achievements: others.filter((id) => id !== "deity") };
+
+    expect(earned(run, but)).toEqual([]);
+    expect(earned(run, { ...emptyBook(), achievements: others }).map(({ id }) => id)).toEqual([
+      "everything",
+    ]);
+  });
+
+  it("remember over many runs what was met", () => {
+    const first = write(emptyBook(), finished({ survived: new Set(["fog", "moon"]) }));
+    const all = ["eruption", "storm", "flock", "stampede"] as const;
+
+    expect(first.achievements).not.toContain("weather");
+    expect(write(first, finished({ survived: new Set(all) })).achievements).toContain("weather");
   });
 
   it("unlock plumages", () => {

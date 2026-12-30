@@ -1,61 +1,29 @@
+import { DRIFTS, type Hazard, isOverhead, widthOf } from "./bodies";
+import { type Guest, type Happening, HAPPENINGS, type Spell } from "./happenings";
 import { randomFrom } from "./random";
+import { zoneAt } from "./zones";
 
-/** Lengths are in units of the stage on which Pyro is drawn: standing, Pyro is about 50 high. */
-const SLOWEST = 200;
-const FASTEST = 430;
+/** Lengths are in units of the stage on which Pyro is drawn: standing, Pyro is about 65 high. */
+const SLOWEST = 235;
+const FASTEST = 540;
 
 /** Units that make one meter on the board. */
 export const METER = 20;
 
 /** The run gets faster until here, in meters. */
-const FULL_SPEED = 2400;
+const FULL_SPEED = 4_000;
 
-/** An eruption comes once in this many meters, and lasts for that many. */
-export const ERUPTION_EVERY = 800;
-export const ERUPTION_LASTS = 160;
+/** What comes towards Pyro sets out when it is this near. */
+export const WAKES = 460;
 
-/** Day and night take turns, each for this many meters. */
-export const DAY = 500;
-
-export type Hazard = "rock" | "rocks" | "log" | "fern" | "lava" | "low" | "high" | "meteor";
 export type Power = "egg" | "magnet" | "dash" | "slow" | "double";
 
 export const POWERS: readonly Power[] = ["egg", "magnet", "dash", "slow", "double"];
 
-interface Size {
-  width: number;
-  height: number;
-  /** How far above the ground it begins. */
-  above: number;
-}
-
-/** What touches Pyro, which is a little less than what is drawn: a narrow miss is a miss. */
-export const SIZES: Record<Hazard, Size> = {
-  rock: { width: 18, height: 17, above: 0 },
-  rocks: { width: 44, height: 17, above: 0 },
-  log: { width: 32, height: 23, above: 0 },
-  fern: { width: 14, height: 32, above: 0 },
-  lava: { width: 56, height: 3, above: 0 },
-  low: { width: 24, height: 13, above: 12 },
-  high: { width: 24, height: 13, above: 35 },
-  meteor: { width: 18, height: 17, above: 0 },
-};
-
-/** From which meter on each of them appears, and how often. */
-const PLAN: readonly { hazard: Hazard; from: number; weight: number }[] = [
-  { hazard: "rock", from: 0, weight: 5 },
-  { hazard: "log", from: 0, weight: 4 },
-  { hazard: "fern", from: 60, weight: 4 },
-  { hazard: "rocks", from: 150, weight: 3 },
-  { hazard: "high", from: 220, weight: 4 },
-  { hazard: "lava", from: 320, weight: 3 },
-  { hazard: "low", from: 420, weight: 3 },
-];
-
-export interface Obstacle extends Size {
+export interface Obstacle {
   kind: "hazard";
   hazard: Hazard;
-  /** Where its middle stands on the course. */
+  /** Where it stands on the course. */
   x: number;
 }
 
@@ -72,7 +40,32 @@ interface Gift {
   above: number;
 }
 
-export type Thing = Obstacle | Feather | Gift;
+interface Visit {
+  kind: "guest";
+  guest: Guest;
+  x: number;
+  above: number;
+}
+
+export type Thing = Obstacle | Feather | Gift | Visit;
+
+/** Obstacles that follow each other in one breath, and from which meter on. */
+const PATTERNS: readonly { from: number; hazards: readonly Hazard[] }[] = [
+  { from: 150, hazards: ["rock", "rock"] },
+  { from: 250, hazards: ["log", "high"] },
+  { from: 500, hazards: ["high", "rock"] },
+  { from: 700, hazards: ["rock", "high", "rock"] },
+  { from: 1_000, hazards: ["rocks", "rocks", "rocks"] },
+  { from: 1_300, hazards: ["high", "low", "high"] },
+  { from: 1_800, hazards: ["roller", "high", "fern"] },
+  { from: 2_400, hazards: ["low", "low", "high", "rock"] },
+  { from: 3_000, hazards: ["lake", "high", "lake"] },
+];
+
+/** The shortest time between two of them, from the first to the second, in seconds: a jump with its
+ * landing takes longer than ducking. */
+const breath = (first: Hazard, next: Hazard) =>
+  isOverhead(first) ? 0.56 : isOverhead(next) ? 0.7 : 0.8;
 
 /** How fast Pyro runs after so many METERS, in units for each second. */
 export function speedAt(meters: number): number {
@@ -82,32 +75,31 @@ export function speedAt(meters: number): number {
   return SLOWEST + (FASTEST - SLOWEST) * (1 - (1 - part) ** 1.7);
 }
 
-/** Whether the volcano erupts after so many METERS. The first run into it is still an easy one. */
-export const eruptsAt = (meters: number) =>
-  meters >= ERUPTION_EVERY && meters % ERUPTION_EVERY < ERUPTION_LASTS;
-
-/** From 0, day, to 1, night, after so many METERS. */
-export function nightAt(meters: number): number {
-  const turn = 60;
-  const into = meters % DAY;
-  const isNight = Math.floor(meters / DAY) % 2 === 1;
-  const done = Math.min(1, into / turn);
-
-  if (meters < DAY) return 0;
-
-  return isNight ? done : 1 - done;
-}
-
 /** Everything that stands on the way, made while Pyro runs, and the same for the same seed. */
 export class Course {
+  readonly spells: Spell[] = [];
+
   private readonly random: () => number;
   private next = 520;
   private last: Hazard | undefined;
-  private giftAt = 260;
-  private powers: Power[] = [];
+  private queue: Hazard[] = [];
+  private giftAt: number;
+  private spellAt = 420;
+  private guest: Guest | undefined;
+  private readonly powers: Power[] = [];
+  private readonly happenings: Happening[] = [];
 
-  constructor(seed: number) {
+  constructor(
+    seed: number,
+    /** From 0 to 1: how much sooner powers come. */
+    private readonly luck = 0,
+  ) {
     this.random = randomFrom(seed);
+    this.giftAt = 240 * (1 - luck);
+  }
+
+  spellIn(meters: number): Spell | undefined {
+    return this.spells.findLast(({ from, to }) => from <= meters && meters < to);
   }
 
   /** The things between where the last call ended and X. */
@@ -123,21 +115,27 @@ export class Course {
   private stretch(): Thing[] {
     const { next: x, random } = this;
     const meters = x / METER;
+
+    this.plan(meters);
+
+    const spell = this.spellIn(meters)?.kind;
+    const hazard = this.queue.shift() ?? this.choose(meters, spell);
+    const following = this.queue[0];
     const speed = speedAt(meters);
-    const hazard = this.choose(meters);
-    const size = SIZES[hazard];
-    const things: Thing[] = [{ kind: "hazard", hazard, x, ...size }];
+    const things: Thing[] = [{ kind: "hazard", hazard, x }];
 
     // A jump, the landing, and a moment to look. The faster the run, the shorter the moment.
-    const shortest = 1.02 + 0.5 * (1 - Math.min(1, meters / FULL_SPEED));
-    const way = speed * (shortest + random() * 0.75) + size.width;
+    const shortest = 0.94 + 0.45 * (1 - Math.min(1, meters / FULL_SPEED));
+    const seconds = following ? breath(hazard, following) : shortest + random() * 0.55;
+    const slack = spell === "moon" ? 1.45 : spell === "storm" ? 1.3 : 1;
 
-    things.push(...this.feathers(x, hazard, way));
+    // Whatever comes towards Pyro is met earlier, and must not close up on what stands before it.
+    const drift = following ? this.leadOf(following, speed) : 60;
+    const way = speed * seconds * slack + (widthOf(hazard) + 40) / 2 + drift;
 
-    if (meters > this.giftAt) {
-      things.push({ kind: "gift", power: this.draw(), x: x + way / 2, above: 26 + random() * 34 });
-      this.giftAt = meters + 170 + random() * 130;
-    }
+    things.push(...this.feathers(x, hazard, way, spell));
+
+    if (!following) things.push(...this.extras(x + way / 2, meters));
 
     this.next += way;
     this.last = hazard;
@@ -145,16 +143,66 @@ export class Course {
     return things;
   }
 
-  private choose(meters: number): Hazard {
-    if (eruptsAt(meters)) return "meteor";
+  /** How far HAZARD comes towards Pyro until they meet. */
+  private leadOf(hazard: Hazard, speed: number) {
+    const drift = DRIFTS[hazard] ?? 0;
 
-    // The same thing twice in a row is dull, except for the first few.
-    const known = PLAN.filter(({ from, hazard }) => meters >= from && hazard !== this.last);
-    const total = known.reduce((sum, { weight }) => sum + weight, 0);
+    return (WAKES * drift) / (speed + drift);
+  }
 
-    let at = this.random() * total;
+  /** Decides early enough what comes over the land next. */
+  private plan(meters: number) {
+    if (meters < this.spellAt) return;
 
-    for (const { hazard, weight } of known) {
+    const { random } = this;
+    const from = this.spellAt;
+    const to = from + 110 + random() * 50;
+
+    this.spells.push({
+      kind: this.draw(this.happenings, Object.keys(HAPPENINGS) as Happening[]),
+      from,
+      to,
+    });
+    this.spellAt = to + 160 + random() * 220;
+
+    const chance = random();
+
+    this.guest = chance < 0.02 ? "visitor" : chance < 0.06 ? "chicken" : undefined;
+    if (!this.guest && chance < 0.36) this.guest = "golden";
+  }
+
+  private choose(meters: number, spell: Happening | undefined): Hazard {
+    const { random } = this;
+
+    if (spell === "eruption") return "meteor";
+    if (spell === "stampede") return "roller";
+
+    if (spell === "flock") {
+      const at = random();
+
+      return at < 0.45 ? "high" : at < 0.8 ? "low" : "swift";
+    }
+
+    const known = PATTERNS.filter(({ from }) => from <= meters);
+
+    if (!spell && known.length > 0 && random() < Math.min(0.42, 0.12 + meters / 8_000)) {
+      const { hazards } = known[Math.floor(random() * known.length)]!;
+
+      this.queue = hazards.slice(1);
+
+      return hazards[0]!;
+    }
+
+    // The same thing twice in a row is dull.
+    const plan = Object.entries(zoneAt(meters).hazards) as [Hazard, number][];
+    const others = plan.filter(
+      ([hazard]) => hazard !== this.last && !(isOverhead(hazard) && meters < 120),
+    );
+    const total = others.reduce((sum, [, weight]) => sum + weight, 0);
+
+    let at = random() * total;
+
+    for (const [hazard, weight] of others) {
       at -= weight;
 
       if (at < 0) return hazard;
@@ -164,32 +212,54 @@ export class Course {
   }
 
   /** Feathers show the way: an arc over what one jumps, a line under what one ducks. */
-  private feathers(x: number, hazard: Hazard, way: number): Feather[] {
+  private feathers(x: number, hazard: Hazard, way: number, spell?: Happening): Feather[] {
     const { random } = this;
     const kind = random();
     const feather = (at: number, above: number): Feather => ({ kind: "feather", x: at, above });
+    const middle = x + way / 2;
 
-    if (kind < 0.42 && hazard !== "high") {
-      return [-2, -1, 0, 1, 2].map((step) => feather(x + step * 24, 66 - step * step * 6));
+    if (spell === "storm") {
+      return Array.from({ length: 9 }, (_, step) =>
+        feather(middle + (step - 4) * 22, 34 + Math.sin(step * 0.8 + x) * 26),
+      );
+    }
+
+    if (kind < 0.42 && !isOverhead(hazard)) {
+      return [-2, -1, 0, 1, 2].map((step) => feather(x + step * 24, 72 - step * step * 6));
     }
 
     if (kind < 0.42) return [-1, 0, 1].map((step) => feather(x + step * 26, 12));
 
-    if (kind < 0.75) {
-      const middle = x + way / 2;
-
+    if (kind < 0.7 && this.queue.length === 0) {
       return [-1.5, -0.5, 0.5, 1.5].map((step) => feather(middle + step * 24, 18));
     }
 
     return [];
   }
 
-  /** Each power comes once before any comes again. */
-  private draw(): Power {
-    if (this.powers.length === 0) this.powers = [...POWERS];
+  private extras(x: number, meters: number): Thing[] {
+    const { random } = this;
+    const extras: Thing[] = [];
 
-    const index = Math.floor(this.random() * this.powers.length);
+    if (meters > this.giftAt) {
+      const above = 26 + random() * 34;
 
-    return this.powers.splice(index, 1)[0]!;
+      extras.push({ kind: "gift", power: this.draw(this.powers, POWERS), x, above });
+      this.giftAt = meters + (210 + random() * 170) * (1 - this.luck);
+    } else if (this.guest) {
+      const above = this.guest === "chicken" ? 12 : 88;
+
+      extras.push({ kind: "guest", guest: this.guest, x, above });
+      this.guest = undefined;
+    }
+
+    return extras;
+  }
+
+  /** Each comes once before any comes again. */
+  private draw<Item>(bag: Item[], all: readonly Item[]): Item {
+    if (bag.length === 0) bag.push(...all);
+
+    return bag.splice(Math.floor(this.random() * bag.length), 1)[0]!;
   }
 }

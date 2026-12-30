@@ -113,55 +113,54 @@ function lava(turn: number): SpritePart[] {
   ];
 }
 
-/** A small pterosaur that flies to the left. TURN moves its wings. */
-function flyer(turn: number): SpritePart[] {
+/** A pterosaur that flies to the left. TURN moves its wings. */
+function flyer(turn: number, material: "body" | "gold" | "dark" = "body"): SpritePart[] {
   const beat = Math.sin(turn * Math.PI * 2);
-  const y = Y - 8;
-  const tip = y - beat * 15;
+  const at = (across: number, up: number) => [X + across * 1.35, Y - 12 - up * 1.35] as const;
 
-  const wing = (group: string, x: number, material: "wing" | "body"): SpritePart => ({
-    material,
+  const wing = (group: string, x: number): SpritePart => ({
+    material: "wing",
     group,
     shape: polygon([
-      [x - 5, y - 1],
-      [x + 1, y - beat * 7 - 2],
-      [x + 13, tip],
-      [x + 9, y - beat * 4 + 3],
-      [x + 5, y + 2],
+      at(x - 5, 1),
+      at(x + 1, beat * 5 + 2),
+      at(x + 13, beat * 9),
+      at(x + 9, beat * 3 - 3),
+      at(x + 5, -2),
     ]),
   });
 
   return [
-    wing("far", X - 1, "wing"),
+    wing("far", -1),
     {
-      material: "body",
+      material,
       group: "tail",
       shape: tube([
-        [X + 6, y, 2],
-        [X + 14, y + 1, 0.8],
+        [...at(6, 0), 2.7],
+        [...at(14, -1), 1],
       ]),
     },
-    { material: "body", group: "body", shape: oval(X, y, 8.5, 4.4) },
+    { material, group: "body", shape: oval(...at(0, 0), 11.5, 6) },
     {
-      material: "gold",
+      material: material === "gold" ? "fire" : "gold",
       group: "crest",
       shape: tube([
-        [X - 9, y - 4, 1.6],
-        [X - 1, y - 9, 0.9],
+        [...at(-9, 4), 2.1],
+        [...at(-1, 9), 1.2],
       ]),
     },
     {
-      material: "gold",
+      material: material === "gold" ? "fire" : "gold",
       group: "beak",
       shape: tube([
-        [X - 11, y - 2, 2],
-        [X - 20, y, 0.7],
+        [...at(-11, 2), 2.7],
+        [...at(-20, 0), 0.9],
       ]),
     },
-    { material: "body", group: "head", shape: oval(X - 9, y - 3, 4.4, 3.6) },
-    { material: "white", group: "eye", shape: oval(X - 10, y - 4, 1.5, 1.5) },
-    { material: "dark", group: "pupil", shape: oval(X - 10.4, y - 4, 0.8, 0.9) },
-    wing("near", X + 1, "wing"),
+    { material, group: "head", shape: oval(...at(-9, 3), 6, 4.9) },
+    { material: "white", group: "eye", shape: oval(...at(-10, 4), 2, 2) },
+    { material: "dark", group: "pupil", shape: oval(...at(-10.4, 4), 1, 1.2) },
+    wing("near", 1),
   ];
 }
 

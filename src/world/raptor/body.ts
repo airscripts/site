@@ -69,7 +69,7 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
 
   const bounce = -Math.abs(Math.sin(phase + 0.5)) * 2.4 * run + run * 0.8;
   const bob = bounce + Math.sin(sway) * 0.3 * (1 - run);
-  const drop = crouch * 11;
+  const drop = crouch * 8;
   const y = bob + drop - aged(0, 6.5);
 
   const hip: Point = [50, aged(39, 33.5) + y];
@@ -111,10 +111,10 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     const wave = (far: number) => {
       const running = Math.sin(phase * 2 - far * 2.2) * far * 1.5 * run;
 
-      return running + Math.sin(sway * 1.6 - far * 1.8) * far * 2.2;
+      return running + Math.sin(sway * 1.6 - far * 1.8) * far * 2.2 + crouch * far * 11;
     };
 
-    const calm = (bob + drop) * 0.45 + crouch * 5 - aged(0, 6.5);
+    const calm = (bob + drop) * 0.45 + crouch * 16 - aged(0, 6.5);
     const lean = run * 1.6;
     const ahead = look * 1.6 + lean;
 

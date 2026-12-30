@@ -1,16 +1,8 @@
-import {
-  Course,
-  ERUPTION_EVERY,
-  ERUPTION_LASTS,
-  eruptsAt,
-  type Hazard,
-  METER,
-  nightAt,
-  type Obstacle,
-  type Power,
-  speedAt,
-  type Thing,
-} from "./course";
+import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, POSES } from "./bodies";
+import { Course, METER, type Obstacle, type Power, speedAt, type Thing, WAKES } from "./course";
+import { type Guest, GUESTS, type Happening } from "./happenings";
+import { emptyKit, extraSeconds, type Kit, luckOf } from "./shop";
+import { lapAt, zoneAt, type ZoneName } from "./zones";
 
 /** The rules move on in steps of this many seconds, so they are the same on every screen. */
 export const TICK = 1 / 120;
@@ -28,9 +20,10 @@ const DIVE = 900;
 /** A press shortly before the landing, or just after leaving the ground, still counts. */
 const EARLY = 0.12;
 
-const REACH = { back: 11, front: 15, standing: 46, ducking: 25 };
+/** Feathers and powers are taken by a wide body, because nobody minds a gift. */
+const REACH = { back: 14, front: 34, standing: 62, ducking: 42 };
 const TAKES = 15;
-const NEAR = 9;
+const NEAR = 7;
 
 /** How far ahead things appear, and how far behind they are forgotten. */
 const AHEAD = 900;
@@ -55,6 +48,12 @@ const SLOWNESS = 0.62;
 /** After a hit that the egg took, nothing hurts for a moment. */
 const MERCY = 1.1;
 
+/** On the moon this part of the weight is left. */
+const LIGHTNESS = 0.6;
+
+/** How long the dash of a Head Start lasts, in seconds. */
+const HEAD_START = 16;
+
 export interface Input {
   jump: boolean;
   duck: boolean;
@@ -62,7 +61,10 @@ export interface Input {
 
 /** What happened in a step, for the sounds, the sparks, and the achievements. */
 export type Event =
-  | { kind: "jump" | "flap" | "land" | "near" | "eruption" | "calm" | "saved" }
+  | { kind: "jump" | "flap" | "land" | "near" | "calm" | "saved" | "revived" }
+  | { kind: "spell"; spell: Happening }
+  | { kind: "zone"; zone: ZoneName }
+  | { kind: "guest"; guest: Guest; x: number; above: number }
   | { kind: "feather"; x: number; above: number; points: number }
   | { kind: "smash"; x: number; above: number; hazard: Hazard }
   | { kind: "power"; power: Power }
@@ -87,8 +89,18 @@ export class Run {
   saves = 0;
   combo = 0;
   bestMultiplier = 1;
-  eruptions = 0;
   readonly found = new Set<Power>();
+  /** How many powers Pyro took. */
+  taken = 0;
+  flaps = 0;
+  /** The longest time in the air, in seconds. */
+  longestAir = 0;
+  /** How far Pyro was when the first feather came, in meters. */
+  bareMeters: number | undefined;
+  /** What came over the land and went again without ending the run. */
+  readonly survived = new Set<Happening>();
+  readonly met = new Set<Guest>();
+  readonly zones = new Set<ZoneName>();
 
   things: Thing[] = [];
 
@@ -105,18 +117,42 @@ export class Run {
   private glideLeft = 0;
   private comboLeft = 0;
   private mercy = 0;
-  private erupting = false;
+  private spell: Happening | undefined;
+  private zone: ZoneName | undefined;
+  private air = 0;
+  /** Who jumps on the moon comes down as lightly, or the end of it would pull Pyro down. */
+  private light = false;
+  private canRise: boolean;
 
-  constructor(readonly seed: number) {
-    this.course = new Course(seed);
+  constructor(
+    readonly seed: number,
+    private readonly kit: Kit = emptyKit(),
+  ) {
+    const { levels, supplies } = kit;
+
+    this.course = new Course(seed, luckOf(levels));
+    this.canRise = supplies.phoenix;
+
+    if (supplies.egg) this.powers.set("egg", Infinity);
+    if (supplies.start) this.powers.set("dash", HEAD_START);
+  }
+
+  /** How long POWER lasts in this run. */
+  secondsOf(power: Power) {
+    return POWER_SECONDS[power] + extraSeconds(power, this.kit.levels);
   }
 
   get meters() {
     return Math.floor(this.x / METER);
   }
 
-  get night() {
-    return nightAt(this.x / METER);
+  get lap() {
+    return lapAt(this.x / METER);
+  }
+
+  /** What comes over the land right now. */
+  get happening() {
+    return this.course.spellIn(this.x / METER)?.kind;
   }
 
   get grounded() {
@@ -159,10 +195,11 @@ export class Run {
     this.wearOff();
     this.move(input, time, events);
     this.x += this.speed * time;
+    this.drift(time);
     this.things.push(...this.course.until(this.x + AHEAD));
     this.meet(events);
     this.things = this.things.filter((thing) => thing.x > this.x - BEHIND);
-    this.erupt(events);
+    this.travel(events);
 
     return events;
   }
@@ -194,6 +231,7 @@ export class Run {
     this.wished = pressed ? EARLY : Math.max(0, this.wished - TICK);
 
     if (this.grounded && this.wished > 0) {
+      this.light = this.happening === "moon";
       this.rise = LEAP;
       this.wished = 0;
       this.flapped = false;
@@ -203,6 +241,7 @@ export class Run {
       this.rise = Math.max(this.rise, FLAP);
       this.wished = 0;
       this.flapped = true;
+      this.flaps += 1;
       events.push({ kind: "flap" });
     }
 
@@ -213,7 +252,9 @@ export class Run {
 
     if (!input.jump && !this.flapped) this.rise = Math.min(this.rise, HOP);
 
-    this.rise -= GRAVITY * time;
+    this.air += time;
+    this.longestAir = Math.max(this.longestAir, this.air);
+    this.rise -= GRAVITY * (this.light ? LIGHTNESS : 1) * time;
 
     if (duck) this.rise = Math.min(this.rise, -DIVE);
     else if (this.flapped && input.jump && this.rise < -GLIDE && this.glideLeft > 0) {
@@ -227,7 +268,17 @@ export class Run {
     if (this.height <= 0) {
       this.height = 0;
       this.rise = 0;
+      this.air = 0;
       events.push({ kind: "land" });
+    }
+  }
+
+  /** Some of them do not wait for Pyro to come. */
+  private drift(time: number) {
+    for (const thing of this.things) {
+      if (thing.kind !== "hazard" || thing.x > this.x + WAKES) continue;
+
+      thing.x -= (DRIFTS[thing.hazard] ?? 0) * time;
     }
   }
 
@@ -240,6 +291,7 @@ export class Run {
         gone.add(thing);
 
         if (thing.kind === "gift") this.take(thing.power, events);
+        else if (thing.kind === "guest") this.greet(thing.guest, thing, events);
         else this.gather(thing.x, thing.above, events);
       }
 
@@ -277,43 +329,19 @@ export class Run {
     );
   }
 
+  private get body(): readonly Box[] {
+    return POSES[!this.grounded ? "flying" : this.ducking ? "ducking" : "running"];
+  }
+
   private face(obstacle: Obstacle, gone: Set<Thing>, events: Event[]) {
-    const { x, width, height, above, hazard } = obstacle;
-    const left = x - width / 2;
-    const right = x + width / 2;
-    const isOver = this.x + REACH.front > left && this.x - REACH.back < right;
+    const { x, hazard } = obstacle;
+    const gap = gapBetween(this.body, this.height, BODIES[hazard], x - this.x);
 
-    if (!isOver) return;
-
-    const over = this.height - (above + height);
-    const under = above - (this.height + this.tall);
-    const clear = Math.max(over, under);
-
-    if (clear < 0) {
-      if (this.powers.has("dash")) {
-        gone.add(obstacle);
-        this.smashed += 1;
-        this.points += 25 * this.multiplier;
-        this.build(2);
-        events.push({ kind: "smash", x, above: above + height / 2, hazard });
-      } else if (this.mercy > 0) return;
-      else if (this.powers.has("egg")) {
-        gone.add(obstacle);
-        this.powers.delete("egg");
-        this.mercy = MERCY;
-        this.saves += 1;
-        events.push({ kind: "saved" });
-      } else {
-        this.over = true;
-        this.endedBy = hazard;
-        events.push({ kind: "end", hazard });
-      }
-
-      return;
-    }
+    if (gap === undefined) return;
+    if (gap < 0) return this.hit(obstacle, gone, events);
 
     // Close over the top is brave. Under a high one everybody is close.
-    if (over >= 0 && over < NEAR && !this.passed.has(obstacle) && !this.isSafe) {
+    if (gap < NEAR && !this.grounded && !this.passed.has(obstacle) && !this.isSafe) {
       this.passed.add(obstacle);
       this.nears += 1;
       this.points += 15 * this.multiplier;
@@ -322,9 +350,38 @@ export class Run {
     }
   }
 
+  private hit(obstacle: Obstacle, gone: Set<Thing>, events: Event[]) {
+    const { x, hazard } = obstacle;
+
+    if (this.powers.has("dash")) {
+      gone.add(obstacle);
+      this.smashed += 1;
+      this.points += 25 * this.multiplier;
+      this.build(2);
+      events.push({ kind: "smash", x, above: BODIES[hazard][0]![3], hazard });
+    } else if (this.mercy > 0) return;
+    else if (this.powers.has("egg")) {
+      gone.add(obstacle);
+      this.powers.delete("egg");
+      this.mercy = MERCY;
+      this.saves += 1;
+      events.push({ kind: "saved" });
+    } else if (this.canRise) {
+      gone.add(obstacle);
+      this.canRise = false;
+      this.mercy = MERCY * 2;
+      events.push({ kind: "revived" });
+    } else {
+      this.over = true;
+      this.endedBy = hazard;
+      events.push({ kind: "end", hazard });
+    }
+  }
+
   private gather(x: number, above: number, events: Event[]) {
     const points = 5 * this.multiplier;
 
+    this.bareMeters ??= this.meters;
     this.feathers += 1;
     this.points += points;
     this.build(1);
@@ -332,9 +389,18 @@ export class Run {
   }
 
   private take(power: Power, events: Event[]) {
-    this.powers.set(power, POWER_SECONDS[power]);
+    // A new one never cuts short what is left of the old one.
+    this.powers.set(power, Math.max(this.secondsOf(power), this.powers.get(power) ?? 0));
     this.found.add(power);
+    this.taken += 1;
     events.push({ kind: "power", power });
+  }
+
+  private greet(guest: Guest, { x, above }: { x: number; above: number }, events: Event[]) {
+    this.met.add(guest);
+    this.feathers += GUESTS[guest].feathers;
+    this.build(6);
+    events.push({ kind: "guest", guest, x, above });
   }
 
   private build(by: number) {
@@ -343,26 +409,34 @@ export class Run {
     this.bestMultiplier = Math.max(this.bestMultiplier, this.multiplier);
   }
 
-  private erupt(events: Event[]) {
-    const erupting = eruptsAt(this.x / METER);
+  /** Tells where Pyro has come to. */
+  private travel(events: Event[]) {
+    const zone = zoneAt(this.x / METER).name;
 
-    if (erupting === this.erupting) return;
+    if (zone !== this.zone) {
+      this.zone = zone;
+      this.zones.add(zone);
+      if (this.x > METER) events.push({ kind: "zone", zone });
+    }
 
-    this.erupting = erupting;
+    const { happening } = this;
 
-    if (erupting) events.push({ kind: "eruption" });
+    if (happening === this.spell) return;
+
+    if (happening) events.push({ kind: "spell", spell: happening });
     else {
-      this.eruptions += 1;
+      this.survived.add(this.spell!);
       events.push({ kind: "calm" });
     }
+
+    this.spell = happening;
   }
 
-  /** From 0 to 1 and back to 0 while the volcano erupts. */
-  get heat() {
-    const into = (this.x / METER) % ERUPTION_EVERY;
+  /** From 0 to 1 and back to 0 while something comes over the land. */
+  get strength() {
+    const meters = this.x / METER;
+    const spell = this.course.spellIn(meters);
 
-    if (!eruptsAt(this.x / METER)) return 0;
-
-    return Math.min(1, into / 15, (ERUPTION_LASTS - into) / 15);
+    return spell ? Math.min(1, (meters - spell.from) / 12, (spell.to - meters) / 12) : 0;
   }
 }
