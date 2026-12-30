@@ -4,19 +4,19 @@ export type Happening = "eruption" | "storm" | "flock" | "fog" | "moon" | "stamp
 /** Whom one meets now and then, once in a long while, or almost never. */
 export type Guest = "golden" | "chicken" | "visitor";
 
-export const HAPPENINGS: Record<Happening, { text: string }> = {
-  eruption: { text: "Meteors! Mind the glowing spots" },
-  storm: { text: "Feather storm! Grab them all" },
-  flock: { text: "A flock! Up and down" },
-  fog: { text: "Fog! Stay sharp" },
-  moon: { text: "Light as a feather" },
-  stampede: { text: "Stampede! They roll" },
+export const HAPPENINGS: Record<Happening, { title: string; text: string }> = {
+  eruption: { title: "Eruption!", text: "Mind the glowing spots" },
+  storm: { title: "Feather Storm!", text: "Grab them all" },
+  flock: { title: "A Flock!", text: "Up and down" },
+  fog: { title: "Fog", text: "Stay sharp" },
+  moon: { title: "Moon Walk", text: "Light as a feather" },
+  stampede: { title: "Stampede!", text: "They roll" },
 };
 
-export const GUESTS: Record<Guest, { text: string; feathers: number }> = {
-  golden: { text: "A golden ptero!", feathers: 40 },
-  chicken: { text: "Your great-grandchild!", feathers: 100 },
-  visitor: { text: "They come in peace!", feathers: 200 },
+export const GUESTS: Record<Guest, { title: string; text: string; feathers: number }> = {
+  golden: { title: "Golden Ptero!", text: "What a catch.", feathers: 40 },
+  chicken: { title: "A Chicken!", text: "Your great-grandchild.", feathers: 100 },
+  visitor: { title: "First Contact!", text: "They come in peace.", feathers: 200 },
 };
 
 export interface Spell {

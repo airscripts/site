@@ -1,3 +1,5 @@
+import { paintIcon } from "./icons";
+import { type Notice, passed, WARM } from "./notices";
 import { find, put, show } from "./page";
 import { POWER_NAMES } from "./powers";
 import { type Entry, nextRival } from "./rivals";
@@ -16,14 +18,18 @@ export class Hud {
   private readonly multiplier = find("multiplier");
   private readonly comboTime = find("combo-time");
   private readonly toast = find("toast");
+  private readonly icon = this.toast.querySelector("canvas")!;
+  private readonly title = this.toast.querySelector("b")!;
+  private readonly text = this.toast.querySelector("span")!;
 
   private others: readonly Entry[] = [];
   private ahead: Entry | undefined;
-  private waiting: string[] = [];
+  private waiting: Notice[] = [];
+  private shown: Notice | undefined;
   private left = 0;
   private isWarm = false;
   /** What stays until it is done. */
-  private urgent: string | undefined;
+  private urgent: Notice | undefined;
 
   begin(others: readonly Entry[]) {
     this.others = others;
@@ -32,37 +38,36 @@ export class Hud {
     this.left = 0;
     this.isWarm = false;
     this.urgent = undefined;
-    this.toast.hidden = true;
+    this.display(undefined);
   }
 
-  /** Shows TEXT for a moment, after what came before it, or at once when it is a WARNING. */
-  announce(text: string, warning = false) {
-    if (!warning) this.waiting.push(text);
+  /** Shows NOTICE for a moment, after what came before it, or at once when it is a WARNING. */
+  announce(notice: Notice, warning = false) {
+    if (!warning) this.waiting.push(notice);
     else {
-      this.waiting.unshift(text);
+      this.waiting.unshift(notice);
       this.left = 0;
     }
   }
 
-  /** Shows TEXT until it is called again, without one. */
-  insist(text?: string) {
-    this.urgent = text;
+  /** Shows NOTICE until it is called again, without one. */
+  insist(notice?: Notice) {
+    this.urgent = notice;
     this.left = 0;
   }
 
   /** Shows NUMBER large, or nothing any more. */
   countDown(number: number) {
     // What the pause interrupted is told again.
-    if (this.left > 0) this.waiting.unshift(this.toast.textContent);
+    if (this.left > 0 && this.shown) this.waiting.unshift(this.shown);
 
     this.left = 0;
-    this.toast.hidden = number <= 0;
-    put(this.toast, String(number));
+    this.display(number > 0 ? { look: "sky", title: String(number) } : undefined);
   }
 
   hideToast() {
     this.left = 0;
-    this.toast.hidden = true;
+    this.display(undefined);
   }
 
   show(run: Run, step: number) {
@@ -70,7 +75,7 @@ export class Hud {
     put(this.feathers, `${show(run.feathers)} ${run.feathers === 1 ? "feather" : "feathers"}`);
 
     if (this.ahead && run.score >= this.ahead.score) {
-      this.announce(`You passed ${this.ahead.name}`);
+      this.announce(passed(this.ahead.name));
       this.ahead = nextRival(this.others, run.score);
     }
 
@@ -80,7 +85,7 @@ export class Hud {
 
     this.warmth.style.scale = `${run.warmth.toFixed(2)} 1`;
 
-    if (run.warmth === 1 && !this.isWarm) this.announce("Your egg is warm");
+    if (run.warmth === 1 && !this.isWarm) this.announce(WARM);
     this.isWarm = run.warmth === 1;
 
     this.combo.hidden = run.multiplier === 1;
@@ -119,12 +124,7 @@ export class Hud {
   }
 
   private showToast(step: number) {
-    if (this.urgent) {
-      this.toast.hidden = false;
-      put(this.toast, this.urgent);
-
-      return;
-    }
+    if (this.urgent) return this.display(this.urgent);
 
     this.left -= step;
 
@@ -132,8 +132,29 @@ export class Hud {
 
     const next = this.waiting.shift();
 
-    this.toast.hidden = next === undefined;
-    this.left = next === undefined ? 0 : TOAST_SECONDS;
-    if (next !== undefined) put(this.toast, next);
+    this.left = next ? TOAST_SECONDS : 0;
+    this.display(next);
+  }
+
+  private display(notice: Notice | undefined) {
+    if (notice === this.shown || (notice && notice.title === this.shown?.title)) return;
+
+    this.shown = notice;
+    this.toast.hidden = notice === undefined;
+
+    if (!notice) return;
+
+    this.toast.dataset.look = notice.look;
+    put(this.title, notice.title);
+    put(this.text, notice.text ?? "");
+    this.text.hidden = !notice.text;
+    this.icon.hidden = !notice.icon;
+    if (notice.icon) paintIcon(this.icon, notice.icon);
+
+    // Each one comes in anew, also right after another.
+    for (const motion of this.toast.getAnimations({ subtree: true })) {
+      motion.cancel();
+      motion.play();
+    }
   }
 }

@@ -55,6 +55,7 @@ export class Menus {
 
     find<HTMLInputElement>("easy").checked = book.easy;
     find<HTMLInputElement>("calm").checked = isCalm();
+    find("game").toggleAttribute("data-calm", isCalm());
   }
 
   private startSheets() {

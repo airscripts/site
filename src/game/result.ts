@@ -1,4 +1,5 @@
 import type { Achievement } from "./achievements";
+import { paintIcon } from "./icons";
 import { find, say, show } from "./page";
 import { paintPostcard, toBlob } from "./postcard";
 import { type Entry, nextRival } from "./rivals";
@@ -30,8 +31,10 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
 
   const lines = won.map(({ name, plumage }) => {
     const line = document.createElement("li");
+    const medal = document.createElement("canvas");
 
-    line.textContent = plumage ? `${name}, with new feathers` : name;
+    paintIcon(medal, { kind: "medal" });
+    line.append(medal, plumage ? `${name}, with new feathers` : name);
 
     return line;
   });

@@ -103,19 +103,140 @@
   background: currentcolor;
 }
 
+/* What just happened: letters on the sky, with an edge like those on the shared picture. */
 .toast {
   position: absolute;
-  top: 40%;
+  top: 34%;
   left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
   width: max-content;
   max-width: calc(100% - 1.5rem);
-  padding: 0.375rem 1rem 0.5rem;
   translate: -50%;
-  background: var(--yellow);
-  color: var(--ink);
-  font: min(1.75rem, 11svh) / 1.1 var(--font-pixel);
-  text-align: center;
+  color: #ffffff;
   pointer-events: none;
+}
+
+.toast canvas,
+.won canvas {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.toast canvas {
+  width: 72px;
+  height: 72px;
+}
+
+.toast b {
+  --edge: 3px;
+
+  display: block;
+  color: var(--yellow);
+  font: clamp(2rem, 7cqi, 3.5rem) / 1 var(--font-pixel);
+  text-shadow:
+    var(--edge) 0 #1d1238,
+    calc(var(--edge) * -1) 0 #1d1238,
+    0 var(--edge) #1d1238,
+    0 calc(var(--edge) * -1) #1d1238,
+    var(--edge) var(--edge) #1d1238,
+    calc(var(--edge) * -1) var(--edge) #1d1238,
+    var(--edge) calc(var(--edge) * -1) #1d1238,
+    calc(var(--edge) * -1) calc(var(--edge) * -1) #1d1238,
+    calc(var(--edge) * 2) calc(var(--edge) * 2) #1d1238;
+}
+
+.toast span {
+  display: inline-block;
+  margin-top: 0.375rem;
+  padding: 0.125rem 0.625rem 0.1875rem;
+  background: #1d1238;
+  font: 0.875rem/1.45 var(--font-mono);
+}
+
+/* Without an icon the letters stand in the middle. */
+.toast:has(canvas[hidden]) {
+  text-align: center;
+}
+
+/* What one has won comes as a card, so it is never taken for something on the way. */
+.toast[data-look="card"] {
+  overflow: hidden;
+  padding: 0.5rem 1.25rem 0.625rem 0.625rem;
+  border: var(--pixel) solid var(--yellow);
+  background: #1d1238;
+  box-shadow: 6px 6px 0 rgb(18 7 38 / 60%);
+}
+
+.toast[data-look="card"] b {
+  font-size: clamp(1.75rem, 5cqi, 2.25rem);
+  text-shadow: none;
+}
+
+.toast[data-look="card"] p::before {
+  color: #ff9dc2;
+  font: 700 0.75rem/1.6 var(--font-mono);
+  content: "Achievement";
+}
+
+.toast[data-look="card"] span {
+  margin: 0;
+  padding: 0;
+}
+
+/* A light runs over the card once. */
+.toast[data-look="card"]::after {
+  position: absolute;
+  inset: 0 auto 0 -4rem;
+  width: 2rem;
+  background: rgb(255 255 255 / 28%);
+  content: "";
+  transform: skewX(-20deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game:not([data-calm]) .toast {
+    animation: arrive 0.28s steps(5) backwards;
+  }
+
+  .game:not([data-calm]) .toast canvas {
+    animation: hop 0.5s steps(6) 0.2s backwards;
+  }
+
+  .game:not([data-calm]) .toast[data-look="card"] {
+    animation-name: drop;
+  }
+
+  .game:not([data-calm]) .toast[data-look="card"]::after {
+    animation: shine 0.7s steps(14) 0.35s backwards;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(3rem);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4rem);
+  }
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shine {
+  to {
+    left: 100%;
+  }
 }
 
 /* Very large letters on a small screen: only what one needs now, so the course stays in sight. */
@@ -130,10 +251,14 @@
     font-size: 1.5rem;
   }
 
-  .toast {
-    top: 45%;
-    padding: 0.125rem 0.5rem;
-    font-size: 1rem;
+  .toast canvas,
+  .toast span {
+    display: none;
+  }
+
+  .toast b,
+  .toast[data-look="card"] b {
+    font-size: 1.25rem;
   }
 }
 
@@ -403,8 +528,16 @@
   margin-top: 0.875rem;
 }
 
+.won canvas {
+  width: 36px;
+  height: 36px;
+}
+
 .won li {
-  padding: 0.375rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
   background: var(--yellow);
   color: var(--ink);
   font: 700 0.875rem/1.4 var(--font-mono);
@@ -770,8 +903,11 @@
   }
 
   .toast {
-    top: 26%;
-    font-size: 1.5rem;
+    top: 14%;
+  }
+
+  .toast b {
+    font-size: 2rem;
   }
 }
 

@@ -2,10 +2,19 @@ import { type Achievement, achievements, earned } from "../game/achievements";
 import { Hud } from "../game/hud";
 import { Controls } from "../game/input";
 import { Menus } from "../game/menus";
-import { HAPPENINGS, GUESTS } from "../game/happenings";
 import { Music } from "../game/music";
+import {
+  BROKEN,
+  hatched,
+  ofAward,
+  ofGuest,
+  ofPower,
+  ofSpell,
+  ofZone,
+  START,
+  TAP,
+} from "../game/notices";
 import { find, say } from "../game/page";
-import { POWER_NAMES } from "../game/powers";
 import { dayOf, seedOf } from "../game/random";
 import { type Book, loadBook, saveBook, turnTo, unpack, write } from "../game/records";
 import { savePicture, share, showResult } from "../game/result";
@@ -14,7 +23,6 @@ import { type Event, Run, TICK } from "../game/run";
 import { emptyKit } from "../game/shop";
 import { Scene } from "../game/scene";
 import { jingleOf, Sounds } from "../game/sounds";
-import { ZONES } from "../game/zones";
 import { currentTheme } from "./theme";
 
 type State = "ready" | "running" | "paused" | "over";
@@ -128,7 +136,7 @@ export function startGame() {
     countdown = 0;
 
     hud.begin(others);
-    hud.announce("Run! The lava is coming");
+    hud.announce(START);
     enter("running");
     stage.focus({ preventScroll: true });
     say("Go!");
@@ -182,29 +190,27 @@ export function startGame() {
 
     switch (event.kind) {
       case "power":
-        hud.announce(POWER_NAMES[event.power].name);
+        hud.announce(ofPower(event.power));
         break;
       case "spell":
-        hud.announce(HAPPENINGS[event.spell].text, true);
+        hud.announce(ofSpell(event.spell), true);
         break;
       case "zone":
-        hud.announce(ZONES.find(({ name }) => name === event.zone)!.title);
-        if (event.zone === "beyond") hud.announce("Safe! For a moment");
-        if (event.zone === "meadow") hud.announce("It wakes up again. Run!");
+        hud.announce(ofZone(event.zone));
         break;
       case "guest":
-        hud.announce(`${GUESTS[event.guest].text} +${GUESTS[event.guest].feathers} feathers`);
+        hud.announce(ofGuest(event.guest));
         break;
       case "saved":
-        hud.announce("The shell broke, you did not");
+        hud.announce(BROKEN);
         break;
       case "fallen":
-        hud.insist("Tap to hatch!");
+        hud.insist(TAP);
         say("You fell, and the lava is coming. Press Jump again and again to hatch your egg.");
         break;
       case "hatched":
         hud.insist();
-        hud.announce(event.feathers > 0 ? `Hatched! +${event.feathers} feathers` : "Hatched!");
+        hud.announce(hatched(event.feathers), true);
         say("The egg hatched. Run!");
         break;
       case "end":
@@ -229,7 +235,7 @@ export function startGame() {
     keep({ ...book, achievements: [...book.achievements, ...fresh.map(({ id }) => id)] });
     sounds.play("award");
 
-    for (const { name } of fresh) hud.announce(`Achievement: ${name}`);
+    for (const award of fresh) hud.announce(ofAward(award));
   };
 
   /** The combo adds voices to the tune, and the speed of the run hurries it a little. */
