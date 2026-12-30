@@ -9,11 +9,13 @@ const description =
 <Base title="My Story" description={description}>
   <h1 class="hide">My Story</h1>
 
-  {/* Without scripts every chapter is on the page, one below the other. */}
+  {/* Without scripts, or without room, every chapter is on the page, one below the other. */}
   <div class="story" id="story">
+    <canvas aria-hidden="true"></canvas>
+
     <ol class="cards">
       {chapters.map(({ title, text, aside }, index) => (
-        <li class="card">
+        <li class="card" id={`chapter-${index + 1}`}>
           <p class="count" aria-hidden="true">
             <span>~/story</span>
             <span>
@@ -41,5 +43,32 @@ const description =
         </li>
       ))}
     </ol>
+
+    <p class="bubble" aria-hidden="true"></p>
+    <p class="hide" role="status"></p>
+
+    <nav class="steps" aria-label="Chapters" hidden>
+      <button class="back" type="button">
+        Back
+      </button>
+
+      <ol>
+        {chapters.map(({ title }) => (
+          <li>
+            <button type="button" aria-label={title}></button>
+          </li>
+        ))}
+      </ol>
+
+      <button class="next" type="button">
+        Next
+      </button>
+    </nav>
   </div>
+
+  <script>
+    import { startStory } from "../scripts/story";
+
+    startStory();
+  </script>
 </Base>

@@ -22,6 +22,15 @@ export class Speech {
     this.say(text, seconds);
   }
 
+  get isTalking() {
+    return this.bubble.classList.contains("on");
+  }
+
+  stop() {
+    clearTimeout(this.timer);
+    this.bubble.classList.remove("on");
+  }
+
   moveTo(x: number, y: number) {
     const half = this.bubble.offsetWidth / 2 + 8;
     const left = Math.max(half, Math.min(innerWidth - half, x));

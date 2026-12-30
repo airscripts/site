@@ -770,12 +770,191 @@ canvas {
 
 .told p {
   max-width: 58ch;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .told .aside {
   color: var(--aside);
   font: 0.875rem/1.5 var(--font-mono);
+}
+
+.story canvas {
+  display: none;
+  position: absolute;
+  inset: 0 auto auto 0;
+  image-rendering: pixelated;
+}
+
+/* One card at a time over the landscape. All chapters share the place of the tallest one. */
+.story.locked {
+  position: relative;
+  height: calc(100svh - var(--bar));
+  min-height: 0;
+  padding: clamp(1.125rem, 5vh, 3.25rem) 1.25rem 0;
+  overflow: hidden;
+  background: #120726;
+  touch-action: pinch-zoom;
+}
+
+.story.locked canvas {
+  display: block;
+}
+
+.story.locked .cards {
+  position: relative;
+  z-index: 1;
+}
+
+.story.locked .card {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.story.locked .shown {
+  visibility: visible;
+}
+
+.steps {
+  position: absolute;
+  right: 0;
+  bottom: 0.875rem;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.125rem;
+}
+
+.steps[hidden] {
+  display: none;
+}
+
+.steps ol {
+  display: flex;
+}
+
+.steps li button {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.steps li button::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: var(--pixel) solid #ffffff;
+  content: "";
+  transition: transform 0.2s steps(3);
+}
+
+.steps li .done::before {
+  background: var(--hot);
+}
+
+.steps li [aria-current]::before {
+  background: var(--yellow);
+  transform: scale(1.5);
+}
+
+.steps .back,
+.steps .next {
+  min-width: 5.75rem;
+  min-height: 2.875rem;
+  border: var(--pixel) solid #1d1238;
+  background: #ffffff;
+  color: #1d1238;
+  font: 700 0.9375rem/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.steps .next {
+  background: var(--yellow);
+}
+
+.steps button:disabled {
+  visibility: hidden;
+}
+
+@media (max-width: 43.75rem) {
+  .told {
+    gap: 0.5rem;
+    padding-block: 0.875rem 1.125rem;
+  }
+
+  .told p {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .told .aside {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 56.25rem) {
+  .steps ol {
+    display: none;
+  }
+
+  .steps .back,
+  .steps .next {
+    min-width: 8.125rem;
+  }
+
+  .steps button:disabled {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .locked .enter {
+    animation: arrive 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .locked .enter.up {
+    animation-name: return;
+  }
+
+  .locked .leave {
+    animation: leave 0.26s ease-in forwards;
+  }
+
+  .locked .leave.up {
+    animation-name: retreat;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
+}
+
+@keyframes return {
+  from {
+    opacity: 0;
+    translate: 0 -1.75rem;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: 0 -1.75rem;
+  }
+}
+
+@keyframes retreat {
+  to {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
 }
 
 @keyframes blink {

@@ -1,0 +1,208 @@
+import { Speech } from "../hero/speech";
+import { Growth } from "../story/growth";
+import { stages } from "../story/stages";
+import { clamp } from "../world/math";
+import { isCalm, startClock } from "./clock";
+import { cellSize } from "./hero";
+
+/** How long a gesture has no effect after a step, in milliseconds, so that one swipe is one step. */
+const PAUSE = 900;
+
+/** Wheels send many events for one turn. After this many milliseconds a new turn begins. */
+const TURN = 140;
+
+const SWIPE = 36;
+const LEAVING = 260;
+
+/** The least room, in screen pixels, that the raptor needs below the card. */
+const PICTURE = 180;
+
+const KEYS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  PageDown: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+  PageUp: -1,
+};
+
+/** Turns the list of chapters into a story in which each gesture is one step. */
+export function startStory() {
+  const story = document.querySelector<HTMLElement>("#story");
+  const find = <T extends HTMLElement>(query: string) => story?.querySelector<T>(query);
+
+  const canvas = find<HTMLCanvasElement>("canvas");
+  const bubble = find(".bubble");
+  const status = find("[role=status]");
+  const list = find(".cards");
+  const steps = find(".steps");
+  const back = find<HTMLButtonElement>(".back");
+  const next = find<HTMLButtonElement>(".next");
+
+  if (!story || !canvas || !bubble || !status || !list || !steps || !back || !next) return;
+
+  const cards = [...list.querySelectorAll<HTMLElement>(".card")];
+  const dots = [...steps.querySelectorAll<HTMLButtonElement>("ol button")];
+  const speech = new Speech(bubble, status);
+  const growth = new Growth(canvas, speech);
+
+  let current = -1;
+  let lockedUntil = 0;
+  let isLocked = false;
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  let talking: ReturnType<typeof setTimeout> | undefined;
+
+  const drawStill = startClock((frame) => {
+    if (isLocked) growth.draw(frame, cellSize(), list.offsetTop + list.offsetHeight);
+  });
+
+  const show = (step: number, isForward: boolean) => {
+    cards.forEach((card, index) => {
+      card.classList.remove("leave", "enter", "up");
+      card.classList.toggle("shown", index === step);
+    });
+
+    cards[step]!.classList.toggle("up", !isForward);
+    cards[step]!.classList.add("enter");
+  };
+
+  const goTo = (wanted: number, atOnce = isCalm()) => {
+    const step = clamp(wanted, 0, cards.length - 1);
+
+    if (step === current) return;
+
+    const isForward = step > current;
+    const old = cards[current];
+    const { growth: goal, says } = stages[step]!;
+
+    current = step;
+    lockedUntil = performance.now() + (atOnce ? 0 : PAUSE);
+    growth.growTo(goal, atOnce);
+
+    clearTimeout(leaving);
+    clearTimeout(talking);
+    speech.stop();
+
+    if (!old || atOnce) show(step, isForward);
+    else {
+      old.classList.toggle("up", !isForward);
+      old.classList.add("leave");
+      leaving = setTimeout(() => show(step, isForward), LEAVING);
+    }
+
+    if (says) talking = setTimeout(() => speech.say(says, 2.6), atOnce ? 0 : 1300);
+
+    dots.forEach((dot, index) => {
+      dot.classList.toggle("done", index <= step);
+
+      if (index === step) dot.setAttribute("aria-current", "step");
+      else dot.removeAttribute("aria-current");
+    });
+
+    back.disabled = step === 0;
+    next.disabled = step === cards.length - 1;
+    next.textContent = step === 0 ? "Hatch" : "Next";
+
+    if (isLocked) history.replaceState(null, "", `#${cards[step]!.id}`);
+    if (atOnce) drawStill();
+  };
+
+  /** A step that the visitor took, which a screen reader reads out. */
+  const take = (step: number) => {
+    goTo(step);
+
+    const told = cards[current]!.querySelector(".told")!;
+    const words = [...told.querySelectorAll("h2, p:not(.actions)")];
+
+    status.textContent = words.map((element) => element.textContent?.trim()).join(" ");
+  };
+
+  const nudge = (by: number) => {
+    if (performance.now() > lockedUntil) take(current + by);
+  };
+
+  /** Where the card leaves no room for the picture, the chapters stay a list to scroll. */
+  const fit = () => {
+    story.classList.add("locked");
+
+    const needed = list.offsetTop + list.offsetHeight + PICTURE;
+
+    isLocked = needed <= story.clientHeight;
+    story.classList.toggle("locked", isLocked);
+    steps.hidden = !isLocked;
+
+    if (isLocked) drawStill();
+  };
+
+  const named = cards.findIndex((card) => `#${card.id}` === location.hash);
+
+  fit();
+  goTo(Math.max(0, named), true);
+  addEventListener("resize", fit);
+  // Fonts change how tall the cards are.
+  void document.fonts.ready.then(fit);
+
+  addEventListener("hashchange", () => {
+    const step = cards.findIndex((card) => `#${card.id}` === location.hash);
+
+    if (step >= 0) goTo(step);
+  });
+
+  next.addEventListener("click", () => take(current + 1));
+  back.addEventListener("click", () => take(current - 1));
+  dots.forEach((dot, index) => dot.addEventListener("click", () => take(index)));
+
+  let wheel = 0;
+  let touch: number | undefined;
+
+  story.addEventListener(
+    "wheel",
+    (event) => {
+      // With Control pressed it zooms the page.
+      if (!isLocked || event.ctrlKey) return;
+
+      event.preventDefault();
+
+      // The time of the event itself, because a busy page hears of it late.
+      const now = event.timeStamp;
+
+      if (now - wheel > TURN && Math.abs(event.deltaY) > 3) nudge(Math.sign(event.deltaY));
+
+      wheel = now;
+    },
+    { passive: false },
+  );
+
+  story.addEventListener(
+    "touchstart",
+    ({ touches }) => {
+      touch = touches.length === 1 ? touches[0]!.clientY : undefined;
+    },
+    { passive: true },
+  );
+
+  story.addEventListener(
+    "touchend",
+    ({ changedTouches }) => {
+      if (!isLocked || touch === undefined) return;
+
+      const by = touch - changedTouches[0]!.clientY;
+
+      touch = undefined;
+
+      if (Math.abs(by) > SWIPE) nudge(Math.sign(by));
+    },
+    { passive: true },
+  );
+
+  addEventListener("keydown", (event) => {
+    const by = KEYS[event.key];
+    const isShortcut = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+    const isMenuOpen = document.querySelector("dialog[open]") !== null;
+
+    if (!by || !isLocked || isShortcut || isMenuOpen) return;
+
+    event.preventDefault();
+    nudge(by);
+  });
+}

@@ -1,0 +1,107 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const LAST = 11;
+
+const chapter = (page: Page) => page.locator(".card.shown h2");
+
+/** Longer than a step takes, during which further gestures have no effect. */
+const settle = (page: Page) => page.waitForTimeout(1000);
+
+test("each button leads one chapter on, and back again", async ({ page }) => {
+  await page.goto("/story/");
+  await expect(chapter(page)).toHaveText("Born In Puglia");
+  await expect(page.getByRole("button", { name: "Back" })).toBeHidden();
+
+  await page.getByRole("button", { name: "Hatch" }).click();
+  await expect(chapter(page)).toHaveText("The First Screen");
+  await expect(page.getByRole("status")).toContainText("The First Screen");
+
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(chapter(page)).toHaveText("Born In Puglia");
+});
+
+test("one turn of the wheel is one step, however far it turns", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones have no wheel");
+
+  await page.goto("/story/");
+  await page.mouse.move(400, 400);
+
+  for (let turn = 0; turn < 6; turn += 1) await page.mouse.wheel(0, 240);
+
+  await settle(page);
+  await expect(chapter(page)).toHaveText("The First Screen");
+});
+
+test("keys lead through the whole story to its last chapter", async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.goto("/story/");
+
+  for (let step = 1; step < LAST; step += 1) {
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator(`#chapter-${step + 1}`)).toHaveClass(/\bshown\b/);
+    await settle(page);
+  }
+
+  await expect(page.getByRole("link", { name: "Say Hello" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeHidden();
+});
+
+test("a chapter has its own address", async ({ page }) => {
+  await page.goto("/story/#chapter-5");
+  await expect(chapter(page)).toHaveText("Seated In The Air");
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page).toHaveURL(/#chapter-6$/);
+});
+
+test("the card and the picture never overlap, or the chapters stay a list", async ({ page }) => {
+  for (const [width, height, isLocked] of [
+    [360, 640, true],
+    [390, 780, true],
+    [768, 1024, true],
+    [1280, 800, true],
+    [2560, 1300, true],
+    [844, 390, false],
+    [320, 480, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/story/");
+
+    const story = page.locator("#story");
+
+    if (isLocked) {
+      await expect(story).toHaveClass(/\blocked\b/);
+
+      const card = (await page.locator(".card.shown").boundingBox())!;
+      const steps = (await page.locator(".steps").boundingBox())!;
+
+      expect(card.y + card.height + 100).toBeLessThan(steps.y);
+      expect(Math.abs(card.x + card.width / 2 - width / 2)).toBeLessThan(1);
+    } else {
+      await expect(story).not.toHaveClass(/\blocked\b/);
+      await expect(page.locator(`#chapter-${LAST} h2`)).toBeVisible();
+    }
+  }
+});
+
+test.describe("with less motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("a step changes the picture at once and then stands still", async ({ page }) => {
+    await page.goto("/story/");
+
+    const picture = () =>
+      page.locator("#story canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+    const before = await picture();
+
+    await page.getByRole("button", { name: "Hatch" }).click();
+    await expect(chapter(page)).toHaveText("The First Screen");
+
+    const after = await picture();
+
+    expect(after).not.toBe(before);
+    await page.waitForTimeout(300);
+    expect(await picture()).toBe(after);
+  });
+});
