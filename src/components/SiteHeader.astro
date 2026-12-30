@@ -1,5 +1,6 @@
 ---
 import { navigation } from "../data/site";
+import ThemeSwitch from "./ThemeSwitch.astro";
 
 const here = Astro.url.pathname;
 ---
@@ -18,17 +19,14 @@ const here = Astro.url.pathname;
       ))}
     </nav>
 
-    <button class="theme" id="theme" type="button" aria-label="Switch to night" hidden>
-      <canvas width="11" height="11" aria-hidden="true"></canvas>
-      <span aria-hidden="true">Night</span>
-    </button>
+    <ThemeSwitch />
 
     <button
       class="burger"
       id="burger"
       type="button"
       aria-label="Menu"
-      aria-expanded="false"
+      aria-haspopup="dialog"
       aria-controls="menu"
     >
       <i></i>
@@ -39,9 +37,22 @@ const here = Astro.url.pathname;
 </header>
 
 <dialog id="menu" class="menu" aria-label="Menu">
+  <button class="close" id="close" type="button" aria-label="Close Menu">
+    <i></i>
+    <i></i>
+  </button>
+
   <nav aria-label="Menu">
     {navigation.map(({ name, href }) => (
       <a href={href}>{name}</a>
     ))}
   </nav>
 </dialog>
+
+<script>
+  import { startMenu } from "../scripts/menu";
+  import { startTheme } from "../scripts/theme";
+
+  startMenu();
+  startTheme();
+</script>

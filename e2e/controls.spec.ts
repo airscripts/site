@@ -1,0 +1,78 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("the theme follows the system until the visitor chooses, and then stays", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+
+  const root = page.locator("html");
+
+  await expect(root).toHaveAttribute("data-theme", "night");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveAttribute("data-theme", "day");
+
+  await page.getByRole("button", { name: "Switch To Night" }).click();
+  await expect(root).toHaveAttribute("data-theme", "night");
+
+  await page.goto("/story/");
+  await expect(root).toHaveAttribute("data-theme", "night");
+  await expect(page.getByRole("button", { name: "Switch To Day" })).toBeVisible();
+});
+
+test("the filter shows the newest posts of one source", async ({ page }) => {
+  await page.goto("/");
+
+  const posts = page.locator(".posts li:visible");
+
+  await expect(posts).toHaveCount(8);
+  await page.getByRole("button", { name: "Blog", exact: true }).click();
+  await expect(posts.locator(".chip")).toHaveText(["Blog", "Blog", "Blog", "Blog", "Blog"]);
+
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(posts).toHaveCount(8);
+});
+
+test.describe("the menu on phones", () => {
+  test.skip(({ isMobile }) => !isMobile, "Wide screens show the links in the bar.");
+
+  test("opens, passes the accessibility checks, and closes with Escape", async ({ page }) => {
+    await page.goto("/");
+
+    const burger = page.getByRole("button", { name: "Menu", exact: true });
+    const menu = page.getByRole("dialog", { name: "Menu" });
+
+    await burger.click();
+    await expect(menu).toBeVisible();
+
+    const { violations } = await new AxeBuilder({ page }).analyze();
+
+    expect(violations.map(({ id }) => id)).toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(burger).toBeFocused();
+  });
+
+  test("leads to a section of the same page and gets out of the way", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Projects" }).click();
+
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.locator("#projects")).toBeInViewport();
+  });
+});
+
+test("every control is large enough for a finger", async ({ page }) => {
+  await page.goto("/");
+
+  const small = await page
+    .locator("button:visible, .button:visible, .bar a:visible, .links a:visible")
+    .evaluateAll((controls) =>
+      controls
+        .filter((control) => control.getBoundingClientRect().height < 44)
+        .map((control) => control.textContent?.trim() || control.id),
+    );
+
+  expect(small).toEqual([]);
+});

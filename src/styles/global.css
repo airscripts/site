@@ -245,9 +245,34 @@ canvas {
   color: var(--yellow);
 }
 
-.theme canvas {
+.theme svg {
   width: 1.375rem;
   height: 1.375rem;
+  fill: #fff3dc;
+  shape-rendering: crispEdges;
+}
+
+.theme svg[data-brings="day"] {
+  fill: var(--yellow);
+}
+
+:root[data-theme="day"] .theme [data-brings="day"],
+:root[data-theme="night"] .theme [data-brings="night"] {
+  display: none;
+}
+
+/* As wide as the longer word, so the bar never moves. */
+.theme span {
+  min-width: 5ch;
+  text-align: left;
+}
+
+:root[data-theme="day"] .theme span::after {
+  content: "Night";
+}
+
+:root[data-theme="night"] .theme span::after {
+  content: "Day";
 }
 
 .burger {
@@ -281,6 +306,35 @@ canvas {
   border: 0;
   background: var(--pink);
   color: var(--ink);
+}
+
+.menu::backdrop {
+  background: var(--pink);
+}
+
+.close {
+  position: absolute;
+  top: 0.5rem;
+  right: 1rem;
+  width: var(--control);
+  height: var(--control);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.close i {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: calc(50% - 0.875rem);
+  width: 1.75rem;
+  height: 4px;
+  background: var(--ink);
+  rotate: 45deg;
+}
+
+.close i + i {
+  rotate: -45deg;
 }
 
 .menu nav {
