@@ -17,6 +17,7 @@ import { type Event, POWER_SECONDS, Run, TICK } from "../game/run";
 import { Scene } from "../game/scene";
 import { show, showAwards, showBoard, showPlumages } from "../game/sheets";
 import { Sounds, tuneOf } from "../game/sounds";
+import { currentTheme } from "./theme";
 import { type Plumage, PLUMAGE_NAMES } from "../world/raptor/skins";
 
 type State = "ready" | "running" | "paused" | "over";
@@ -70,6 +71,9 @@ export function startGame() {
   let state: State = "ready";
   let fresh: Achievement[] = [];
 
+  /** The run begins in the light of the page and keeps its own from there on. */
+  let dark = currentTheme() === "night";
+
   let time = 0;
   let before = performance.now();
   let owed = 0;
@@ -100,7 +104,7 @@ export function startGame() {
 
     for (const name of ["ready", "paused", "over"] as const) find(name).hidden = name !== next;
 
-    hud.hidden = next === "ready" || next === "over";
+    hud.hidden = next !== "running";
     pads.hidden = next !== "running";
     controls.release();
   };
@@ -129,6 +133,7 @@ export function startGame() {
     fresh = [];
     toasts = [];
     toastLeft = 0;
+    dark = currentTheme() === "night";
     owed = 0;
     countdown = 0;
     sinceEnd = 0;
@@ -318,6 +323,7 @@ export function startGame() {
     scene.draw(run, step, {
       time,
       plumage: book.plumage,
+      dark,
       calm: isCalm(),
       waiting: state === "ready",
     });
@@ -333,6 +339,7 @@ export function startGame() {
     before = now;
 
     if (state === "running") advance(step);
+    if (state === "ready") dark = currentTheme() === "night";
 
     // A picture that waits stays as it is, unless its size changes.
     const rests = state === "paused" || state === "over" || (state === "ready" && isCalm());

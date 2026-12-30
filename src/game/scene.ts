@@ -20,6 +20,8 @@ const FALL = 330;
 interface Look {
   time: number;
   plumage: Plumage;
+  /** Whether the run begins at night. */
+  dark: boolean;
   /** Whether the visitor asked for less motion: then only what matters moves. */
   calm: boolean;
   /** Whether Pyro waits for the run to begin. */
@@ -131,15 +133,16 @@ export class Scene {
     }
   }
 
-  draw(run: Run, step: number, { time, plumage, calm, waiting }: Look) {
+  draw(run: Run, step: number, { time, plumage, dark, calm, waiting }: Look) {
     const { landscape, sprites, scale, stand } = this;
     const { view, volcano, particles } = landscape;
     const { context, ground } = view;
-    const night = run.night;
+    const night = dark ? 1 - run.night : run.night;
+    const isTurned = Math.floor(run.meters / DAY) % 2 === 1;
 
     view.night = night;
     view.pace = step * 30;
-    landscape.toNight = Math.floor(run.meters / DAY) % 2 === 1;
+    landscape.toNight = isTurned !== dark;
     volcano.heat = run.heat;
     view.offset = calm ? 0 : run.x * scale;
 
@@ -165,7 +168,7 @@ export class Scene {
       }
     }
 
-    this.drawPyro(run, { time, plumage, calm, waiting });
+    this.drawPyro(run, { time, plumage, dark, calm, waiting });
     landscape.drawInFront(stand, 26 * scale, time);
     this.drawFlashes(step);
   }
@@ -206,7 +209,7 @@ export class Scene {
     const { sprites, scale, stand } = this;
     const { context, ground, brush } = this.landscape.view;
     const feet = ground + 1 - run.height * scale;
-    const look = { night: run.night, plumage };
+    const look = { night: this.landscape.view.night, plumage };
 
     const isBlinking = run.isSafe && !run.powers.has("dash") && !calm && time % 0.16 < 0.06;
 

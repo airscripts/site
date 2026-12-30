@@ -25,7 +25,7 @@ export const achievements: readonly Achievement[] = [
   {
     id: "night",
     name: "Night Owl",
-    text: "Run into the night, at 500 meters.",
+    text: "Run 500 meters, until the light changes.",
     plumage: "midnight",
     isMet: (run) => run.meters >= 500,
   },

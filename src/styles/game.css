@@ -500,3 +500,41 @@
     font-size: 1.5rem;
   }
 }
+
+/* The colors of each plumage, as on Pyro: back, legs, and feathers. */
+#plumages label::after {
+  content: "";
+  width: 1.5rem;
+  height: 0.875rem;
+  background: linear-gradient(90deg, var(--back) 0 34%, var(--legs) 0 67%, var(--quills) 0);
+}
+
+[data-plumage="dawn"] {
+  --back: #ff5c9f;
+  --legs: #5f36a4;
+  --quills: #ffc93c;
+}
+
+[data-plumage="midnight"] {
+  --back: #4f78dd;
+  --legs: #7f8fd0;
+  --quills: #a9dcff;
+}
+
+[data-plumage="ember"] {
+  --back: #f2643a;
+  --legs: #7a2a48;
+  --quills: #ffd447;
+}
+
+[data-plumage="moss"] {
+  --back: #6bb657;
+  --legs: #6d4833;
+  --quills: #ffe06a;
+}
+
+[data-plumage="legend"] {
+  --back: #ffd447;
+  --legs: #d23683;
+  --quills: #ffe9f3;
+}
