@@ -128,7 +128,7 @@ export function write(book: Book, run: Run, day?: string): Book {
     const isFirst = book.daily.day !== day;
     const today = turnTo(book, day);
 
-    next.daily = { day, scores: keepBest([...(isFirst ? [] : book.daily.scores), run.score]) };
+    next.daily = { day, scores: keepBest([...today.daily.scores, run.score]) };
     next.streak = isFirst ? today.streak + 1 : book.streak;
   }
 
@@ -151,13 +151,11 @@ export function loadBook(): Book {
   }
 }
 
-/** Tells whether the browser keeps it. */
-export function saveBook(book: Book): boolean {
+/** Without storage the records last until the page is left. */
+export function saveBook(book: Book) {
   try {
     localStorage.setItem(KEY, JSON.stringify(book));
-
-    return true;
   } catch {
-    return false;
+    // The game goes on.
   }
 }

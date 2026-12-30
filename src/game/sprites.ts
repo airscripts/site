@@ -16,6 +16,9 @@ const NIGHTS = 6;
 /** Pictures for one turn of the legs. */
 export const STRIDES = 20;
 
+/** So many pictures stay. At the largest size they take about 50 MB. */
+const KEPT = 200;
+
 /** Every picture is painted once and then only copied, which leaves time for 60 of them a second. */
 export class Sprites {
   private pictures = new Map<string, HTMLCanvasElement>();
@@ -89,8 +92,13 @@ export class Sprites {
 
       paint(inner, middle, feet);
       picture = inner.canvas;
-      this.pictures.set(name, picture);
     }
+
+    // The last one used moves to the end, so the first is the one that nobody has needed longest.
+    this.pictures.delete(name);
+    this.pictures.set(name, picture);
+
+    if (this.pictures.size > KEPT) this.pictures.delete(this.pictures.keys().next().value!);
 
     context.drawImage(picture, Math.round(x) - middle, Math.round(ground) - feet);
   }

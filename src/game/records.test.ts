@@ -93,6 +93,13 @@ describe("achievements", () => {
     expect(at(49)).toContain("again");
   });
 
+  it("tell nothing before its time, when the run is already in the book", () => {
+    const before = { ...emptyBook(), runs: 48, feathers: 850 };
+    const run = finished({ feathers: 90, x: 2_000 });
+
+    expect(write(before, run).achievements).toEqual([]);
+  });
+
   it("unlock plumages", () => {
     expect(isUnlocked("dawn", emptyBook())).toBe(true);
     expect(isUnlocked("ember", emptyBook())).toBe(false);
@@ -107,7 +114,12 @@ describe("achievements", () => {
 
 describe("the leaderboard", () => {
   it("is the same for everybody on one day, and new on the next", () => {
-    expect(rivalsOf("2026-12-30")).toEqual(rivalsOf("2026-12-30"));
+    // Written out, because another formula would change the day of whoever has played already.
+    expect(
+      rivalsOf("2026-12-30")
+        .slice(0, 2)
+        .map(({ score }) => score),
+    ).toEqual([11_306, 9433]);
     expect(rivalsOf("2026-12-30")).not.toEqual(rivalsOf("2026-12-31"));
   });
 

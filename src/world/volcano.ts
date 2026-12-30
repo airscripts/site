@@ -23,10 +23,9 @@ const TONGUES = [
 
 /** What a pixel of the slope shows. Nothing is outside of it. */
 const LIT = 1;
-const LIT_FOLD = 2;
+const PLAIN = 2;
 const DARK = 3;
-const DARK_FOLD = 4;
-const MIST = 5;
+const MIST = 4;
 
 interface Slope {
   size: string;
@@ -65,8 +64,8 @@ function shapeSlope(wide: number, high: number, unit: number): Uint8Array {
       const fold = Math.sin((x - middle) / (5 * unit + y * 0.12) + Math.sin(y / (9 * unit)) * 0.8);
 
       const isLit = x > ridge + (dither - 0.5) * 3 * unit;
-      const lit = fold > 0.7 + dither * 0.2 ? LIT_FOLD : LIT;
-      const dark = fold < -0.65 - dither * 0.2 ? DARK_FOLD : DARK;
+      const lit = fold > 0.7 + dither * 0.2 ? PLAIN : LIT;
+      const dark = fold < -0.65 - dither * 0.2 ? DARK : PLAIN;
       const isMist = isDithered(clamp((t - 0.8) * 5 + 0.5), x, y);
 
       tones[y * wide + x] = isMist ? MIST : isLit ? lit : dark;
@@ -90,9 +89,7 @@ export function paintVolcano({ height, unit, colors, night, narrow }: View): HTM
 
   const mist = blend(colors.far, colors.low, 0.35);
 
-  const inks = [colors.farLit, colors.far, colors.far, colors.farDark, mist].map((color) =>
-    pack(parse(color)),
-  );
+  const inks = [colors.farLit, colors.far, colors.farDark, mist].map((color) => pack(parse(color)));
 
   const image = context.createImageData(wide, high);
   const pixels = new Uint32Array(image.data.buffer);

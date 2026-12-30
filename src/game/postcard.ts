@@ -1,6 +1,6 @@
 import { createCanvas } from "../world/stamp";
 import { pixelFont } from "./font";
-import { show } from "./sheets";
+import { show } from "./page";
 
 const WIDTH = 1200;
 const HEIGHT = 630;

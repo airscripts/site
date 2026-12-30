@@ -47,7 +47,7 @@ const TUNES = {
   ],
 } satisfies Record<string, readonly Note[]>;
 
-export type Tune = keyof typeof TUNES;
+type Tune = keyof typeof TUNES;
 
 const LOUDNESS = 0.05;
 

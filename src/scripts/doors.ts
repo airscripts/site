@@ -12,7 +12,7 @@ export function startShortcut() {
     if (!event.ctrlKey || event.altKey || event.metaKey || !isKey) return;
 
     event.preventDefault();
-    location.assign("/terminal/");
+    if (location.pathname !== "/terminal/") location.assign("/terminal/");
   });
 }
 
@@ -20,13 +20,16 @@ export function startShortcut() {
 export function openDoors(pyro: HTMLElement, say: (text: string) => void) {
   let clicks = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let isLeaving = false;
 
   const letGo = () => clearTimeout(timer);
 
-  pyro.addEventListener("pointerdown", () => {
+  pyro.addEventListener("pointerdown", ({ button }) => {
     letGo();
+    if (button !== 0) return;
 
     timer = setTimeout(() => {
+      isLeaving = true;
       say("Let's run!");
       setTimeout(() => location.assign("/game/"), 700);
     }, HOLD);
@@ -38,6 +41,17 @@ export function openDoors(pyro: HTMLElement, say: (text: string) => void) {
 
   // Holding a finger on a phone would open a menu instead.
   pyro.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  // Letting go is a click as well, which must not answer over the goodbye.
+  pyro.addEventListener(
+    "click",
+    (event) => {
+      if (isLeaving) event.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
+
+  addEventListener("pageshow", () => (isLeaving = false));
 
   pyro.addEventListener("click", () => {
     clicks += 1;

@@ -1,8 +1,8 @@
 import { randomFrom } from "./random";
 
 /** Lengths are in units of the stage on which Pyro is drawn: standing, Pyro is about 50 high. */
-export const SLOWEST = 200;
-export const FASTEST = 430;
+const SLOWEST = 200;
+const FASTEST = 430;
 
 /** Units that make one meter on the board. */
 export const METER = 20;
@@ -59,13 +59,13 @@ export interface Obstacle extends Size {
   x: number;
 }
 
-export interface Feather {
+interface Feather {
   kind: "feather";
   x: number;
   above: number;
 }
 
-export interface Gift {
+interface Gift {
   kind: "gift";
   power: Power;
   x: number;

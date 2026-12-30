@@ -1,0 +1,107 @@
+import { find, put, show } from "./page";
+import { POWER_NAMES } from "./powers";
+import { type Entry, nextRival } from "./rivals";
+import { POWER_SECONDS, type Run } from "./run";
+
+const TOAST_SECONDS = 2.6;
+
+/** What one reads while Pyro runs. */
+export class Hud {
+  private readonly score = find("score");
+  private readonly rival = find("rival");
+  private readonly powers = find("powers");
+  private readonly combo = find("combo");
+  private readonly multiplier = find("multiplier");
+  private readonly comboTime = find("combo-time");
+  private readonly toast = find("toast");
+
+  private others: readonly Entry[] = [];
+  private ahead: Entry | undefined;
+  private waiting: string[] = [];
+  private left = 0;
+
+  begin(others: readonly Entry[]) {
+    this.others = others;
+    this.ahead = nextRival(others, 0);
+    this.waiting = [];
+    this.left = 0;
+    this.toast.hidden = true;
+  }
+
+  /** Shows TEXT for a moment, after what came before it. */
+  announce(text: string) {
+    this.waiting.push(text);
+  }
+
+  /** Shows NUMBER large, or nothing any more. */
+  countDown(number: number) {
+    // What the pause interrupted is told again.
+    if (this.left > 0) this.waiting.unshift(this.toast.textContent);
+
+    this.left = 0;
+    this.toast.hidden = number <= 0;
+    put(this.toast, String(number));
+  }
+
+  hideToast() {
+    this.left = 0;
+    this.toast.hidden = true;
+  }
+
+  show(run: Run, step: number) {
+    put(this.score, show(run.score));
+
+    if (this.ahead && run.score >= this.ahead.score) {
+      this.announce(`You passed ${this.ahead.name}`);
+      this.ahead = nextRival(this.others, run.score);
+    }
+
+    const { ahead } = this;
+
+    put(this.rival, ahead ? `Next: ${ahead.name} ${show(ahead.score)}` : "Nobody is ahead");
+
+    this.combo.hidden = run.multiplier === 1;
+    put(this.multiplier, `x${run.multiplier}`);
+    this.comboTime.style.scale = `${run.comboTime.toFixed(2)} 1`;
+
+    this.showPowers(run);
+    this.showToast(step);
+  }
+
+  private showPowers({ powers }: Run) {
+    const names = [...powers.keys()].join(" ");
+
+    if (this.powers.dataset.names !== names) {
+      this.powers.dataset.names = names;
+
+      const lines = [...powers.keys()].map((power) => {
+        const line = document.createElement("li");
+
+        line.append(POWER_NAMES[power].name, document.createElement("i"));
+
+        return line;
+      });
+
+      this.powers.replaceChildren(...lines);
+    }
+
+    [...powers].forEach(([power, left], index) => {
+      const bar = this.powers.children[index]?.querySelector("i");
+      const part = power === "egg" ? 1 : left / POWER_SECONDS[power];
+
+      if (bar) bar.style.scale = `${part.toFixed(2)} 1`;
+    });
+  }
+
+  private showToast(step: number) {
+    this.left -= step;
+
+    if (this.left > 0) return;
+
+    const next = this.waiting.shift();
+
+    this.toast.hidden = next === undefined;
+    this.left = next === undefined ? 0 : TOAST_SECONDS;
+    if (next !== undefined) put(this.toast, next);
+  }
+}

@@ -38,7 +38,7 @@ const BEHIND = 200;
 
 const COMBO_SECONDS = 3.2;
 const COMBO_FOR_EACH = 6;
-export const BEST_MULTIPLIER = 8;
+const BEST_MULTIPLIER = 8;
 
 export const POWER_SECONDS: Record<Power, number> = {
   egg: Infinity,
@@ -62,9 +62,8 @@ export interface Input {
 
 /** What happened in a step, for the sounds, the sparks, and the achievements. */
 export type Event =
-  | { kind: "jump" | "flap" | "land" | "eruption" | "calm" | "saved" }
+  | { kind: "jump" | "flap" | "land" | "near" | "eruption" | "calm" | "saved" }
   | { kind: "feather"; x: number; above: number; points: number }
-  | { kind: "near"; x: number; above: number }
   | { kind: "smash"; x: number; above: number; hazard: Hazard }
   | { kind: "power"; power: Power }
   | { kind: "end"; hazard: Hazard };
@@ -99,6 +98,8 @@ export class Run {
   private readonly course: Course;
   private readonly passed = new Set<Thing>();
   private held = false;
+  /** A new jump ends a duck that is still held, or a late finger would swallow the jump. */
+  private rose = false;
   private wished = 0;
   private flapped = false;
   private glideLeft = 0;
@@ -186,6 +187,10 @@ export class Run {
     const pressed = input.jump && !this.held;
 
     this.held = input.jump;
+    this.rose = input.duck && (pressed || this.rose);
+
+    const duck = input.duck && !this.rose;
+
     this.wished = pressed ? EARLY : Math.max(0, this.wished - TICK);
 
     if (this.grounded && this.wished > 0) {
@@ -201,7 +206,7 @@ export class Run {
       events.push({ kind: "flap" });
     }
 
-    this.ducking = input.duck && this.grounded;
+    this.ducking = duck && this.grounded;
     this.gliding = false;
 
     if (this.grounded) return;
@@ -210,7 +215,7 @@ export class Run {
 
     this.rise -= GRAVITY * time;
 
-    if (input.duck) this.rise = Math.min(this.rise, -DIVE);
+    if (duck) this.rise = Math.min(this.rise, -DIVE);
     else if (this.flapped && input.jump && this.rise < -GLIDE && this.glideLeft > 0) {
       this.rise = -GLIDE;
       this.glideLeft -= time;
@@ -313,7 +318,7 @@ export class Run {
       this.nears += 1;
       this.points += 15 * this.multiplier;
       this.build(3);
-      events.push({ kind: "near", x, above: above + height });
+      events.push({ kind: "near" });
     }
   }
 

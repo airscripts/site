@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Course, METER, type Obstacle, speedAt } from "./course";
+import { Course, METER, type Obstacle, SIZES, speedAt } from "./course";
 import { dayOf, seedOf } from "./random";
 import { type Event, type Input, Run, TICK } from "./run";
 
@@ -39,10 +39,7 @@ function alone(hazard: Obstacle["hazard"], at = 300): Run {
 
   run.step(REST);
 
-  const sizes = { rock: [18, 17, 0], high: [24, 13, 35] } as Record<string, number[]>;
-  const [width, height, above] = sizes[hazard]!;
-
-  run.things = [{ kind: "hazard", hazard, x: at, width: width!, height: height!, above: above! }];
+  run.things = [{ kind: "hazard", hazard, x: at, ...SIZES[hazard] }];
 
   return run;
 }
@@ -51,7 +48,10 @@ describe("a course", () => {
   it("is the same for the same seed, and another one for another", () => {
     const things = (seed: number) => new Course(seed).until(20_000);
 
-    expect(things(7)).toEqual(things(7));
+    const ways = things(7).filter(({ x, kind }) => kind === "hazard" && x < 1500);
+
+    // Written out, because a course that changes takes the records of the day with it.
+    expect(ways.map(({ x }) => Math.round(x))).toEqual([520, 857, 1282]);
     expect(things(7)).not.toEqual(things(8));
   });
 
@@ -83,6 +83,7 @@ describe("a course", () => {
   it("gives the same day the same course", () => {
     expect(dayOf(new Date(2026, 0, 5))).toBe("2026-01-05");
     expect(seedOf("2026-01-05")).toBe(seedOf("2026-01-05"));
+    expect(seedOf("2026-12-30")).toBe(1_311_144_343);
     expect(seedOf("2026-01-05")).not.toBe(seedOf("2026-01-06"));
   });
 });
@@ -129,6 +130,22 @@ describe("a run", () => {
 
     expect(hold.top).toBeGreaterThan(tap.top * 1.5);
     expect(glide.seconds).toBeGreaterThan(hold.seconds + 0.4);
+  });
+
+  it("jumps while a late finger still ducks", () => {
+    const run = new Run(1);
+
+    for (let tick = 0; tick < 20; tick += 1) run.step({ jump: false, duck: true });
+    expect(run.ducking).toBe(true);
+
+    run.step({ jump: true, duck: true });
+    for (let tick = 0; tick < 10; tick += 1) run.step({ jump: true, duck: true });
+    expect(run.height).toBeGreaterThan(20);
+
+    // A new press means it again.
+    run.step({ jump: true, duck: false });
+    run.step({ jump: true, duck: true });
+    expect(run.rise).toBeLessThan(-800);
   });
 
   it("forgives one hit with the egg", () => {

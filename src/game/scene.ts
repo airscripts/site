@@ -11,11 +11,14 @@ import { Sprites, STRIDES } from "./sprites";
 const WIDE = 430;
 const HIGH = 158;
 
+/** Larger pictures take longer to paint than one frame lasts. */
+const LARGEST = 1.5;
+
 /** How far one turn of the legs carries, in units. */
 const TURN = 92;
 
 /** From how far away a stone of the volcano is seen to fall. */
-const FALL = 330;
+const FALL = 185;
 
 interface Look {
   time: number;
@@ -45,15 +48,19 @@ export class Scene {
     });
   }
 
-  fit(cell: number) {
-    this.landscape.fit(cell, (width, height) => {
+  /** Pixels are as large as they can be while one still sees far enough. */
+  private fit() {
+    const { clientWidth, clientHeight } = this.landscape.view.canvas.parentElement!;
+    const cell = Math.floor(Math.min(clientWidth / WIDE, clientHeight / (HIGH * 1.1)));
+
+    this.landscape.fit(Math.max(1, cell), (width, height) => {
       return clamp(Math.min(width / WIDE, (height * 0.9) / HIGH) * 1.15, 1, 2.2);
     });
 
     const { width, ground } = this.landscape.view;
 
     // Steps keep the pictures from being painted again for each pixel of a resize.
-    const scale = Math.min(width / WIDE, ground / HIGH, 2);
+    const scale = Math.min(width / WIDE, ground / HIGH, LARGEST);
 
     this.scale = Math.max(0.3, Math.round(scale * 20) / 20);
     this.sprites.fit(this.scale);
@@ -134,6 +141,8 @@ export class Scene {
   }
 
   draw(run: Run, step: number, { time, plumage, dark, calm, waiting }: Look) {
+    this.fit();
+
     const { landscape, sprites, scale, stand } = this;
     const { view, volcano, particles } = landscape;
     const { context, ground } = view;
@@ -334,7 +343,8 @@ export class Scene {
 
     this.shaken = Math.max(0, this.shaken - step);
 
-    if (calm || this.shaken === 0) {
+    // A picture that waits does not shake, however long it waits.
+    if (calm || step === 0 || this.shaken === 0) {
       canvas.style.translate = "";
       return;
     }

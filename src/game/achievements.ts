@@ -106,7 +106,7 @@ export const achievements: readonly Achievement[] = [
   {
     id: "legend",
     name: "Living Legend",
-    text: "Pass Rex Machina.",
+    text: "Score 20,000 points.",
     plumage: "legend",
     isMet: (run) => run.score >= 20_000,
   },

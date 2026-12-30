@@ -1,10 +1,8 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
 import { achievements, isUnlocked, sourceOf } from "./achievements";
+import { show } from "./page";
 import type { Book } from "./records";
 import { board, rivals, rivalsOf } from "./rivals";
-
-/** Writes numbers as the visitor is used to. */
-export const show = (value: number) => value.toLocaleString("en-US");
 
 function element<Name extends keyof HTMLElementTagNameMap>(
   name: Name,
@@ -40,21 +38,19 @@ export function showBoard(list: HTMLElement, book: Book, day?: string) {
 }
 
 export function showAwards(sheet: HTMLElement, book: Book) {
-  for (const { id, name, text } of achievements) {
+  for (const { id, name, text, secret } of achievements) {
     const line = sheet.querySelector<HTMLElement>(`[data-award="${id}"]`);
 
     if (!line) continue;
 
     const isMet = book.achievements.includes(id);
+    const isHidden = secret && !isMet;
 
     line.classList.toggle("met", isMet);
+    line.querySelector("h3")!.textContent = isHidden ? "???" : name;
+    line.querySelector("p")!.textContent = isHidden ? "A secret." : text;
     line.querySelector(".done")?.remove();
-
-    if (!isMet) continue;
-
-    line.querySelector("h3")!.textContent = name;
-    line.querySelector("p")!.textContent = text;
-    line.append(element("p", "Done", "done"));
+    if (isMet) line.append(element("p", "Done", "done"));
   }
 
   const met = achievements.filter(({ id }) => book.achievements.includes(id)).length;

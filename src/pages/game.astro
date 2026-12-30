@@ -55,7 +55,7 @@ import { POWER_NAMES } from "../game/powers";
     <p class="toast" id="toast" aria-hidden="true" hidden></p>
     <p class="hide" id="status" role="status"></p>
 
-    <div class="pads" id="pads" hidden>
+    <div class="pads">
       <button type="button" id="duck">
         Duck
       </button>
@@ -284,10 +284,10 @@ import { POWER_NAMES } from "../game/powers";
       </p>
     </dialog>
   </div>
+
+  <script>
+    import { startGame } from "../scripts/game";
+
+    startGame();
+  </script>
 </Base>
-
-<script>
-  import { startGame } from "../scripts/game";
-
-  startGame();
-</script>

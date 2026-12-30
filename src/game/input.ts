@@ -7,7 +7,7 @@ const DUCK = new Set(["ArrowDown", "KeyS"]);
 const LETTERS = new Set(["KeyW", "KeyS"]);
 
 /** How far down a finger has to move, in pixels, until it means to duck. */
-const SWIPE = 26;
+const SWIPE = 18;
 
 interface Options {
   stage: HTMLElement;
@@ -22,6 +22,9 @@ export class Controls {
   private readonly held = new Map<string | number, keyof Input>();
   private readonly from = new Map<number, number>();
 
+  /** Presses that nobody has read yet: a quick tap may end before the next picture. */
+  private readonly fresh = new Set<keyof Input>();
+
   constructor({ stage, jump, duck, isPlaying }: Options) {
     addEventListener("keydown", (event) => {
       if (!isPlaying() || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -33,18 +36,18 @@ export class Controls {
       if (!does || (event.code === "Space" && event.target instanceof HTMLButtonElement)) return;
 
       event.preventDefault();
-      if (!event.repeat) this.held.set(event.code, does);
+      if (!event.repeat) this.press(event.code, does);
     });
 
     addEventListener("keyup", ({ code }) => this.held.delete(code));
 
-    const press = (area: HTMLElement, does: keyof Input) => {
+    const listen = (area: HTMLElement, does: keyof Input) => {
       area.addEventListener("pointerdown", (event) => {
         if (!isPlaying() || event.button !== 0) return;
 
         event.preventDefault();
         area.setPointerCapture(event.pointerId);
-        this.held.set(event.pointerId, does);
+        this.press(event.pointerId, does);
         this.from.set(event.pointerId, event.clientY);
       });
 
@@ -52,14 +55,14 @@ export class Controls {
       area.addEventListener("click", ({ detail }) => {
         if (detail !== 0 || !isPlaying()) return;
 
-        this.held.set("click", does);
+        this.press("click", does);
         setTimeout(() => this.held.delete("click"), does === "duck" ? 600 : 180);
       });
     };
 
-    press(stage, "jump");
-    press(jump, "jump");
-    press(duck, "duck");
+    listen(stage, "jump");
+    listen(jump, "jump");
+    listen(duck, "duck");
 
     stage.addEventListener("pointermove", ({ pointerId, clientY }) => {
       const from = this.from.get(pointerId);
@@ -75,14 +78,22 @@ export class Controls {
     }
   }
 
-  get now(): Input {
-    const all = [...this.held.values()];
+  private press(by: string | number, does: keyof Input) {
+    this.held.set(by, does);
+    this.fresh.add(does);
+  }
+
+  read(): Input {
+    const all = [...this.held.values(), ...this.fresh];
+
+    this.fresh.clear();
 
     return { jump: all.includes("jump"), duck: all.includes("duck") };
   }
 
   release() {
     this.held.clear();
+    this.fresh.clear();
     this.from.clear();
   }
 }

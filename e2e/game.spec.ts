@@ -58,18 +58,51 @@ test("a run waits while nobody looks", async ({ page }) => {
   await lose(page);
 });
 
-test("a finger can jump and duck, on the picture and on the buttons", async ({
-  page,
-  isMobile,
-}) => {
+test("the buttons for fingers stand below the run, never over it", async ({ page, isMobile }) => {
   test.skip(!isMobile, "needs a touch screen");
   await page.goto("/game/");
   await page.getByRole("button", { name: "Run", exact: true }).tap();
-  await expect(page.getByRole("button", { name: "Jump" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Duck" })).toBeVisible();
-  await page.getByRole("button", { name: "Jump" }).tap();
-  await page.locator("#stage").tap();
-  await lose(page);
+
+  for (const [width, height, text] of [
+    [320, 568, 100],
+    [320, 568, 200],
+    [844, 390, 200],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text);
+
+    const stage = (await page.locator("#stage").boundingBox())!;
+
+    expect(stage.height, `${width}x${height}, ${text}%`).toBeGreaterThan(150);
+
+    for (const name of ["Jump", "Duck"]) {
+      const button = page.getByRole("button", { name, exact: true });
+
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+    }
+  }
+});
+
+test("a run waits behind the menu of the site", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a wide screen has no such menu");
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Run", exact: true }).tap();
+  await page.getByRole("button", { name: "Menu" }).tap();
+  await expect(page.locator("#paused")).toBeVisible();
+});
+
+test("a sheet closes by a click beside it, not inside", async ({ page }) => {
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Settings" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Settings" });
+  const { x, y } = (await sheet.boundingBox())!;
+
+  await page.mouse.click(x + 6, y + 12);
+  await expect(sheet).toBeVisible();
+  await page.mouse.click(2, 200);
+  await expect(sheet).toBeHidden();
 });
 
 test("the leaderboard shows own runs among the rivals, and says who is invented", async ({
