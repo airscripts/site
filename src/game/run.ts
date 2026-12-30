@@ -78,11 +78,14 @@ export class Run {
   ducking = false;
   gliding = false;
   over = false;
+  endedBy: Hazard | undefined;
 
   points = 0;
   feathers = 0;
   nears = 0;
   smashed = 0;
+  /** How often the egg took a hit. */
+  saves = 0;
   combo = 0;
   bestMultiplier = 1;
   eruptions = 0;
@@ -293,9 +296,11 @@ export class Run {
         gone.add(obstacle);
         this.powers.delete("egg");
         this.mercy = MERCY;
+        this.saves += 1;
         events.push({ kind: "saved" });
       } else {
         this.over = true;
+        this.endedBy = hazard;
         events.push({ kind: "end", hazard });
       }
 

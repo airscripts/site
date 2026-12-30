@@ -129,7 +129,7 @@ export class Volcano {
     const crater = this.crater(view, mountain);
     const isHot = this.heat > 0.05;
 
-    if (moving && Math.random() < 0.13 + this.heat * 0.75) this.smoke(view, crater);
+    if (moving && Math.random() < (0.13 + this.heat * 0.75) * view.pace) this.smoke(view, crater);
 
     this.drawSmoke(view);
 
@@ -150,11 +150,11 @@ export class Volcano {
     });
   }
 
-  private drawSmoke({ brush, unit, colors }: View) {
+  private drawSmoke({ brush, unit, colors, pace }: View) {
     for (const puff of this.puffs) {
-      puff.life += 0.013;
-      puff.y -= 0.22 * unit * puff.speed;
-      puff.x += (0.2 + Math.sin(puff.life * 7) * 0.1) * unit;
+      puff.life += 0.013 * pace;
+      puff.y -= 0.22 * unit * puff.speed * pace;
+      puff.x += (0.2 + Math.sin(puff.life * 7) * 0.1) * unit * pace;
 
       const fade = puff.life > 0.7 ? (1 - puff.life) * 3.3 : 1;
       const radius = Math.round((1.6 + puff.life * 5) * unit * puff.size * fade);

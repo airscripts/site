@@ -2,7 +2,7 @@ import type { Point } from "../shapes";
 import { stamp } from "../stamp";
 import { body, type Pose } from "./body";
 import { DARKEST, type Part } from "./parts";
-import { EMPTY, LINE, palette, skinOf, toneOf } from "./skins";
+import { EMPTY, LINE, palette, type Plumage, skinOf, toneOf } from "./skins";
 
 export type { Pose } from "./body";
 
@@ -20,6 +20,7 @@ interface Look {
   flip?: boolean;
   /** From 0, day, to 1, night. */
   night?: number;
+  plumage?: Plumage;
 }
 
 interface Picture {
@@ -69,7 +70,7 @@ function paint(picture: Picture, parts: readonly Part[], scale: number, look: Lo
   const { width, height, inks, tops } = picture;
   const image = new ImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
-  const colors = palette(look.night ?? 0);
+  const colors = palette(look.night ?? 0, look.plumage);
   const shadow = Math.max(1, Math.round(scale * 0.9));
 
   const isShaded = (at: number) => {

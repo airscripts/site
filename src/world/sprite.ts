@@ -10,6 +10,9 @@ const MATERIALS = {
   dark: ["#3a2466", "#2b1a50", "#1d1238", "#1d1238", "#120726", "#120726"],
   white: ["#ffffff", "#ffffff", "#ffffff", "#f3e8f5", "#dccbe6", "#1d1238"],
   shell: ["#ffffff", "#fff6ee", "#ffeadf", "#f7cfd6", "#d9a3c4", "#5a2a6e"],
+  stone: ["#f3dcf0", "#cfaed8", "#a883bd", "#7f5c9c", "#5d3f7c", "#2a1350"],
+  leaf: ["#d6f5a8", "#93d977", "#54b56a", "#2f8a68", "#1f625c", "#123a45"],
+  wing: ["#d3a6ee", "#a673dd", "#7d4cc4", "#5f36a4", "#452585", "#1c0c42"],
   twig: ["#e0a05a", "#c27a38", "#9a5828", "#74401f", "#522b18", "#2e1510"],
 } as const;
 

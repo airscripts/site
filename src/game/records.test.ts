@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+
+import { achievements, earned, isUnlocked } from "./achievements";
+import { type Book, emptyBook, parseBook, turnTo, write } from "./records";
+import { board, LINES, nextRival, rivals, rivalsOf } from "./rivals";
+import { Run } from "./run";
+
+function finished(values: Partial<Run>): Run {
+  return Object.assign(new Run(1), { over: true, ...values });
+}
+
+describe("the book", () => {
+  it("comes back as it was saved", () => {
+    const book: Book = {
+      ...emptyBook(),
+      sound: true,
+      calm: false,
+      runs: 7,
+      scores: [900, 20],
+      daily: { day: "2026-12-30", scores: [900] },
+      achievements: ["night"],
+      plumage: "midnight",
+    };
+
+    expect(parseBook(JSON.stringify(book))).toEqual(book);
+  });
+
+  it.each([null, "", "{", "null", "[]", "7"])("starts empty from %j", (text) => {
+    expect(parseBook(text)).toEqual(emptyBook());
+  });
+
+  it("replaces only what is broken", () => {
+    const text = JSON.stringify({
+      runs: -4,
+      feathers: 12,
+      scores: [5, "9", null, 40, 1e99],
+      daily: 3,
+      achievements: ["steps", 4],
+      plumage: "legend",
+    });
+
+    expect(parseBook(text)).toEqual({
+      ...emptyBook(),
+      feathers: 12,
+      scores: [40, 5],
+      achievements: ["steps"],
+    });
+  });
+
+  it("adds up a run", () => {
+    const run = finished({ points: 300, feathers: 9, bestMultiplier: 3 });
+    const book = write({ ...emptyBook(), runs: 1, feathers: 5, scores: [100] }, run);
+
+    expect(book).toMatchObject({ runs: 2, feathers: 14, multiplier: 3, scores: [300, 100] });
+    expect(book.daily.scores).toEqual([]);
+  });
+
+  it("counts days in a row, over the end of a year too", () => {
+    let book = emptyBook();
+
+    for (const day of ["2026-12-30", "2026-12-31", "2026-12-31", "2027-01-01"]) {
+      book = write(book, finished({}), day);
+    }
+
+    expect(book.streak).toBe(3);
+    expect(book.achievements).toContain("habit");
+    expect(turnTo(book, "2027-01-02").streak).toBe(3);
+    expect(turnTo(book, "2027-01-03")).toMatchObject({ streak: 0, daily: { scores: [] } });
+    expect(write(book, finished({}), "2027-01-05").streak).toBe(1);
+  });
+});
+
+describe("achievements", () => {
+  it("are given once", () => {
+    const run = finished({ nears: 10 });
+    const book = write(emptyBook(), run);
+
+    expect(book.achievements).toEqual(expect.arrayContaining(["shave", "daredevil"]));
+    expect(earned(run, book)).toEqual([]);
+  });
+
+  it("count the feathers of a run once, before and after it is written", () => {
+    const before = { ...emptyBook(), feathers: 900 };
+
+    expect(write(before, finished({ feathers: 99 })).achievements).not.toContain("pillow");
+    expect(write(before, finished({ feathers: 100 })).achievements).toContain("pillow");
+  });
+
+  it("give the fiftieth run its due", () => {
+    const at = (runs: number) => write({ ...emptyBook(), runs }, finished({})).achievements;
+
+    expect(at(48)).not.toContain("again");
+    expect(at(49)).toContain("again");
+  });
+
+  it("unlock plumages", () => {
+    expect(isUnlocked("dawn", emptyBook())).toBe(true);
+    expect(isUnlocked("ember", emptyBook())).toBe(false);
+    expect(isUnlocked("ember", { ...emptyBook(), achievements: ["thief"] })).toBe(true);
+  });
+
+  it("have names of their own", () => {
+    expect(new Set(achievements.map(({ id }) => id)).size).toBe(achievements.length);
+    expect(new Set(achievements.map(({ name }) => name)).size).toBe(achievements.length);
+  });
+});
+
+describe("the leaderboard", () => {
+  it("is the same for everybody on one day, and new on the next", () => {
+    expect(rivalsOf("2026-12-30")).toEqual(rivalsOf("2026-12-30"));
+    expect(rivalsOf("2026-12-30")).not.toEqual(rivalsOf("2026-12-31"));
+  });
+
+  it("puts own runs in their place, ahead on a tie", () => {
+    const lines = board(rivals, [rivals[3]!.score]);
+
+    expect(lines).toHaveLength(LINES);
+    expect(lines[3]).toMatchObject({ name: "You", own: true, place: 4 });
+    expect(lines[4]).toMatchObject({ name: rivals[3]!.name, own: false });
+  });
+
+  it("always shows the best own run", () => {
+    expect(board(rivals, [3, 2]).at(-1)).toMatchObject({ own: true, score: 3, place: 11 });
+  });
+
+  it("names who comes next, until nobody does", () => {
+    expect(nextRival(rivals, 0)?.name).toBe("Tricera Tops");
+    expect(nextRival(rivals, 150)?.name).toBe("Stega Byte");
+    expect(nextRival(rivals, 20_000)).toBeUndefined();
+  });
+});

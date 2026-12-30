@@ -32,6 +32,8 @@ export class View implements Size {
   /** From 0, day, to 1, night. */
   night = 0;
   offset = 0;
+  /** How much of the usual step, a thirtieth of a second, passed since the last picture. */
+  pace = 1;
   colors: Colors = colorsAt(0);
 
   private painted: number | undefined;

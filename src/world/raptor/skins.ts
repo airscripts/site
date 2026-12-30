@@ -15,6 +15,37 @@ const SKINS = {
 
 export type Skin = keyof typeof SKINS;
 
+type Tones = readonly [string, string, string, string, string, string];
+
+/** Other feathers that Pyro can wear: only what differs from its own. */
+const PLUMAGES = {
+  dawn: {},
+  midnight: {
+    pink: ["#cfe6ff", "#7fa8f5", "#4f78dd", "#3654b4", "#253a86", "#101a4a"],
+    violet: ["#e6f0ff", "#a9b8ea", "#7f8fd0", "#5c69ab", "#404a85", "#101a4a"],
+    gold: ["#ffffff", "#dff3ff", "#a9dcff", "#6fb2e6", "#4a80bd", "#101a4a"],
+  },
+  ember: {
+    pink: ["#ffe08a", "#ff9a4a", "#f2643a", "#c93f36", "#8f2738", "#3f0f2c"],
+    violet: ["#e58a7a", "#a53f4f", "#7a2a48", "#571d3e", "#3b1231", "#24071f"],
+    gold: ["#ffffff", "#fff3a0", "#ffd447", "#ff9f2e", "#d9651f", "#3f0f2c"],
+  },
+  moss: {
+    pink: ["#e9f7b0", "#a5d96c", "#6bb657", "#3f8d56", "#28644f", "#10333a"],
+    violet: ["#c9a07a", "#8f6446", "#6d4833", "#503226", "#38211c", "#1f110f"],
+    gold: ["#fffde0", "#fff0a6", "#ffe06a", "#f0b13f", "#c07c34", "#10333a"],
+  },
+  legend: {
+    pink: ["#ffffff", "#fff0a8", "#ffd447", "#eda52c", "#b56f2a", "#4a2410"],
+    violet: ["#ffb3d3", "#ff5c9f", "#d23683", "#96246f", "#641a55", "#2f0b30"],
+    gold: ["#ffffff", "#ffffff", "#ffe9f3", "#f7b8d5", "#c97fae", "#4a2410"],
+  },
+} as const satisfies Record<string, Partial<Record<Skin, Tones>>>;
+
+export type Plumage = keyof typeof PLUMAGES;
+
+export const PLUMAGE_NAMES = Object.keys(PLUMAGES) as Plumage[];
+
 const NAMES = Object.keys(SKINS) as Skin[];
 const INDEX = Object.fromEntries(NAMES.map((name, index) => [name, index])) as Record<Skin, number>;
 
@@ -42,24 +73,26 @@ function atNight(skin: Skin, color: Color, tone: number, night: number): Color {
     : tint(color, VIOLET, night * mix(0.1, 0.16, tone));
 }
 
-const palettes = new Map<number, Uint32Array>();
+const palettes = new Map<string, Uint32Array>();
 
-/** The pixel for each ink at NIGHT, which runs from 0 to 1. */
-export function palette(night: number): Uint32Array {
+/** The pixel for each ink at NIGHT, which runs from 0 to 1, in the feathers of PLUMAGE. */
+export function palette(night: number, plumage: Plumage = "dawn"): Uint32Array {
   const step = Math.round(night * STEPS);
-  const known = palettes.get(step);
+  const key = `${plumage} ${step}`;
+  const known = palettes.get(key);
+  const worn: Partial<Record<Skin, Tones>> = PLUMAGES[plumage];
 
   if (known) return known;
 
   const colors = new Uint32Array(NAMES.length * 8);
 
   for (const name of NAMES) {
-    SKINS[name].forEach((color, tone) => {
+    (worn[name] ?? SKINS[name]).forEach((color, tone) => {
       colors[ink(name, tone)] = pack(atNight(name, parse(color), tone, step / STEPS));
     });
   }
 
-  palettes.set(step, colors);
+  palettes.set(key, colors);
 
   return colors;
 }

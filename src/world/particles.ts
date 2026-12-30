@@ -92,13 +92,13 @@ export class Particles {
   }
 
   /** Burning stones trail light, and burst in the meadow. */
-  drawStones({ brush, unit, ground }: View) {
+  drawStones({ brush, unit, ground, pace }: View) {
     for (const stone of this.stones) {
       stone.trail.unshift({ x: stone.x, y: stone.y });
       stone.trail.length = Math.min(stone.trail.length, TRAIL);
-      stone.x += stone.speedX * unit;
-      stone.y += stone.speedY * unit;
-      stone.speedY += 0.075;
+      stone.x += stone.speedX * unit * pace;
+      stone.y += stone.speedY * unit * pace;
+      stone.speedY += 0.075 * pace;
 
       stone.trail.forEach(({ x, y }, index) => {
         if (index % 2 !== 0 && index >= 3) return;
@@ -144,12 +144,12 @@ export class Particles {
     }
   }
 
-  private drawSpecks({ brush, unit }: View) {
+  private drawSpecks({ brush, unit, pace }: View) {
     for (const speck of this.specks) {
-      speck.life += 0.045;
-      speck.x += speck.speedX * unit;
-      speck.y += speck.speedY * unit;
-      speck.speedY += 0.03;
+      speck.life += 0.045 * pace;
+      speck.x += speck.speedX * unit * pace;
+      speck.y += speck.speedY * unit * pace;
+      speck.speedY += 0.03 * pace;
 
       const size = Math.max(1, Math.round(speck.size * unit * (1 - speck.life * 0.6)));
 
@@ -160,10 +160,10 @@ export class Particles {
     this.specks = this.specks.filter((speck) => speck.life < 1);
   }
 
-  private drawStar({ brush, unit }: View, star: Place & { life: number }) {
-    star.x -= 2.6 * unit;
-    star.y += 1.05 * unit;
-    star.life += 0.02;
+  private drawStar({ brush, unit, pace }: View, star: Place & { life: number }) {
+    star.x -= 2.6 * unit * pace;
+    star.y += 1.05 * unit * pace;
+    star.life += 0.02 * pace;
 
     for (let index = 0; index < 34; index += 1) {
       const isHead = index < 5;

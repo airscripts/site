@@ -48,8 +48,9 @@ export class Landscape {
     this.volcano = new Volcano(options.volcano);
   }
 
-  /** Whole screen pixels for each pixel of the picture, so that each is a perfect square. */
-  fit(cell: number) {
+  /** Whole screen pixels for each pixel of the picture, so that each is a perfect square. What
+   * stands in it is as large as UNIT says, or as fits the height. */
+  fit(cell: number, unit?: (width: number, height: number) => number) {
     const frame = this.view.canvas.parentElement;
 
     if (!frame) return;
@@ -61,7 +62,7 @@ export class Landscape {
       cell,
       width,
       height,
-      unit: clamp(height / 150, 1, 2.6),
+      unit: unit?.(width, height) ?? clamp(height / 150, 1, 2.6),
       ground: height - Math.round(height * 0.1),
     });
   }
