@@ -26,6 +26,20 @@ const KEYS: Record<string, number> = {
   PageUp: -1,
 };
 
+/** Whether the page was opened, rather than loaded again or reached with Back. */
+function isFresh(): boolean {
+  const [entry] = performance.getEntriesByType("navigation");
+
+  return !entry || (entry as PerformanceNavigationTiming).type === "navigate";
+}
+
+function loaded(): Promise<void> {
+  return new Promise((resolve) => {
+    if (document.readyState === "complete") resolve();
+    else addEventListener("load", () => resolve(), { once: true });
+  });
+}
+
 /** Turns the list of chapters into a story in which each gesture is one step. */
 export function startStory() {
   const story = document.querySelector<HTMLElement>("#story");
@@ -130,6 +144,12 @@ export function startStory() {
     if (performance.now() > lockedUntil) take(current + by);
   };
 
+  const named = cards.findIndex((card) => `#${card.id}` === location.hash);
+
+  /** The chapter that a link opened, until the page stands still or the visitor moves it. A page
+   * that is loaded again keeps the place it had instead. */
+  let linked = isFresh() ? named : -1;
+
   /** The chapter at the top of the screen while the story is a list. */
   const nearest = () => {
     const away = cards.map((card) => Math.abs(card.getBoundingClientRect().top - story.offsetTop));
@@ -154,7 +174,9 @@ export function startStory() {
     if (!isLocked) {
       if (wasLocked) reading = current;
 
-      if (wasLocked || innerWidth !== width)
+      if (linked >= 0) reading = linked;
+
+      if (linked >= 0 || wasLocked || innerWidth !== width)
         cards[reading]!.scrollIntoView({ behavior: "instant" });
       else scrollTo({ top, behavior: "instant" });
 
@@ -170,8 +192,6 @@ export function startStory() {
     drawStill();
   };
 
-  const named = cards.findIndex((card) => `#${card.id}` === location.hash);
-
   fit();
   goTo(Math.max(0, named), true);
   reading = current;
@@ -186,8 +206,20 @@ export function startStory() {
     },
     { passive: true },
   );
-  // Fonts change how tall the cards are.
-  void document.fonts.ready.then(fit);
+
+  const letGo = () => {
+    linked = -1;
+  };
+
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    addEventListener(type, letGo, { once: true, passive: true });
+  }
+
+  // Fonts change how tall the cards are, and the browser jumps to a linked chapter by itself.
+  void Promise.all([document.fonts.ready, loaded()]).then(() => {
+    fit();
+    letGo();
+  });
 
   addEventListener("hashchange", () => {
     const step = cards.findIndex((card) => `#${card.id}` === location.hash);

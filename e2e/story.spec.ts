@@ -132,6 +132,31 @@ for (const index of [2, 5, 8, 10]) {
   });
 }
 
+for (const index of [1, 4, 6, 10]) {
+  test(`a link opens chapter ${index + 1} in the list`, async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(`/story/#chapter-${index + 1}`);
+    await page.evaluate(() => document.fonts.ready);
+    await settle(page);
+
+    const card = page.locator(`#chapter-${index + 1}`);
+    const heading = page.getByRole("heading", { level: 2 }).nth(index);
+    const name = await heading.textContent();
+
+    // The last chapters may stand lower, because the page ends below them.
+    const { top, left } = await card.evaluate((element) => ({
+      top: element.getBoundingClientRect().top,
+      left: document.documentElement.scrollHeight - innerHeight - scrollY,
+    }));
+
+    expect(top <= 90 || left <= 1, `${top}px, ${left}px left`).toBe(true);
+    await expect(heading).toBeInViewport();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(chapter(page)).toHaveText(name!);
+  });
+}
+
 test("the last step leaves the focus on a button that works", async ({ page }) => {
   await page.goto("/story/#chapter-10");
   await settle(page);
