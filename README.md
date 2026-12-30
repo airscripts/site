@@ -1,5 +1,6 @@
 # Site
-Site's core, containing all references to socials, projects and so on.
+The personal site of Airscript: who I am, what I build and write, a story that hatches, and Pyro the
+pyroraptor. It lives at https://www.airscript.it.
 
 ## Contents
 - [Installation](#installation)
@@ -29,6 +30,17 @@ Run every check before a pull request:
 ```bash
 make precommit
 ```
+
+Three things on the page are made by scripts:
+
+| Command | What It Makes |
+| --- | --- |
+| `pnpm posts` | The list of the latest posts, from the blog and dev.to |
+| `pnpm share` | The picture that shows beside a shared link, while `pnpm preview` runs |
+| `pnpm curtain` | The pixels that fall between two pages |
+
+A push to `main` puts the site online. It is also built once a day, so new posts arrive by themselves.
+The look and the reasons behind it are in [DESIGN.md](DESIGN.md).
 
 ## Resources
 - Astro: https://astro.build

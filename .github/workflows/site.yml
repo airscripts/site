@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
 
+  # Once a day, so that new posts show up by themselves.
+  schedule:
+    - cron: "17 5 * * *"
+
   workflow_dispatch:
 
 permissions:
@@ -81,6 +85,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
         name: Install Dependencies
+
+      # Pull requests build with the saved posts, so that their result never depends on a feed.
+      - run: pnpm posts
+        name: Get The Latest Posts
+        if: github.event_name != 'pull_request'
 
       - run: pnpm build
         name: Build Static Site

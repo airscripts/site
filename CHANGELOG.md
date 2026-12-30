@@ -3,6 +3,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) with some edits,
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).  
 
+# 2.0.0
+
+## What's Changed
+* feat: rebuild the site with Astro in a new pixel look, by day and by night
+* feat: meet Pyro, a pyroraptor in a landscape that moves
+* feat: tell the story in steps, from an egg to today
+* feat: list the latest posts of the blog and dev.to by themselves
+* feat: show services, values and every profile
+* feat: hide something for those who look around
+
+**Full Changelog**: https://github.com/airscripts/site/compare/1.1.0...2.0.0
+
 # 1.1.0
 
 ## What's Changed

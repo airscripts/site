@@ -9,7 +9,8 @@ export const site = {
   work: "I'm CTO at Beelzebub, where we build AI-powered deception and autonomous security platforms. I shape the technical side, with bold opinions and a lot of study behind them. Beside that, I have worked as a freelance software engineer for more than ten years.",
   contact:
     "Write to me about freelance work, advice, or just to say hello. Put the word in your message, so I know you made it this far.",
-  image: "/images/logo-open-graph.png",
+  image: "/images/share.png",
+  imageText: "Hey there! Pyro, a pink pyroraptor, stands in front of a volcano at sunrise.",
 } as const;
 
 export const navigation = [

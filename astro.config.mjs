@@ -6,7 +6,7 @@ const latin = "./node_modules";
 
 export default defineConfig({
   output: "static",
-  site: "https://airscript.it",
+  site: "https://www.airscript.it",
   trailingSlash: "always",
   integrations: [sitemap({ filter: (page) => !page.endsWith("/terminal/") })],
 
