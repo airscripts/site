@@ -219,6 +219,9 @@ export function startStory() {
   void Promise.all([document.fonts.ready, loaded()]).then(() => {
     fit();
     letGo();
+
+    // A page that is loaded again may have its place back before anything listened to it.
+    if (!isLocked) reading = nearest();
   });
 
   addEventListener("hashchange", () => {

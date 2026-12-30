@@ -157,6 +157,25 @@ for (const index of [1, 4, 6, 10]) {
   });
 }
 
+test("a page loaded again in the middle of the list keeps its chapter", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/story/");
+  await settle(page);
+
+  const heading = page.getByRole("heading", { level: 2 }).nth(5);
+  const name = await heading.textContent();
+
+  await heading.evaluate((element) => {
+    element.closest(".card")!.scrollIntoView({ behavior: "instant" });
+  });
+
+  await settle(page);
+  await page.reload();
+  await settle(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(chapter(page)).toHaveText(name!);
+});
+
 test("the last step leaves the focus on a button that works", async ({ page }) => {
   await page.goto("/story/#chapter-10");
   await settle(page);
