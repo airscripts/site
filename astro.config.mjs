@@ -8,7 +8,7 @@ export default defineConfig({
   output: "static",
   site: "https://airscript.it",
   trailingSlash: "always",
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.endsWith("/terminal/") })],
 
   // The next page is fetched while the pointer moves towards its link.
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },

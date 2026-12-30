@@ -1,0 +1,71 @@
+import { expect, test } from "vitest";
+import { projects } from "../data/projects";
+import { type Answer, answer, complete, type Row } from "./answers";
+
+const posts = [
+  { title: "A Post", date: "2026-12-30", source: "Blog", url: "https://blog.airscript.it/a/" },
+];
+
+const ask = (text: string) => answer(text, posts);
+const rows = ({ parts }: Answer) =>
+  parts.filter((part): part is Row[] => typeof part !== "string").flat();
+
+test("answers questions in the visitor's own words", () => {
+  expect(ask("What are you working on? Any projects?").parts[1]).toHaveLength(projects.length);
+  expect(ask("who is this").parts[0]).toContain("Francesco");
+  expect(ask("Can I hire you?").parts[0]).toContain("what I can help with");
+  expect(ask("help me with an app").parts[0]).toContain("what I can help with");
+  expect(rows(ask("blog"))).toEqual([{ title: "A Post", text: "Blog", url: posts[0]!.url }]);
+});
+
+test("opens every file that it lists", () => {
+  const listed = rows(ask("ls -la"));
+
+  expect(listed.map(({ title }) => title)).toContain(".nest");
+  expect(rows(ask("ls")).map(({ title }) => title)).not.toContain(".nest");
+
+  for (const { command, title } of listed) {
+    expect(String(ask(command!).parts[0]), title).not.toMatch(/^Nothing here/);
+  }
+});
+
+test("opens a project by its name, however it is written", () => {
+  for (const { name, url } of projects) {
+    expect(rows(ask(`open ${name}`))[0]?.url).toBe(url);
+    expect(rows(ask(`cat ${name.toUpperCase().replaceAll(" ", "-")}`))[0]?.url).toBe(url);
+  }
+});
+
+test("says so when it does not know something, also for names that every object has", () => {
+  expect(ask("open constructor").parts[0]).toBe("Nothing here is called constructor.");
+  expect(ask("open toString").parts[0]).toBe("Nothing here is called tostring.");
+  expect(ask("constructor").parts[0]).toMatch(/do not know/);
+  expect(ask("lorem ipsum").parts[0]).toMatch(/do not know/);
+});
+
+test("never suggests something that it cannot answer", () => {
+  const seen = new Set<string>();
+  const waiting = ["help", "ls -a"];
+
+  while (waiting.length > 0) {
+    const text = waiting.pop()!;
+
+    if (seen.has(text)) continue;
+
+    seen.add(text);
+
+    const reply = ask(text);
+
+    expect(String(reply.parts[0]), text).not.toMatch(/do not know|Nothing here/);
+    waiting.push(...(reply.next ?? []), ...rows(reply).flatMap(({ command }) => command ?? []));
+  }
+
+  expect(seen.size).toBeGreaterThan(15);
+});
+
+test("completes a command only when there is one that fits", () => {
+  expect(complete("who")).toBe("whoami");
+  expect(complete("open kr")).toBe("open krabb");
+  expect(complete("s")).toBeUndefined();
+  expect(complete("")).toBeUndefined();
+});

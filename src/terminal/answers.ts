@@ -1,0 +1,259 @@
+import { links } from "../data/links";
+import { projects } from "../data/projects";
+import { services } from "../data/services";
+import { values } from "../data/values";
+import type { Post } from "../lib/posts";
+
+/** A line of a list. With an address or a command it can be opened. */
+export interface Row {
+  title: string;
+  text?: string;
+  url?: string;
+  command?: string;
+}
+
+export type Action = "clear" | "run" | "day" | "night" | { goTo: string };
+
+export interface Answer {
+  /** Paragraphs and lists, in their order. */
+  parts: readonly (string | readonly Row[])[];
+  /** What to suggest next. Without it the suggestions stay. */
+  next?: readonly string[];
+  action?: Action;
+}
+
+export const FIRST: Answer = {
+  parts: [
+    "Hey there! You found the secret terminal.",
+    "Ask me something, type a command, or tap a suggestion below.",
+  ],
+  next: ["whoami", "projects", "blog", "contact", "raptor"],
+};
+
+const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\.md$/, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const address = (url: string) => url.replace(/^https:\/\/(www\.)?/, "");
+
+const say = (text: string, next?: readonly string[], action?: Action): Answer => ({
+  parts: [text],
+  ...(next && { next }),
+  ...(action && { action }),
+});
+
+const files: Record<string, () => Answer> = {
+  about: () => ({
+    parts: [
+      "I'm Francesco, known as Airscript on the web.",
+      "I'm CTO at Beelzebub, where we build AI-powered deception and autonomous security platforms, and I work as a freelance software engineer.",
+      "The rest is open source, Plastic Free, and dinosaurs.",
+    ],
+    next: ["values", "projects", "services", "contact"],
+  }),
+
+  values: () => ({
+    parts: [values.map(({ title, text }) => ({ title, text }))],
+    next: ["projects", "contact"],
+  }),
+
+  services: () => ({
+    parts: [
+      "This is what I can help with. If it lives on a screen, tell me the idea.",
+      services.map(({ title, text }) => ({ title, text })),
+    ],
+    next: ["contact", "projects"],
+  }),
+
+  contact: () => ({
+    parts: [
+      'Write to me, and put the word "dinosaur" in your message, so I know you made it this far.',
+      links.map(({ name, url }) => ({ title: name, text: address(url), url })),
+    ],
+    next: ["services", "projects", "home"],
+  }),
+};
+
+function listProjects(): Answer {
+  return {
+    parts: [
+      "These are the ones I would show first. Open one to see it on GitHub.",
+      projects.map(({ name, text, url }) => ({ title: name, text, url })),
+    ],
+    next: ["blog", "services", "contact", "raptor"],
+  };
+}
+
+function listPosts(posts: readonly Post[]): Answer {
+  return {
+    parts: [
+      "The latest from dev.to and from my blog, newest first.",
+      posts.map(({ title, source, url }) => ({ title, text: source, url })),
+    ],
+    next: ["projects", "whoami", "contact"],
+  };
+}
+
+function listFiles(withHidden: boolean): Answer {
+  const nest: Row = { title: ".nest", text: "Hidden, and warm.", command: "open .nest" };
+
+  return {
+    parts: [
+      [
+        ...(withHidden ? [nest] : []),
+        ...Object.keys(files).map((name) => ({ title: `${name}.md`, command: `open ${name}` })),
+        { title: "projects/", command: "projects" },
+        { title: "blog/", command: "blog" },
+      ],
+    ],
+    next: ["projects", "blog", "help"],
+  };
+}
+
+function help(): Answer {
+  return {
+    parts: [
+      "You can ask in your own words. These also work:",
+      [
+        { title: "ls", text: "Look at what is here", command: "ls" },
+        { title: "open krabb", text: "Open a project or a file", command: "open krabb" },
+        { title: "raptor", text: "Let the raptor run", command: "raptor" },
+        { title: "moon", text: "Bring the night, or the sun again", command: "moon" },
+        { title: "volcano", text: "Better not", command: "volcano" },
+        { title: "clear", text: "Start fresh", command: "clear" },
+      ],
+    ],
+    next: ["whoami", "projects", "story", "home"],
+  };
+}
+
+function open(name: string, posts: readonly Post[]): Answer {
+  const wanted = slug(name);
+  const project = projects.find((project) => slug(project.name) === wanted);
+
+  if (project) {
+    const { text, url } = project;
+
+    return {
+      parts: [text, [{ title: project.name, text: address(url), url }]],
+      next: ["projects", "blog", "contact"],
+    };
+  }
+
+  if (wanted === "nest") {
+    return say(
+      "An egg, still warm. Tell me you found it, and I will know you like to look around.",
+    );
+  }
+
+  if (wanted === "projects") return listProjects();
+  if (wanted === "blog") return listPosts(posts);
+
+  // Only names of its own, so that "constructor" is no file.
+  if (Object.hasOwn(files, wanted)) return files[wanted]!();
+
+  return say(`Nothing here is called ${name}.`, ["ls", "projects", "blog"]);
+}
+
+/** Commands, which count only as the first word. */
+const commands: Record<string, (rest: string, posts: readonly Post[]) => Answer> = {
+  help,
+  "?": help,
+  ls: (rest) => listFiles(/(^|\s)-\w*a/.test(rest)),
+  clear: () => ({ parts: [], next: ["whoami", "projects", "blog", "contact"], action: "clear" }),
+  pwd: () => say("/home/airscript, in the Cretaceous."),
+  sudo: () => say("Only the raptor has root here."),
+  rm: () => say("Extinction is not available in this version."),
+  vi: () => say("You would never get out."),
+  vim: () => say("You would never get out."),
+  emacs: () => say("It has a mode for dinosaurs, and it is still loading."),
+};
+
+const OPENERS = ["cat", "open", "less", "cd", "show"];
+
+/** Words that may stand anywhere in a question. The first line that fits answers. */
+const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answer][] = [
+  [
+    /\b(raptor|run|dino|dinosaur|pyro)\b/,
+    () =>
+      say(
+        "This is Pyro, a Pyroraptor: the name means fire thief. Here it goes.",
+        ["volcano", "story", "projects"],
+        "run",
+      ),
+  ],
+  [/\b(volcano|erupt)\b/, () => say("You asked for it.", undefined, { goTo: "/#volcano" })],
+  [
+    /\b(moon|night|dark)\b/,
+    () => say("Good night. Mind the shooting stars.", ["sun", "projects", "home"], "night"),
+  ],
+  [/\b(sun|day|light)\b/, () => say("Good morning.", ["moon", "projects", "home"], "day")],
+  [/\bstory\b/, () => say("Taking you to the nest.", undefined, { goTo: "/story/" })],
+  [/\b(home|exit|quit|bye)\b/, () => say("See you, Pyro waves.", undefined, { goTo: "/" })],
+  [/\b(projects?|work|build|krabb|keela|code)\b/, listProjects],
+  [/\b(blog|posts?|write|writing|read)\b/, listPosts],
+  [/\b(services?|hire|help me|freelance|price)\b/, files.services!],
+  [/\b(contact|mail|email|telegram|linkedin|reach)\b/, files.contact!],
+  [/\b(values?|care|believe)\b/, files.values!],
+  [/\b(whoami|who|about|you|francesco|airscript)\b/, files.about!],
+  [
+    /\b(hi|hello|hey|ciao)\b/,
+    () => say("Hey there! What would you like to see?", ["whoami", "projects", "blog"]),
+  ],
+];
+
+/** What the terminal says to TEXT. POSTS are the ones it lists. */
+export function answer(text: string, posts: readonly Post[]): Answer {
+  const words = text.trim().toLowerCase();
+  const [first = "", ...others] = words.split(/\s+/);
+  const rest = others.join(" ");
+
+  if (OPENERS.includes(first) && rest) return open(rest, posts);
+
+  // "help me" is a question about work, not the command.
+  const isQuestion = words.startsWith("help me");
+
+  if (!isQuestion && Object.hasOwn(commands, first)) return commands[first]!(rest, posts);
+
+  const topic = topics.find(([pattern]) => pattern.test(words));
+
+  return (
+    topic?.[1](posts) ??
+    say("I do not know that one yet. Try one of these.", [
+      "help",
+      "whoami",
+      "projects",
+      "blog",
+      "contact",
+    ])
+  );
+}
+
+const COMPLETIONS = [
+  "help",
+  "ls",
+  "whoami",
+  "projects",
+  "blog",
+  "services",
+  "contact",
+  "values",
+  "raptor",
+  "moon",
+  "sun",
+  "volcano",
+  "story",
+  "home",
+  "clear",
+  ...projects.map(({ name }) => `open ${slug(name)}`),
+];
+
+/** The one command that starts with TEXT, if there is exactly one. */
+export function complete(text: string): string | undefined {
+  const matches = COMPLETIONS.filter((command) => command.startsWith(text.toLowerCase()));
+
+  return text && matches.length === 1 ? matches[0] : undefined;
+}

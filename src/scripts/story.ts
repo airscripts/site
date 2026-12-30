@@ -152,7 +152,7 @@ export function startStory() {
   back.addEventListener("click", () => take(current - 1));
   dots.forEach((dot, index) => dot.addEventListener("click", () => take(index)));
 
-  let wheel = 0;
+  let wheel = -Infinity;
   let touch: number | undefined;
 
   story.addEventListener(

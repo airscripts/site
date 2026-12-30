@@ -180,4 +180,10 @@ export function startHero() {
   });
 
   for (const button of [lightButton, volcanoButton, pyroButton]) button.hidden = false;
+
+  // The terminal sends people here who asked for the volcano.
+  if (location.hash === "#volcano") {
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => volcanoButton.click(), 1200);
+  }
 }

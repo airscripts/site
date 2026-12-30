@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { expect, test } from "vitest";
 
 const read = (path: string) => readFileSync(`dist/${path}`, "utf8");
@@ -29,5 +30,13 @@ test("every file that a page names is there", () => {
 
       expect(existsSync(`dist${file}`), `${page} names ${path}`).toBe(true);
     }
+  }
+});
+
+test("a page stays small, so it is there at once on a slow phone", () => {
+  for (const page of pages) {
+    const size = gzipSync(read(page)).length;
+
+    expect(size, page).toBeLessThan(16 * 1024);
   }
 });
