@@ -468,7 +468,7 @@
  * grow over the picture, which is what one ran for, and the status says them in full. */
 .finale {
   position: absolute;
-  top: min(12%, 10vh - 1.5rem);
+  top: max(0px, min(12%, 10vh - 1.5rem));
   inset-inline: 0.75rem;
   z-index: 2;
   display: grid;

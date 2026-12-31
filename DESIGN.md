@@ -95,11 +95,12 @@ small scenes beside the values, and `site-web/src/story/` what grows in the stor
 - **The bar** turns to glass once a page moves below it, unless somebody asked for less transparency. A
   line runs along its top while a page arrives.
 - **Back to top** shows from half a screen down. Lava rises in it, as far as the page was read.
-- **Questions** open one at a time, and all have one size while they are closed.
-- **Contact** shows who answers: a portrait in the site's pixels and colors, the only face beside Pyro's. It
-  is LinkedIn, Telegram, and email; the profiles are something else, and stand in the
-  footer. The address for email is in no page: a script puts it together after a click
-  (`site-web/src/lib/mail.ts`), opens the mail app, and copies it.
+- **Questions** open one at a time, and all have one size while they are closed. Only text that somebody
+  made larger may need another line.
+- **Contact** is LinkedIn, Telegram, and email, beside a portrait in the colors of the site, so one sees
+  who answers. The profiles are something else, and stand in the footer. The address for email is in no
+  page: a script puts it together after a click (`site-web/src/lib/mail.ts`), opens the mail app, and
+  copies it.
 - **Rows** are counted, never left to chance: four values in 4, 2 or 1 columns, and at most five
   projects as three above two, with the last row in the middle. Boxes that repeat have one size,
   whatever they hold, here and in the game.

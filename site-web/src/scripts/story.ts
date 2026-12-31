@@ -1,15 +1,13 @@
 import { Speech } from "../hero/speech";
 import { Growth } from "../story/growth";
 import { stages } from "../story/stages";
+import { Turns } from "../story/turns";
 import { clamp } from "../world/math";
 import { isCalm, startClock } from "./clock";
 import { cellSize } from "./hero";
 
 /** How long a gesture has no effect after a step, in milliseconds, so that one swipe is one step. */
-const PAUSE = 900;
-
-/** Wheels send many events for one turn. After this many milliseconds a new turn begins. */
-const TURN = 140;
+const PAUSE = 700;
 
 const SWIPE = 36;
 const LEAVING = 260;
@@ -141,8 +139,13 @@ export function startStory() {
     status.textContent = words.map((element) => element.textContent?.trim()).join(" ");
   };
 
-  const nudge = (by: number) => {
-    if (performance.now() > lockedUntil) take(current + by);
+  /** Takes a step, unless the last one is still on its way. */
+  const nudge = (by: number): boolean => {
+    const isFree = performance.now() > lockedUntil;
+
+    if (isFree) take(current + by);
+
+    return isFree;
   };
 
   const named = cards.findIndex((card) => `#${card.id}` === location.hash);
@@ -235,7 +238,8 @@ export function startStory() {
   back.addEventListener("click", () => take(current - 1));
   dots.forEach((dot, index) => dot.addEventListener("click", () => take(index)));
 
-  let wheel = -Infinity;
+  const turns = new Turns();
+
   let touch: number | undefined;
 
   story.addEventListener(
@@ -250,11 +254,9 @@ export function startStory() {
       event.preventDefault();
 
       // The time of the event itself, because a busy page hears of it late.
-      const now = event.timeStamp;
+      const step = turns.read(event.deltaY, event.timeStamp);
 
-      if (now - wheel > TURN && Math.abs(event.deltaY) > 3) nudge(Math.sign(event.deltaY));
-
-      wheel = now;
+      if (step !== 0 && nudge(step)) turns.spend();
     },
     { passive: false },
   );

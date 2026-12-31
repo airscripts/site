@@ -89,16 +89,10 @@
 }
 
 /* Pages change behind a curtain of falling pixels: the old one drops away, and then the new one
- * comes. The masks hold 13 frames one below the other, drawn by scripts/curtain.ts. They are part
- * of the page, because a mask that still loads would flash. */
+ * comes. The mask holds 13 frames one below the other, drawn by scripts/curtain.ts, and repeats from
+ * side to side. It is part of the page, because a mask that still loads would flash. */
 :root {
-  --curtain: url("../assets/curtain-wide.png?inline");
-}
-
-@media (max-aspect-ratio: 1) {
-  :root {
-    --curtain: url("../assets/curtain-tall.png?inline");
-  }
+  --curtain: url("../assets/curtain.png?inline");
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -112,14 +106,15 @@
 
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    mask: var(--curtain) 0 0 / 100% 1300%;
+    mask: var(--curtain) 0 0 / auto 1300%;
     animation: curtain 0.32s steps(12) both;
+    image-rendering: pixelated;
     mix-blend-mode: normal;
   }
 
   ::view-transition-old(root) {
     mask:
-      var(--curtain) 0 0 / 100% 1300%,
+      var(--curtain) 0 0 / auto 1300%,
       linear-gradient(#000000 0 0);
     mask-composite: exclude;
   }
@@ -129,8 +124,9 @@
   }
 
   .menu[open] {
-    mask: var(--curtain) 0 100% / 100% 1300%;
+    mask: var(--curtain) 0 100% / auto 1300%;
     animation: curtain 0.36s steps(12);
+    image-rendering: pixelated;
   }
 }
 
@@ -260,6 +256,12 @@ canvas {
   padding: 0.75rem 1.125rem;
   background: var(--yellow);
   color: var(--ink);
+}
+
+@media print {
+  .skip {
+    display: none;
+  }
 }
 
 .skip:focus {
@@ -608,6 +610,10 @@ canvas {
 @media (max-width: 68.74em) {
   :root:not([data-theme]) .bar nav {
     overflow-x: auto;
+  }
+
+  :root:not([data-theme]) .bar nav a {
+    flex: none;
   }
 
   :root[data-theme] .bar nav {
@@ -1188,6 +1194,7 @@ canvas {
 
 /* A plus in pixels, which loses its upright bar once the answer is there. */
 .faq summary::after {
+  forced-color-adjust: none;
   content: "";
   flex: none;
   width: 18px;
@@ -1195,6 +1202,12 @@ canvas {
   background:
     linear-gradient(currentColor 0 0) center / 100% 4px no-repeat,
     linear-gradient(currentColor 0 0) center / 4px 100% no-repeat;
+}
+
+@media (forced-colors: active) {
+  .faq summary::after {
+    color: CanvasText;
+  }
 }
 
 .faq [open] summary::after {
@@ -1212,7 +1225,7 @@ canvas {
   padding-bottom: 1.5rem;
 }
 
-/* Who answers, beside the ways to write. The picture has 80 dots, each two or three pixels wide. */
+/* Who answers, beside the ways to write. */
 .meet {
   display: grid;
   gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
@@ -1224,7 +1237,6 @@ canvas {
   border: var(--pixel) solid var(--ink);
   box-shadow: 6px 6px 0 #ff5c9f;
   box-sizing: content-box;
-  image-rendering: pixelated;
 }
 
 @media (min-width: 48em) {
@@ -1234,7 +1246,8 @@ canvas {
   }
 
   .meet > img {
-    width: 240px;
+    width: 320px;
+    image-rendering: pixelated;
   }
 }
 

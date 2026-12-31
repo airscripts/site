@@ -173,7 +173,10 @@ const SECRETS: Record<string, Secret> = {
       "The letter is L, and the rest is what you do on a chair.",
     ],
     also: ["airsit", "l-sit", "calisthenics"],
-    answer: () => say("Seated in the air. This is where the name comes from: Air Sit, and script."),
+    answer: () =>
+      say(
+        "Seated in the air. This is where the name comes from: first Airsit, then JavaScript did the rest.",
+      ),
   },
 
   jurassic: {

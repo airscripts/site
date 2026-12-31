@@ -38,8 +38,9 @@ them again:
 ```bash
 pnpm build
 pnpm preview
-pnpm share
 ```
+
+`pnpm preview` keeps running, so take them in a second terminal with `pnpm share`.
 
 `pictures` in `site.ts` says in words what each one shows.
 

@@ -36,7 +36,7 @@ it. [PRODUCT.md](PRODUCT.md) says what the site is for, and [DESIGN.md](DESIGN.m
 
 - Write only what Francesco said himself, and ask when a fact is missing.
 - No names of family members, no birth date, no address, and no prices.
-- The email address is in no page and in no file as plain text. See
+- The email address is in no page as plain text, and in no source of one. See
   [Content](site-handbook/content.md#contact).
 
 ## The Terminal

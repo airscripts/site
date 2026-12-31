@@ -101,16 +101,17 @@
   }
 }
 
-/* The way back to the top. Lava rises in it, as far as the page was read. */
+/* The way back to the top. Lava rises in it, as far as the page was read. Its size is in pixels, because
+ * a drawing over the page must not cover more of it when the text is larger. */
 .totop {
   position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 20;
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 48px;
+  height: 48px;
   border: var(--pixel) solid #1d1238;
   background: linear-gradient(to top, #ff85b7 calc(var(--read, 0) * 100%), #ffd447 0);
   box-shadow: 4px 4px 0 #ff5c9f;
@@ -144,9 +145,21 @@
   translate: 0 -3px;
 }
 
-/* On a narrow screen the button stands on the big word at the end of the page, not over it. */
+/* On a narrow screen the button stands on the big word at the end of the page, not over it, and the last
+ * line leaves it room. */
 @media (max-width: 56.24em) {
+  .footer .wrap {
+    padding-bottom: 80px;
+  }
+
   :root[data-theme][data-end] .totop {
     translate: 0 -25vw;
+  }
+}
+
+@media print {
+  .totop,
+  .giant {
+    display: none;
   }
 }

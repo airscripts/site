@@ -12,9 +12,11 @@ wide. [DESIGN.md](../DESIGN.md#logo) says how to use it.
 | `airscript-avatar-day` | The same on white |
 | `airscript-avatar-black` | A neutral profile picture, white on black |
 | `airscript-avatar-white` | The same, black on white |
-| `airscript-portrait` | Francesco in pixels, where people want to see a face (PNG only) |
 | `airscript-app-icon` | Icons on phones, and the corner of shared pictures |
 | `airscript-favicon` | 32 pixels and less. It has fewer cuts, so it stays clear |
+
+`brand/png/airscript-portrait.png` is the avatar in the colors of dawn, four times as large as
+`site-web/public/images/portrait.png`. It has no SVG, and no command makes it.
 
 Change a source by hand, then run `pnpm icons` in `site-web/`. It makes the PNG files and every icon of
 the site.

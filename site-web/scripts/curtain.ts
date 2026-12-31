@@ -1,5 +1,5 @@
 /**
- * Draws the masks of the pixel curtain, which falls between two pages and over the menu. Each file
+ * Draws the mask of the pixel curtain, which falls between two pages and over the menu. The file
  * holds all frames one below the other: the first is empty, the last is full. Run it with
  * `pnpm curtain` after a change here.
  */
@@ -9,11 +9,9 @@ import { noise } from "../src/world/math.ts";
 
 const FRAMES = 13;
 
-/** Pixels across and down, so that they are about square on a wide and on a tall screen. */
-const CURTAINS = [
-  { name: "wide", columns: 40, rows: 24 },
-  { name: "tall", columns: 16, rows: 32 },
-];
+/** Pixels across and down. The page repeats it to both sides, so it fits every screen. */
+const COLUMNS = 32;
+const ROWS = 48;
 
 function chunk(type: string, data: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
@@ -25,8 +23,8 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([frame.subarray(0, 4), body, frame.subarray(4)]);
 }
 
-/** Browsers soften a mask that they enlarge. With this many dots for each pixel, only its edge. */
-const DOTS = 8;
+/** Where a browser softens a mask that it enlarges, this many dots for each pixel keep that to its edge. */
+const DOTS = 4;
 
 /** A picture with two colors, one of which is transparent, in one bit for each dot. */
 function encode(columns: number, rows: number, isFilled: (x: number, y: number) => boolean) {
@@ -57,16 +55,14 @@ function encode(columns: number, rows: number, isFilled: (x: number, y: number) 
   ]);
 }
 
-for (const { name, columns, rows } of CURTAINS) {
-  const image = encode(columns * DOTS, rows * FRAMES * DOTS, (dotX, dotY) => {
-    const x = Math.floor(dotX / DOTS);
-    const y = Math.floor(dotY / DOTS);
-    const frame = Math.floor(y / rows);
-    const row = y % rows;
-    const falls = noise(x * 13 + row * 71) * 0.4 + (row / rows) * 0.6;
+const image = encode(COLUMNS * DOTS, ROWS * FRAMES * DOTS, (dotX, dotY) => {
+  const x = Math.floor(dotX / DOTS);
+  const y = Math.floor(dotY / DOTS);
+  const frame = Math.floor(y / ROWS);
+  const row = y % ROWS;
+  const falls = noise(x * 13 + row * 71) * 0.4 + (row / ROWS) * 0.6;
 
-    return falls < frame / (FRAMES - 1);
-  });
+  return falls < frame / (FRAMES - 1);
+});
 
-  writeFileSync(new URL(`../src/assets/curtain-${name}.png`, import.meta.url), image);
-}
+writeFileSync(new URL("../src/assets/curtain.png", import.meta.url), image);

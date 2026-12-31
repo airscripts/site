@@ -32,6 +32,23 @@ test("one turn of the wheel is one step, however far it turns", async ({ page, i
   await expect(chapter(page)).toHaveText("The First Screen");
 });
 
+test("each swipe on a trackpad is a step, although it begins slowly", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "phones have no trackpad");
+
+  await page.goto("/story/");
+  await page.mouse.move(400, 400);
+
+  for (const title of ["The First Screen", "A Direction At Eight"]) {
+    for (const by of [1, 2, 6, 20, 40, 30, 12, 4, 1]) await page.mouse.wheel(0, by);
+
+    await settle(page);
+    await expect(chapter(page)).toHaveText(title);
+  }
+});
+
 test("keys lead through the whole story to its last chapter", async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto("/story/");
