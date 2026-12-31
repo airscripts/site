@@ -1,0 +1,74 @@
+---
+import "../styles/footer.css";
+
+import { links } from "../data/links";
+import { navigation, site } from "../data/site";
+import Away from "./Away.astro";
+
+const pages = [
+  { name: "Home", href: "/" },
+  ...navigation,
+  { name: "Terminal", href: "/terminal/" },
+];
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="who">
+      <a class="logo" href="/">
+        ~/airscript
+      </a>
+
+      <p>{site.headline}</p>
+    </div>
+
+    <nav aria-label="Footer">
+      <h2>Look Around</h2>
+
+      <ul>
+        {pages.map(({ name, href }) => (
+          <li>
+            <a href={href}>{name}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <section aria-labelledby="elsewhere">
+      <h2 id="elsewhere">Find Me Elsewhere</h2>
+
+      <ul>
+        {links.map(({ name, url }) => (
+          <li>
+            <Away href={url} rel="me">
+              {name}
+            </Away>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <div class="small">
+      <p>
+        &copy; {year} Made With Claws By <Away href="https://github.com/airscripts">Airscript</Away>
+      </p>
+
+      <p>
+        <span>No Cookies</span>
+        <Away href="https://github.com/airscripts/site">Source Code</Away>
+      </p>
+    </div>
+  </div>
+
+  <p class="giant" aria-hidden="true">
+    Airscript
+  </p>
+</footer>
+
+<a class="totop" href="#top" aria-label="Back To Top">
+  <svg viewBox="0 0 11 11" aria-hidden="true">
+    <path d="M5 0h1v1h1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v6h-3v-6h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-1h1v-1h1z" />
+  </svg>
+</a>

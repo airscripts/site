@@ -1,66 +1,56 @@
 # Site
-The personal site of Airscript: who I am, what I build and write, a story that hatches, and Pyro the
-pyroraptor. It lives at https://www.airscript.it.
 
-## Contents
-- [Installation](#installation)
-- [Usage](#usage)
-- [Resources](#resources)
-- [Contributing](#contributing)
-- [Support](#support)
-- [License](#license)
+[![Checks](https://img.shields.io/github/actions/workflow/status/airscripts/site/main.yml?branch=main&label=Checks&color=5b2e91)](https://github.com/airscripts/site/actions/workflows/main.yml?query=branch%3Amain)
+[![Live](https://img.shields.io/badge/Live-www.airscript.it-ff5c9f)](https://www.airscript.it)
+[![Astro](https://img.shields.io/badge/Built%20With-Astro-ff9a5c)](https://astro.build)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ffcb4f)](LICENSE)
 
-## Installation
-Follow the steps below to make use of Site.
+[![Airscript: my site, my story, and a dinosaur](site-assets/brand/png/airscript-cover.png)](https://www.airscript.it)
 
-Clone this repository and install its packages with Node.js 24 and pnpm:
+The personal site of Airscript. It says who I am and what I build, and it is home to Pyro, a pyroraptor
+drawn pixel by pixel in code.
+
+- **[Home](https://www.airscript.it):** my work, projects, and latest writing, by day and by night
+- **[Story](https://www.airscript.it/story/):** from an egg to today, one chapter at a time
+- **[Pyro Run](https://www.airscript.it/game/):** a game with seven lands, six bosses, and a volcano
+- **[Terminal](https://www.airscript.it/terminal/):** the whole site as a conversation, with a few secrets
+
+No cookies, no tracking, and nothing loaded from anywhere else.
+
+## Run It
+
+You need Node.js 24 and pnpm.
+
 ```bash
 git clone https://github.com/airscripts/site.git
-cd site
+cd site/site-web
 pnpm install
-```
-
-## Usage
-Start a local server that follows your changes:
-```bash
 pnpm dev
 ```
 
-Run every check before a pull request:
-```bash
-make precommit
-```
+`make precommit` in the root runs every check.
 
-Three things on the page are made by scripts:
+## Find Your Way
 
-| Command | What It Makes |
+| Place | Holds |
 | --- | --- |
-| `pnpm posts` | The list of the latest posts, from the blog and dev.to |
-| `pnpm share` | The picture that shows beside a shared link, while `pnpm preview` runs |
-| `pnpm curtain` | The pixels that fall between two pages |
+| [`site-web/`](site-web/README.md) | The site itself, with its tests and its tools |
+| [`site-assets/`](site-assets/README.md) | The logo, the cover, and the portrait |
+| [`site-handbook/`](site-handbook/README.md) | How it is built, changed, and put online |
+| [`PRODUCT.md`](PRODUCT.md) | What it stands for |
+| [`DESIGN.md`](DESIGN.md) | How it looks, and why |
+| [`COPYWRITING.md`](COPYWRITING.md) | How it speaks |
 
-A push to `main` puts the site online. It is also built once a day, so new posts arrive by themselves.
-GitHub turns that daily build off after 60 days without a change here. The Actions page turns it on
-again.
-The look and the reasons behind it are in [DESIGN.md](DESIGN.md).
+## Contribute
 
-## Resources
-- Astro: https://astro.build
-
-## Contributing
-Contributions and suggestions about how to improve this project are welcome!
-Please follow [our contribution guidelines](https://github.com/airscripts/site/blob/main/CONTRIBUTING.md).
+Ideas and bugs are welcome as [issues](https://github.com/airscripts/site/issues). The
+[contribution guidelines](CONTRIBUTING.md) say how.
 
 ## Support
-If you want to support my work you can do it by following me, leaving a star, sharing my projects or also donating at the links below.  
-Choose what you find more suitable for you:  
 
-<a href="https://sponsor.airscript.it" target="blank">
-  <img src="https://raw.githubusercontent.com/airscripts/assets/main/images/github-sponsors.svg" alt="GitHub Sponsors" width="30px" />
-</a>&nbsp;
-<a href="https://kofi.airscript.it" target="blank">
-  <img src="https://raw.githubusercontent.com/airscripts/assets/main/images/kofi.svg" alt="Kofi" width="30px" />
-</a>
+If you like my work, leave a star, share it, or give something back on
+[GitHub Sponsors](https://github.com/sponsors/airscripts) or [Ko-fi](https://ko-fi.com/airscript).
 
-## License  
-This repository is licensed under [MIT License](https://github.com/airscripts/site/blob/main/LICENSE).
+## License
+
+[MIT](LICENSE)
