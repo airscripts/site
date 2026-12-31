@@ -7,7 +7,7 @@ run-name: >-
 # Only a version goes online. A merge into main is checked, and waits for the next tag.
 on:
   push:
-    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
   # Once a day the newest version is built again, so that new posts show up by themselves.
   schedule:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "A version to put online again, such as 2.0.0. Leave it empty for the newest one."
+        description: "A version to put online again, such as v2.0.0. Leave it empty for the newest one."
         required: false
         type: string
         default: ""
@@ -60,7 +60,7 @@ jobs:
         run: |
           bash .github/scripts/notes.sh "$GITHUB_REF_NAME"
 
-          if [[ "$(jq -r .version site-web/package.json)" != "$GITHUB_REF_NAME" ]]; then
+          if [[ "$(jq -r .version site-web/package.json)" != "${GITHUB_REF_NAME#v}" ]]; then
             echo "site-web/package.json has another version than the tag." >&2
             exit 1
           fi

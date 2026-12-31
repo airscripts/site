@@ -7,7 +7,7 @@ changes nothing that people see.
 
 1. On `main`, [CHANGELOG.md](../CHANGELOG.md) has a section for the version with its date, and
    `site-web/package.json` has the same number. Otherwise the release stops before anything goes online.
-2. Tag that commit with the number alone, and push the tag: `git tag 2.0.1 && git push origin 2.0.1`.
+2. Tag that commit with a `v` and the number, and push the tag: `git tag v2.0.1 && git push origin v2.0.1`.
 3. The tag is built and tested once more, and the tested files go to Cloudflare Pages.
 4. The section of the changelog becomes the release on GitHub.
 
@@ -43,7 +43,7 @@ The deployment needs two secrets of the repository: `CLOUDFLARE_API_TOKEN`, whic
 
 ## Go Back
 
-Run the Release workflow by hand with the version before, 2.0.0 or later. Then fix the mistake on `main` and
+Run the Release workflow by hand with the version before, `v2.0.0` or later. Then fix the mistake on `main` and
 tag a new version before 05:17 UTC, when the daily build brings the newest version back. When that is too
 soon, turn the Release workflow off on the Actions page until the new version is ready.
 
@@ -56,4 +56,5 @@ The changelog follows Keep a Changelog. A change that people notice gets a line 
 Added, Changed, Deprecated, Removed, Fixed, or Security, in words that a visitor understands. The pull
 request that raises the version moves these lines into its section.
 
-A version is a number such as `2.0.1`, without a letter before it. Addresses that were online once keep working, through `public/_redirects`.
+A version is a number such as 2.0.1, and its tag is `v2.0.1`. Addresses that were online once keep
+working, through `public/_redirects`.

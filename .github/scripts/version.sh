@@ -13,12 +13,12 @@ fail() {
 if [[ -z "$wanted" ]]; then
   # Reads the whole list, because leaving a pipe early would count as a failure.
   wanted=$(git tag --merged "$main" --sort=-version:refname |
-    awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
+    awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
 
   [[ -n "$wanted" ]] || fail "There is no version on main yet."
 fi
 
-[[ "$wanted" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "\"$wanted\" is not a version, such as 2.0.0."
+[[ "$wanted" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "\"$wanted\" is not a version, such as v2.0.0."
 
 commit=$(git rev-parse --verify --quiet "refs/tags/$wanted^{commit}") ||
   fail "There is no tag $wanted."

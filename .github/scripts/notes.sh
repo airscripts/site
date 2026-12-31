@@ -2,7 +2,8 @@
 # Prints the notes of a version for its release on GitHub, taken from CHANGELOG.md.
 set -euo pipefail
 
-version="${1:?Name a version, such as 2.0.0.}"
+version="${1:?Name a version, such as v2.0.0.}"
+version="${version#v}"
 changelog="${2:-CHANGELOG.md}"
 
 awk -v version="$version" '
@@ -12,7 +13,7 @@ awk -v version="$version" '
     found = 1
     date = substr($0, length(heading) + 1)
     sub(/^ - /, "", date)
-    print "## site@" version " | " date "\n"
+    print "## site@v" version " | " date "\n"
     next
   }
 
