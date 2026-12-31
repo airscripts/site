@@ -1,0 +1,29 @@
+---
+import SiteFooter from "../components/SiteFooter.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="You Are Offline" hidden>
+  <section class="hero lost">
+    <div class="wrap hello">
+      <h1>
+        <span class="big">No Signal.</span>
+        <span class="sub">This page needs a connection. Pyro does not.</span>
+      </h1>
+
+      <p class="actions">
+        <a class="button" href="/game/">
+          Run With Pyro
+        </a>
+        <a class="button plain" href="/">
+          Back Home
+        </a>
+        <a class="button plain" href="/story/">
+          Read My Story
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <SiteFooter slot="footer" />
+</Base>

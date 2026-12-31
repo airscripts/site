@@ -151,3 +151,29 @@ test("every page has a title of its own and a picture for shared links", () => {
     expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1200, 630]);
   }
 });
+
+test("everything that a saved page loads is saved with it", () => {
+  const saved = JSON.parse(read("sw.js").match(/^const FILES = (.+);$/m)![1]!) as string[];
+
+  for (const path of saved) {
+    expect(existsSync(`dist${path}${path.endsWith("/") ? "index.html" : ""}`), path).toBe(true);
+  }
+
+  for (const page of saved.filter((path) => path.endsWith("/"))) {
+    for (const [, file] of read(`${page.slice(1)}index.html`).matchAll(/src="(\/[^"]+)"/g)) {
+      expect(saved, page).toContain(file);
+    }
+  }
+});
+
+test("what is saved in a browser stays small", () => {
+  const saved = JSON.parse(read("sw.js").match(/^const FILES = (.+);$/m)![1]!) as string[];
+
+  const size = saved.reduce((sum, path) => {
+    const file = `dist${path}${path.endsWith("/") ? "index.html" : ""}`;
+
+    return sum + gzipSync(readFileSync(file)).length;
+  }, 0);
+
+  expect(size).toBeLessThan(400 * 1024);
+});

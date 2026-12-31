@@ -2,13 +2,15 @@
 import sitemap from "@astrojs/sitemap";
 import { defineConfig, fontProviders } from "astro/config";
 
+import { offline } from "./scripts/offline.ts";
+
 const latin = "./node_modules";
 
 export default defineConfig({
   output: "static",
   site: "https://www.airscript.it",
   trailingSlash: "always",
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.endsWith("/offline/") }), offline()],
 
   // The next page is fetched while the pointer moves towards its link.
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },

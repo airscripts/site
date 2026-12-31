@@ -6,6 +6,13 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.1.0] - 2027-01-01
+
+### Added
+
+- The site can be installed like an app, on a phone and on a computer.
+- Every page, the terminal, and the game work without a connection after one visit.
+
 ## [2.0.1] - 2027-01-01
 
 ### Changed
@@ -62,7 +69,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/airscripts/site/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/airscripts/site/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/airscripts/site/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/airscripts/site/compare/v1.0.0...v1.1.0
