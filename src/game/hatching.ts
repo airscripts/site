@@ -43,6 +43,6 @@ export class Hatching {
   }
 }
 
-/** How many feathers warm the next egg, after so many that hatched. Each takes three times as many as
- * the one before, so no run goes on forever from egg to egg. */
-export const feathersFor = (hatched: number) => 120 * 3 ** hatched;
+/** How many feathers warm the next egg, after so many that were WARMED this way. Each takes three
+ * times as many as the one before, so no run goes on forever from egg to egg. */
+export const feathersFor = (warmed: number) => 120 * 3 ** warmed;

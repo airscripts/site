@@ -1,5 +1,5 @@
 import type { Plumage } from "../world/raptor/skins";
-import { BODIES } from "./bodies";
+import { BODIES, isAttack } from "./bodies";
 import { type Boss, BOSSES } from "./bosses";
 import { POWERS } from "./course";
 import { GUESTS, HAPPENINGS } from "./happenings";
@@ -93,6 +93,9 @@ const times = (id: string, trophy: Trophy, name: string, runs: number): Achievem
 });
 
 /** Whether everything in ALL happened, before RUN or in it. */
+/** What only a boss brings is not among it, because one could wait long for each of them. */
+const LAND = Object.fromEntries(Object.entries(BODIES).filter(([name]) => !isAttack(name)));
+
 const hasAll = (all: object, known: readonly string[], now: Iterable<string | undefined>) => {
   const seen = new Set<string | undefined>([...known, ...now]);
 
@@ -430,9 +433,9 @@ const feats: readonly Achievement[] = [
     id: "selection",
     trophy: { tier: "gold", sign: "skull" },
     name: "Natural Selection",
-    text: "Let everything that can end a run end one.",
+    text: "Let everything the seven lands have end a run.",
     secret: true,
-    isMet: (run, book) => hasAll(BODIES, book.totals.ends, [run.endedBy]),
+    isMet: (run, book) => hasAll(LAND, book.totals.ends, [run.endedBy]),
   },
   {
     id: "golden",

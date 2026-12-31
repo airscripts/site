@@ -122,11 +122,13 @@ const keepBest = (scores: number[]) => scores.sort((one, other) => other - one).
 
 const scoresIn = (value: unknown) => keepBest(Array.isArray(value) ? value.filter(isCount) : []);
 
-function totalsIn(value: unknown): Totals {
+/** Every run together is at least as long as the FARTHEST one, also in a book from before that was
+ * counted. */
+function totalsIn(value: unknown, farthest: number): Totals {
   const saved = isObject(value) ? value : {};
 
   return {
-    meters: count(saved.meters),
+    meters: Math.max(farthest, count(saved.meters)),
     seconds: count(saved.seconds),
     smashed: count(saved.smashed),
     nears: count(saved.nears),
@@ -202,7 +204,7 @@ export function bookIn(saved: unknown): Book {
       achievements.map(({ id }) => id),
     ),
     spent: Math.min(count(saved.spent), count(saved.feathers)),
-    totals: totalsIn(saved.totals),
+    totals: totalsIn(saved.totals, count(saved.meters)),
     levels: levelsIn(saved.levels),
     supplies: suppliesIn(saved.supplies),
   } satisfies Partial<Book>);

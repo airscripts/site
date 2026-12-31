@@ -56,7 +56,7 @@ const LAYERS: readonly Layer[] = ["far", "hill", "wood", "near"];
 export type Colors = Tones & Record<`${Layer}Lit` | `${Layer}Dark`, string>;
 
 /** ONE with a part of OTHER in it. */
-export const mixTones = (one: Tones, other: Tones, amount: number) =>
+const mixTones = (one: Tones, other: Tones, amount: number) =>
   Object.fromEntries(
     (Object.keys(DAWN) as Name[]).map((name) => [name, blend(one[name], other[name], amount)]),
   ) as Tones;

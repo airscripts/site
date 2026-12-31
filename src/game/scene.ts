@@ -1,7 +1,7 @@
 import { Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
 import { FLIES, liftOf, tallOf, widthOf } from "./bodies";
-import { Foe } from "./foe";
+import { type Arrival, Foe } from "./foe";
 import { SPOILS } from "./bosses";
 import type { Obstacle } from "./course";
 import { METER } from "./pace";
@@ -21,6 +21,9 @@ import { zoneAt } from "./zones";
 const WIDE = 430;
 const HIGH = 158;
 
+/** From this width on, in units, there is room enough for a boss. */
+const ROOMY = 560;
+
 /** Larger pictures take longer to paint than one frame lasts. */
 const LARGEST = 1.5;
 
@@ -32,10 +35,18 @@ const PREPARES = 4;
 
 type Paint = Parameters<Sprites["sign"]>[4];
 
-const drawn =
-  (parts: readonly SpritePart[]): Paint =>
+/** Its PARTS are built only when there is no picture of it yet. */
+const painter =
+  (parts: () => readonly SpritePart[]): Paint =>
   (context, x, ground, scale) =>
-    drawSprite(context, parts, x, ground, scale);
+    drawSprite(context, parts(), x, ground, scale);
+
+/** What decides how something looks right now. */
+interface Light {
+  time: number;
+  night: number;
+  calm: boolean;
+}
 
 /** Draws a run in the landscape of the site. */
 export class Scene {
@@ -87,9 +98,14 @@ export class Scene {
   get stand() {
     if (this.size) return Math.round(TAIL * 1.15 * this.scale);
 
-    const { scale, landscape } = this;
+    const { scale, landscape, foe } = this;
+    const { width } = landscape.view;
+    const usual = clamp(width * 0.2, 60 * scale, TAIL * scale);
 
-    return Math.round(clamp(landscape.view.width * 0.2, 60 * scale, TAIL * scale));
+    if (width > ROOMY * scale) return Math.round(usual);
+
+    // A step back before a boss, so one sees longer what it throws.
+    return Math.round(usual - (usual - 60 * scale) * foe.presence);
   }
 
   /** Feathers that come together show one sum, because many small numbers hide each other. */
@@ -200,9 +216,6 @@ export class Scene {
         this.foe.throw(event.above);
         break;
       }
-      case "attack":
-        this.foe.act("attack");
-        break;
       case "rage":
         this.foe.act("rage");
         if (!calm) this.shaken = 0.8;
@@ -281,33 +294,52 @@ export class Scene {
       this.prepare(run, dark);
     }
 
-    const edge = this.foe.edge(place);
-    const isFar = this.foe.isFar(place);
+    const light = { time, night, calm };
 
-    // A near one stands behind what it throws, so nothing is hidden on a small screen.
-    if (!posing && !isFar) this.foe.draw(place, time, calm);
+    // What comes from behind the boss is drawn before it.
+    if (!posing) {
+      this.drawHazards(run, light, true);
+      this.foe.draw(place, time, calm);
+    }
+
+    this.drawHazards(run, light, false);
 
     for (const thing of run.things) {
       const x = stand + (thing.x - run.x) * scale;
 
       if (x < -60 * scale || x > view.width + 60 * scale) continue;
-      if (thing.kind === "hazard" && x > edge) continue;
-
-      if (thing.kind === "hazard") this.drawHazard(thing, x, run, { time, night, calm });
-      else {
+      if (thing.kind !== "hazard") {
         const sway = calm ? 0 : Math.sin(time * 4 + thing.x) * 1.5;
         const y = ground - (thing.above - 10 + sway) * scale;
 
         if (thing.kind === "feather") {
           const { isGold = false } = thing;
 
-          sprites.sign(context, x, y, `feather ${isGold}`, drawn(feather(isGold)));
+          sprites.sign(
+            context,
+            x,
+            y,
+            `feather ${isGold}`,
+            painter(() => feather(isGold)),
+          );
         } else if (thing.kind === "ember") {
           const turn = calm ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
 
-          sprites.sign(context, x, y, `ember ${turn}`, drawn(ember(turn / EMBER_FRAMES)));
+          sprites.sign(
+            context,
+            x,
+            y,
+            `ember ${turn}`,
+            painter(() => ember(turn / EMBER_FRAMES)),
+          );
         } else if (thing.kind === "gift") {
-          sprites.sign(context, x, y, thing.power, drawn(token(thing.power)));
+          sprites.sign(
+            context,
+            x,
+            y,
+            thing.power,
+            painter(() => token(thing.power)),
+          );
         } else {
           const { guest } = thing;
           const frame = Math.floor(time * 9) % GUEST_FRAMES[guest];
@@ -319,8 +351,6 @@ export class Scene {
         }
       }
     }
-
-    if (!posing && isFar) this.foe.draw(place, time, calm);
 
     if (!waiting && !posing) {
       this.lava.follow(run, step, stand / scale);
@@ -373,11 +403,35 @@ export class Scene {
     };
   }
 
+  /** Draws everything in the way that the boss stands before, or all the rest. */
+  private drawHazards(run: Run, light: Light, isBehind: boolean) {
+    const { scale, stand } = this;
+    const { view } = this.landscape;
+
+    for (const thing of run.things) {
+      if (thing.kind !== "hazard") continue;
+
+      const across = thing.x - run.x;
+      const x = stand + across * scale;
+
+      // The boss begins to throw before one would see anything.
+      const arrival = thing.isThrown
+        ? this.foe.arrival(thing, across, run, { view, scale, stand })
+        : { above: 0, part: 1 };
+
+      if (!arrival || (arrival.isBehind ?? false) !== isBehind) continue;
+      if (x < -60 * scale || x > view.width + 60 * scale) continue;
+
+      this.drawHazard(thing, x, run, light, arrival);
+    }
+  }
+
   private drawHazard(
     thing: Obstacle,
     x: number,
     run: Run,
-    { time, night, calm }: { time: number; night: number; calm: boolean },
+    { time, night, calm }: Light,
+    { above: more, part, isFlat = false, mouth }: Arrival,
   ) {
     const { sprites, scale } = this;
     const { context, ground } = this.landscape.view;
@@ -402,17 +456,19 @@ export class Scene {
     const above = (FLIES[thing.hazard] ?? 0) + liftOf(thing.hazard, across);
     const look = { night, time, zone };
 
-    if (!thing.isThrown || calm) {
-      return sprites.hazard(context, x, ground + 1 - above * scale, thing.hazard, look);
-    }
-
-    const { view } = this.landscape;
-    const arrival = this.foe.arrival(thing, across, { view, scale, stand: this.stand });
-    const { above: more, part, isFlat = false } = arrival;
-
-    if (part === 0) return;
     if (part === 1) {
-      return sprites.hazard(context, x, ground + 1 - (above + more) * scale, thing.hazard, look);
+      context.save();
+
+      if (mouth !== undefined) {
+        context.beginPath();
+        context.rect(0, 0, Math.round(this.stand + mouth * scale), ground + 2);
+        context.clip();
+      }
+
+      sprites.hazard(context, x, ground + 1 - (above + more) * scale, thing.hazard, look);
+      context.restore();
+
+      return;
     }
 
     // It comes out of the ground, or the ground opens from its middle to both sides.

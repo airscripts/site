@@ -4,19 +4,17 @@ import { YELLOW } from "../world/palette";
 import type { Particles } from "../world/particles";
 import type { View } from "../world/view";
 import { clamp, ease } from "../world/math";
-import { FLIES, type Hazard } from "./bodies";
+import { DRIFTS, FLIES, type Hazard, liftOf, widthOf } from "./bodies";
 import type { Boss } from "./bosses";
 import type { Obstacle } from "./course";
 import type { Run } from "./run";
 import { ember, EMBER_FRAMES } from "./signs";
 import type { Sprites } from "./sprites";
 
-/** How far it stands from the right edge, and how far from Pyro at most, in units. */
-const EDGE = 74;
-const REACH = 500;
-
-/** From this distance on, one sees early enough what it throws, so things may come from behind it. */
-const FAR = 400;
+/** How far it stands from the right edge, and how far from Pyro at most, in units. The rest of its
+ * tail does not fit, but its head has room to throw something. */
+const EDGE = 44;
+const REACH = 440;
 
 /** One picture ahead of time for so many that are shown. */
 const PREPARES = 9;
@@ -26,43 +24,74 @@ const ARRIVES = 0.9;
 const FLIGHT = 0.32;
 const HURTS = 0.4;
 
-/** How long it lunges when it throws something, stomps when something bursts out of the ground, and
- * rears up when it gets angry. */
-const MOVES = { attack: 0.42, stomp: 0.42, rage: 1.1 };
+/** How long it gathers its strength before something comes out of it, and with that is a warning. */
+const WINDS = 0.45;
+
+/** How long it takes to throw something, to stomp when something bursts out of the ground, and to
+ * rear up when it gets angry. What it does comes at the end of the first WINDS seconds. */
+const MOVES = { attack: 0.8, stomp: 0.7, rage: 1.1 };
 
 /** An angry one glows: so many sparks a second for each round. */
 const GLOWS = 16;
 const GLOW = [YELLOW, "#ff7a3c", "#ff5c9f"];
 
-/** How each thing comes from the boss: out of its mouth, as its breath, on wings, as a crack that
- * runs through the ground, or in its own way. All others burst out of the ground. */
-const COMES: Partial<Record<Hazard, "mouth" | "breath" | "wing" | "crack" | "own">> = {
+/** How each thing comes from the boss: thrown or breathed out of its mouth, off its tail, on wings
+ * from behind it, as a crack that runs through the ground, or from the sky. All others burst out of
+ * the ground at its feet. */
+const COMES: Partial<Record<Hazard, "mouth" | "breath" | "tail" | "wing" | "crack" | "sky">> = {
   snowball: "mouth",
   bomb: "mouth",
+  fireball: "mouth",
   frost: "breath",
   roar: "breath",
+  boulder: "tail",
   high: "wing",
   low: "wing",
   swift: "wing",
   fissure: "crack",
   lava: "crack",
   lake: "crack",
-  meteor: "own",
-  fireball: "own",
-  boulder: "own",
-  fish: "own",
+  meteor: "sky",
 };
 
-/** How high the mouth of a boss is, in units. */
-const MOUTH = 46;
+/** Where the mouth of each boss is, or the tail of the one that throws with it: how far ahead of
+ * its middle, and how high above the ground, in units. */
+const MOUTHS: Record<Boss, { ahead: number; up: number }> = {
+  trike: { ahead: 54, up: 30 },
+  ptera: { ahead: 60, up: 82 },
+  magma: { ahead: 60, up: 66 },
+  anky: { ahead: 48, up: 18 },
+  rex: { ahead: 62, up: 72 },
+  spino: { ahead: 70, up: 68 },
+};
 
-/** How much of something that a boss threw has come to its place. */
-interface Arrival {
+const TAIL = { behind: 78, up: 52 };
+
+/** How far ahead of its middle the ground breaks, and how far something needs to be there whole. */
+const FEET = 24;
+const RISES = 64;
+
+/** What gathers in the mouth before it comes out. */
+const CHARGES: Partial<Record<Hazard, readonly [string, string, string]>> = {
+  snowball: ["#3b82c4", "#9fdcf7", "#ffffff"],
+  frost: ["#3b82c4", "#9fdcf7", "#ffffff"],
+  bomb: ["#5f36a4", "#d68bff", "#ffffff"],
+  fireball: ["#e8503a", "#ff9a2e", "#fff3a0"],
+  roar: ["#ff5c9f", "#ff9a2e", "#fff3a0"],
+};
+
+/** How something that a boss threw is seen on its way to Pyro. */
+export interface Arrival {
+  /** How much higher than usual it is, in units. */
   above: number;
   /** From 0, still hidden in the ground, to 1. */
   part: number;
   /** Whether it opens to the sides instead of upwards. */
   isFlat?: boolean;
+  /** What is further away than this, in units from Pyro, is still inside the boss. */
+  mouth?: number;
+  /** Whether the boss stands before it. */
+  isBehind?: boolean;
 }
 
 interface Place {
@@ -70,6 +99,9 @@ interface Place {
   scale: number;
   stand: number;
 }
+
+/** How fast HAZARD and Pyro come together. */
+const closing = (run: Run, hazard: Hazard) => run.speed + (DRIFTS[hazard] ?? 0);
 
 /** Shows the boss: how it comes, how it is hit, and how it leaves. */
 export class Foe {
@@ -79,6 +111,7 @@ export class Foe {
   private hurt = 0;
   private isBeaten = false;
   private move: { kind: keyof typeof MOVES; left: number } | undefined;
+  private charge: { hazard: Hazard; left: number } | undefined;
   private round = 0;
   /** What it threw already. */
   private readonly launched = new WeakSet<Obstacle>();
@@ -104,6 +137,12 @@ export class Foe {
       this.here = 0;
       this.flights = [];
       this.move = undefined;
+      this.charge = undefined;
+    }
+
+    if (this.charge) {
+      this.charge.left -= step;
+      if (this.charge.left <= 0) this.charge = undefined;
     }
 
     if (this.move) {
@@ -137,38 +176,67 @@ export class Foe {
     return place + (1 - this.here) ** 2 * (EDGE * 3 * scale + view.width - place);
   }
 
-  /** Whether it stands far enough away to hide what comes. */
-  isFar(place: Place) {
-    return this.here > 0 && this.at(place) - place.stand > FAR * place.scale;
+  /** How much of the way to the front it has come, for whoever makes room for it. */
+  get presence() {
+    return ease(this.here);
   }
 
-  /** What is further away than this has not been thrown yet. */
-  edge(place: Place) {
-    return this.isFar(place) ? this.at(place) : Infinity;
-  }
+  /** How THING comes out of the boss, ACROSS units from Pyro, or nothing while it is not there. The
+   * rules know nothing of this: when it matters, it is where they have it. */
+  arrival(thing: Obstacle, across: number, run: Run, place: Place): Arrival | undefined {
+    const { hazard } = thing;
+    const { boss } = this;
+    const way = COMES[hazard] ?? "ground";
 
-  /** How THING gets from the boss to its place on the way: how high it still is, and how much of it
-   * is there already. A boss that stands near throws from the edge of the picture on, so that one
-   * has as much time as anywhere else. */
-  arrival(thing: Obstacle, across: number, place: Place): Arrival {
-    const isFar = this.isFar(place);
-    const start =
-      (isFar ? this.at(place) : place.view.width) / place.scale - place.stand / place.scale;
-    const lands = start * (isFar ? 0.62 : 0.8);
-    const part = clamp((start - across) / (start - lands));
-    const way = COMES[thing.hazard] ?? "ground";
-    const left = 1 - part;
+    if (!boss || way === "sky") return { above: 0, part: 1 };
 
-    if (part > 0 && this.boss && !this.launched.has(thing)) {
-      this.launched.add(thing);
-      this.act(way === "ground" || way === "crack" ? "stomp" : "attack");
+    const middle = (this.at(place) - place.stand) / place.scale;
+    const { ahead, up } = MOUTHS[boss];
+    const mouth = middle - ahead - this.stir.ahead;
+    const half = widthOf(hazard) / 2;
+    const isSpat = way === "mouth" || way === "breath";
+
+    const start = isSpat
+      ? middle - ahead + half
+      : way === "tail"
+        ? middle + TAIL.behind
+        : middle - FEET;
+
+    if (way !== "wing") this.windUp(thing, isSpat, (across - start) / closing(run, hazard));
+
+    if (way === "wing") return { above: 0, part: 1, isBehind: across > middle - ahead };
+    if (across > start) return undefined;
+
+    if (way === "ground" || way === "crack") {
+      return {
+        above: 0,
+        part: ease(clamp((start - across) / RISES)),
+        isFlat: way === "crack",
+      };
     }
 
-    if (way === "mouth") return { above: left * MOUTH + Math.sin(part * Math.PI) * 16, part: 1 };
-    if (way === "breath") return { above: left * (MOUTH - 62), part: 1 };
-    if (way === "wing") return { above: left * (MOUTH + 12 - (FLIES[thing.hazard] ?? 0)), part: 1 };
+    // Halfway to Pyro it is as high as the rules have it.
+    const left = ease(clamp((across / start - 0.55) / 0.45));
+    const high = (FLIES[hazard] ?? 0) + liftOf(hazard, across) + (way === "breath" ? 66 : 14);
 
-    return { above: 0, part: way === "own" ? 1 : ease(part), isFlat: way === "crack" };
+    if (way === "tail") {
+      return {
+        above: left * (TAIL.up - high) + Math.sin(left * Math.PI) * 30,
+        part: 1,
+        isBehind: across > middle,
+      };
+    }
+
+    return { above: left * (up - high), part: 1, mouth };
+  }
+
+  /** Begins to throw THING so early that it is ready when it comes out, in so many SECONDS. */
+  private windUp(thing: Obstacle, isSpat: boolean, seconds: number) {
+    if (seconds > WINDS || this.launched.has(thing)) return;
+
+    this.launched.add(thing);
+    this.act(isSpat || thing.hazard === "boulder" ? "attack" : "stomp");
+    if (isSpat) this.charge = { hazard: thing.hazard, left: WINDS };
   }
 
   /** Such a picture takes long to paint, so they are made before the boss is there. */
@@ -216,9 +284,42 @@ export class Foe {
     // An angry one stamps twice.
     if (kind === "rage") return { ahead: 10, up: Math.abs(Math.sin(part * Math.PI * 2)) * 24 };
 
-    if (kind === "stomp") return { ahead: 6, up: Math.sin(part * Math.PI) * 26 };
+    const passed = MOVES[kind] - left;
+    const back = clamp(passed / WINDS);
+    const forth = clamp((passed - WINDS) / (MOVES[kind] - WINDS));
 
-    return { ahead: Math.sin(part * Math.PI) * 34, up: Math.sin(part * Math.PI) * 5 };
+    // It rises on its legs, and the ground breaks when it comes down.
+    if (kind === "stomp") return { ahead: 4, up: Math.sin(back * Math.PI) * 30 };
+
+    // It leans back while it gathers its strength, and then lunges.
+    return forth === 0
+      ? { ahead: -12 * ease(back), up: 7 * ease(back) }
+      : { ahead: -12 + 34 * Math.sin(forth * Math.PI) + 12 * forth, up: 7 * (1 - forth) };
+  }
+
+  /** What gathers in its mouth, larger and larger, so one knows what will come. */
+  private drawCharge(x: number, y: number, { view, scale }: Place) {
+    if (!this.charge) return;
+
+    const { hazard, left } = this.charge;
+    const colors = CHARGES[hazard];
+
+    if (!colors) return;
+
+    const { brush } = view;
+    const size = (3 + 9 * (1 - left / WINDS)) * scale;
+
+    colors.forEach((color, ring) => {
+      const radius = Math.round(size * (1 - ring * 0.3));
+
+      brush.color = color;
+
+      for (let row = -radius; row <= radius; row += 1) {
+        const wide = Math.round(Math.sqrt(radius * radius - row * row));
+
+        if (wide > 0) brush.dot(x - wide, y + row, wide * 2, 1);
+      }
+    });
   }
 
   draw(place: Place, time: number, isStill: boolean) {
@@ -243,6 +344,10 @@ export class Foe {
       frame,
       night,
     });
+
+    const { ahead: reach, up: lip } = MOUTHS[boss];
+
+    this.drawCharge(x + (shove - reach) * scale, ground - (lip + up) * scale, place);
 
     const turn = isStill ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
 

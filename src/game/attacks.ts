@@ -542,7 +542,7 @@ function hurled(turn: number): SpritePart[] {
 
   return [
     {
-      material: "twig",
+      material: "stone",
       group: "rock",
       shape: polygon(far.map((radius, index) => at(around(index / far.length, radius)))),
     },

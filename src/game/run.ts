@@ -495,7 +495,7 @@ export class Run {
 
       this.gilded += 1;
       this.points += 10 * this.multiplier;
-      events.push({ kind: "gild", x, above: BODIES[hazard][0]![3] });
+      events.push({ kind: "gild", x, above: this.topOf({ x, hazard }) });
 
       return plume(x);
     });
@@ -650,11 +650,16 @@ export class Run {
     }
   }
 
+  /** Where the sparks of something fly from: it may be in the air. */
+  private topOf({ x, hazard }: Pick<Obstacle, "x" | "hazard">) {
+    return BODIES[hazard][0]![3] + liftOf(hazard, x - this.x);
+  }
+
   private smash({ x, hazard }: Obstacle, events: Event[]) {
     this.smashed += 1;
     this.points += 25 * this.multiplier;
     this.build(2);
-    events.push({ kind: "smash", x, above: BODIES[hazard][0]![3] });
+    events.push({ kind: "smash", x, above: this.topOf({ x, hazard }) });
 
     if (this.powers.has("rex")) {
       this.inRex += 1;

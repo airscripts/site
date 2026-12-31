@@ -18,21 +18,26 @@ export type Hazard =
 
 /** What only a boss brings: two or three things that each of them does like nobody else, and a crag
  * and a shock that several of them have. */
-export type Attack =
-  | "pillar"
-  | "wave"
-  | "snowball"
-  | "frost"
-  | "cyclone"
-  | "bomb"
-  | "fireball"
-  | "geyser"
-  | "boulder"
-  | "spikes"
-  | "roar"
-  | "fissure"
-  | "tide"
-  | "fish";
+const ATTACKS = [
+  "pillar",
+  "wave",
+  "snowball",
+  "frost",
+  "cyclone",
+  "bomb",
+  "fireball",
+  "geyser",
+  "boulder",
+  "spikes",
+  "roar",
+  "fissure",
+  "tide",
+  "fish",
+] as const;
+
+export type Attack = (typeof ATTACKS)[number];
+
+export const isAttack = (hazard: string) => ATTACKS.some((attack) => attack === hazard);
 
 /** A part of a body, around the place where it stands: from left to right, and from low to high. */
 export type Box = readonly [left: number, right: number, low: number, high: number];
@@ -117,12 +122,12 @@ export const FLIES: Partial<Record<Hazard, number>> = { low: 10, high: 51, swift
 export const DRIFTS: Partial<Record<Hazard, number>> = {
   roller: 85,
   swift: 130,
-  wave: 150,
+  wave: 100,
   snowball: 110,
   cyclone: 60,
   fireball: 60,
   boulder: 80,
-  roar: 120,
+  roar: 50,
   tide: 90,
   fish: 60,
 };

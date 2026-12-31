@@ -76,7 +76,7 @@ export function showStats(sheet: HTMLElement, book: Book) {
     ["Runs", show(runs)],
     ["Time", duration(totals.seconds)],
     ["Farthest", `${show(meters)} m`],
-    ["In All", `${show(totals.meters)} m`],
+    ["Total Distance", `${show(totals.meters)} m`],
     ["Feathers", show(feathers)],
     ["Best Combo", `x${multiplier}`],
     ["Close Calls", show(totals.nears)],

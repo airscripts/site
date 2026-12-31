@@ -95,12 +95,26 @@ describe("the book", () => {
     expect([book.scores, book.daily.scores]).toEqual([[500], [200]]);
   });
 
+  it("reads a book from before the best Daily Run and the way in all were kept", () => {
+    const old = { meters: 5_000, daily: { day: "2026-12-30", scores: [700, 900] } };
+    const book = parseBook(JSON.stringify(old));
+
+    expect(book.daily.best).toBe(900);
+    expect(book.totals.meters).toBe(5_000);
+
+    const full = write(book, finished({ x: 2_000, seconds: 12 }));
+
+    expect(parseBook(JSON.stringify(full))).toEqual(full);
+    expect(full.totals).toMatchObject({ meters: 5_100, seconds: 12 });
+  });
+
   it("keeps only what the game knows, so nothing takes the room of what comes next", () => {
     const strange = Array.from({ length: 150 }, (_, index) => `x${index}`);
     const saved = {
       achievements: [...strange, "night", "night"],
       totals: { met: [...strange, "golden"], smashed: 1e9 },
       feathers: 1e9,
+      runs: 1e9,
     };
 
     const run = finished({ points: 1, feathers: 5, smashed: 3 });
@@ -109,7 +123,7 @@ describe("the book", () => {
     expect(book.achievements.filter((id) => id === "night")).toHaveLength(1);
     expect(book.achievements.some((id) => id.startsWith("x"))).toBe(false);
     expect(book.totals).toMatchObject({ met: ["golden"], smashed: 1e9 });
-    expect(book.feathers).toBe(1e9);
+    expect([book.feathers, book.runs]).toEqual([1e9, 1e9]);
   });
 
   it("adds to the sums of all runs", () => {

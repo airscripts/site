@@ -46,8 +46,13 @@ interface Recipe {
 
 const nameAt = (name: string, night: number) => `${name} at ${night}`;
 
-const raptorName = (name: string, { shell }: Pose, plumage: Plumage, size: number) =>
-  `raptor ${name} ${size.toFixed(2)} ${shell} ${plumage}`;
+/** The age is part of it, because two stages can be of nearly the same size. */
+export const raptorName = (
+  name: string,
+  { shell, age = 1 }: Pose,
+  plumage: Plumage,
+  size: number,
+) => `raptor ${name} ${size.toFixed(2)} ${age.toFixed(2)} ${shell} ${plumage}`;
 
 /** How large the ptero is that carries Pyro. */
 const MOUNT = 1.9;
@@ -96,8 +101,11 @@ export class Sprites {
   }
 
   /** Whether it has been painted, so that nobody has to wait for it. */
-  isReady(name: string, pose: Pose, { night, plumage, size }: Look) {
-    return this.pictures.has(nameAt(raptorName(name, pose, plumage, size), Math.round(night)));
+  isReady(name: string, pose: Pose, { night, plumage, size, shelled }: Look) {
+    const known = raptorName(name, pose, plumage, size);
+    const hasShell = !shelled || this.pictures.has(`shell ${known}`);
+
+    return hasShell && this.pictures.has(nameAt(known, Math.round(night)));
   }
 
   /** Paints what is not there yet, without showing it. */

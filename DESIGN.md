@@ -117,7 +117,8 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Bosses:** from 900 meters on, one of six comes now and then. A fight has three rounds, and each
   brings two paths of obstacles without a rest, written out for each boss in `bosses.ts`. Most of what
   lies on them is thrown, breathed, or stamped out of the ground by the boss, where one sees it
-  (`foe.ts`), and each of them has two or three things that no other one has (`attacks.ts`). Some fly
+  (`foe.ts`). It gathers its strength for almost half a second first, which is the warning: a glow of
+  the right color in its mouth, or a leap before the ground breaks. Each of them has two or three things that no other one has (`attacks.ts`). Some fly
   in a bow, and one has to stay on the ground for once. After a path
   comes an opening with embers to jump for, and one more lies within the path. The first boss takes
   nine embers of eighteen, and later ones up to thirteen. A power lies on the way only between the

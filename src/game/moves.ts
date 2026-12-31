@@ -1,5 +1,5 @@
 import type { Foot, Pose } from "../world/raptor";
-import { clamp, mix } from "../world/math";
+import { clamp, mix, smooth } from "../world/math";
 
 /** What Pyro's body does at one moment of a jump. */
 interface Moment {
@@ -115,11 +115,7 @@ export const LOADED: Pose = {
 };
 
 /** How much of its height one sees, so many SECONDS after a jump began. */
-export function heightSeen(seconds: number): number {
-  const part = clamp((seconds - LOADS * 0.4) / (CATCHES_UP - LOADS * 0.4));
-
-  return part * part * (3 - 2 * part);
-}
+export const heightSeen = (seconds: number) => smooth(LOADS * 0.4, CATCHES_UP, seconds);
 
 /** The first steps after a landing: the knees take the weight, and then it runs on. */
 const WEIGHT = [0.35, 0.62, 0.66, 0.54, 0.4, 0.26, 0.14, 0.05] as const;

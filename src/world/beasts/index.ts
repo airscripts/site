@@ -98,7 +98,7 @@ export function drawFace(
 }
 
 /** The small ones of the way: the usual one, the one on fire, and the one of gold. */
-export type Kin = "rose" | "fire" | "gold";
+type Kin = "rose" | "fire" | "gold";
 
 const KIN: Record<Kin, Coat> = {
   rose: {
