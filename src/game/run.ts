@@ -800,7 +800,7 @@ export class Run {
     if (fight) events.push({ kind: "boss", boss: fight.boss });
   }
 
-  /** The boss moves when what it throws comes into sight. */
+  /** The boss makes itself heard before each path, and gets angry before each round. */
   private provoke(events: Event[]) {
     const { boss, fight } = this;
     const next = fight?.paths[this.begun];

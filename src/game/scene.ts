@@ -284,7 +284,7 @@ export class Scene {
     const place = { view, scale, stand };
 
     if (!posing) {
-      this.foe.follow(run, step);
+      this.foe.follow(run, step, calm);
       this.foe.prepare(run, view);
       if (!calm) this.foe.glow(place, particles, step);
     }
@@ -479,7 +479,7 @@ export class Scene {
     context.beginPath();
     context.rect(Math.round(x - half), 0, Math.round(half * 2), ground + (isFlat ? 6 * scale : 2));
     context.clip();
-    sprites.hazard(context, x, ground + 1 + depth, thing.hazard, look);
+    sprites.hazard(context, x, ground + 1 + depth - above * scale, thing.hazard, look);
     context.restore();
 
     if (!isFlat && this.drawn % 5 === 0) this.landscape.particles.kick(x, ground - 1);

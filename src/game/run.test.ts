@@ -161,7 +161,7 @@ describe("a course", () => {
     // Written out for the same reason as the first obstacles.
     expect(fights.slice(0, 2).map(({ boss, from }) => [boss, Math.round(from)])).toEqual([
       ["anky", 942],
-      ["ptera", 2440],
+      ["ptera", 2456],
     ]);
     expect(new Set(first.map(({ boss }) => boss)).size).toBe(first.length);
     expect(fights.slice(0, 4).map(({ health }) => health)).toEqual([9, 11, 13, 13]);

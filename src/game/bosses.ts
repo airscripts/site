@@ -128,7 +128,7 @@ export interface Fight {
   to: number;
   /** So many embers chase it away. */
   health: number;
-  /** The meter at which each path begins. The first of every two begins a round. */
+  /** The meter at which the boss makes ready for each path. The first of every two begins a round. */
   paths: readonly number[];
 }
 
@@ -143,7 +143,7 @@ export const healthOf = (before: number) =>
 export const SPOILS = { feathers: 100, points: 1_500 };
 
 /** Seconds without anything on the way: while a boss arrives, after a path, and after a round. */
-const PAUSES = { entrance: 1.7, path: 1.9, round: 2.6 };
+const PAUSES = { entrance: 2.5, path: 1.9, round: 2.6 };
 
 /** How much of the usual time is left between two things in each round. */
 const HASTE = [1, 0.95, 0.9] as const;
@@ -196,7 +196,8 @@ export function planFight(boss: Boss, x: number, before: number, fate: () => num
   const paths: number[] = [];
   const from = x / METER;
 
-  let at = x + speedAt(from) * PAUSES.entrance;
+  let rest = speedAt(from) * PAUSES.entrance;
+  let at = x + rest;
 
   BOSSES[boss].rounds.forEach((both, round) => {
     const order = fate() < 0.5 ? both : [...both].reverse();
@@ -204,7 +205,9 @@ export function planFight(boss: Boss, x: number, before: number, fate: () => num
     order.forEach((path, turn) => {
       // Whatever runs towards Pyro sets out later, so the rest before it is as long as any other.
       at += leadOf(path[0]!, speedAt(at / METER));
-      paths.push(at / METER);
+
+      // It gets angry in the middle of the rest, long before it throws something again.
+      paths.push((at - (paths.length > 0 ? rest / 2 : 0)) / METER);
 
       const thrown = path.map((hazard, index): Throw => {
         const next = path[index + 1];
@@ -224,7 +227,7 @@ export function planFight(boss: Boss, x: number, before: number, fate: () => num
       // Neither the first nor the last, so it lies where one is busy.
       embers.push(besides(thrown[1 + Math.floor(fate() * (path.length - 2))]!));
 
-      const rest = speedAt(at / METER) * (turn === 0 ? PAUSES.path : PAUSES.round);
+      rest = speedAt(at / METER) * (turn === 0 ? PAUSES.path : PAUSES.round);
 
       // What lies behind the last one lies in the open.
       thrown.at(-1)!.way += rest;

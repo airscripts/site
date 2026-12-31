@@ -92,10 +92,10 @@ const times = (id: string, trophy: Trophy, name: string, runs: number): Achievem
   isMet: (run, book) => book.runs + (run.over ? 1 : 0) >= runs,
 });
 
-/** Whether everything in ALL happened, before RUN or in it. */
 /** What only a boss brings is not among it, because one could wait long for each of them. */
 const LAND = Object.fromEntries(Object.entries(BODIES).filter(([name]) => !isAttack(name)));
 
+/** Whether everything in ALL happened, before RUN or in it. */
 const hasAll = (all: object, known: readonly string[], now: Iterable<string | undefined>) => {
   const seen = new Set<string | undefined>([...known, ...now]);
 

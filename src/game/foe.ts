@@ -31,6 +31,9 @@ const WINDS = 0.45;
  * rear up when it gets angry. What it does comes at the end of the first WINDS seconds. */
 const MOVES = { attack: 0.8, stomp: 0.7, rage: 1.1 };
 
+/** How fast it can move, in units for each second. */
+const TURNS = 420;
+
 /** An angry one glows: so many sparks a second for each round. */
 const GLOWS = 16;
 const GLOW = [YELLOW, "#ff7a3c", "#ff5c9f"];
@@ -70,6 +73,9 @@ const TAIL = { behind: 78, up: 52 };
 /** How far ahead of its middle the ground breaks, and how far something needs to be there whole. */
 const FEET = 24;
 const RISES = 64;
+
+/** So far from Pyro a fish leaps out of the ground. */
+const LEAPS = 236;
 
 /** What gathers in the mouth before it comes out. */
 const CHARGES: Partial<Record<Hazard, readonly [string, string, string]>> = {
@@ -113,10 +119,15 @@ export class Foe {
   private move: { kind: keyof typeof MOVES; left: number } | undefined;
   private charge: { hazard: Hazard; left: number } | undefined;
   private round = 0;
+  /** How far its move has taken it towards Pyro and up, in units. */
+  private stir = { ahead: 0, up: 0 };
+  private last = 0;
   /** What it threw already. */
   private readonly launched = new WeakSet<Obstacle>();
   private flights: { age: number; from: number }[] = [];
   private run: Run | undefined;
+  /** Whether it stays where it is, for whoever wants less motion. */
+  private isStill = false;
   private drawn = 0;
 
   constructor(private readonly sprites: Sprites) {}
@@ -131,22 +142,30 @@ export class Foe {
     this.move = { kind, left: MOVES[kind] };
   }
 
-  follow(run: Run, step: number) {
+  follow(run: Run, step: number, isStill: boolean) {
+    this.isStill = isStill;
+
     if (run !== this.run) {
       this.run = run;
       this.here = 0;
+      this.last = run.x;
       this.flights = [];
       this.move = undefined;
       this.charge = undefined;
     }
 
+    // Its moves keep the time of the run, which can be slower than that of the visitor.
+    const passed = Math.min(step * 2, (run.x - this.last) / run.speed);
+
+    this.last = run.x;
+
     if (this.charge) {
-      this.charge.left -= step;
+      this.charge.left -= passed;
       if (this.charge.left <= 0) this.charge = undefined;
     }
 
     if (this.move) {
-      this.move.left -= step;
+      this.move.left -= passed;
       if (this.move.left <= 0) this.move = undefined;
     }
 
@@ -155,6 +174,16 @@ export class Foe {
       this.isBeaten = false;
       this.round = run.round;
     } else if (this.flights.length === 0) this.isBeaten ||= run.health === 0;
+
+    // One move can end another one, and still it never leaps.
+    const { ahead, up } = this.wanted;
+    const most = TURNS * step;
+
+    this.stir.ahead += clamp(ahead - this.stir.ahead, -most, most);
+    this.stir.up += clamp(up - this.stir.up, -most, most);
+
+    // Whoever is beaten throws nothing any more.
+    if (!run.boss) this.charge = undefined;
 
     const isStaying = run.boss !== undefined || this.flights.length > 0;
     const by = step / ARRIVES;
@@ -168,12 +197,23 @@ export class Foe {
     this.flights = this.flights.filter(({ age }) => age < FLIGHT);
   }
 
-  /** Where it stands in the picture. */
-  private at({ view, scale, stand }: Place) {
-    const place = Math.min(view.width - EDGE * scale, stand + REACH * scale);
+  /** Where it stands in the picture once it is there. */
+  private home({ view, scale, stand }: Place) {
+    return Math.min(view.width - EDGE * scale, stand + REACH * scale);
+  }
+
+  /** Where it is now. */
+  private at(where: Place) {
+    const { view, scale } = where;
+    const place = this.home(where);
 
     // Quickly at first, and then slower.
     return place + (1 - this.here) ** 2 * (EDGE * 3 * scale + view.width - place);
+  }
+
+  /** Whether something gathers in its mouth. */
+  get isWarning() {
+    return this.charge !== undefined;
   }
 
   /** How much of the way to the front it has come, for whoever makes room for it. */
@@ -190,7 +230,7 @@ export class Foe {
 
     if (!boss || way === "sky") return { above: 0, part: 1 };
 
-    const middle = (this.at(place) - place.stand) / place.scale;
+    const middle = (this.home(place) - place.stand) / place.scale;
     const { ahead, up } = MOUTHS[boss];
     const mouth = middle - ahead - this.stir.ahead;
     const half = widthOf(hazard) / 2;
@@ -200,7 +240,8 @@ export class Foe {
       ? middle - ahead + half
       : way === "tail"
         ? middle + TAIL.behind
-        : middle - FEET;
+        : // A fish leaps where its bow begins.
+          Math.min(middle - FEET, hazard === "fish" ? LEAPS : Infinity);
 
     if (way !== "wing") this.windUp(thing, isSpat, (across - start) / closing(run, hazard));
 
@@ -274,9 +315,9 @@ export class Foe {
     });
   }
 
-  /** How far its move takes it towards Pyro and up, in units. */
-  private get stir() {
-    if (!this.move) return { ahead: 0, up: 0 };
+  /** How far its move should have taken it towards Pyro and up, in units. */
+  private get wanted() {
+    if (!this.move || this.isStill) return { ahead: 0, up: 0 };
 
     const { kind, left } = this.move;
     const part = 1 - left / MOVES[kind];
@@ -337,7 +378,7 @@ export class Foe {
 
     // It steps backwards, as fast as the ground passes. Who is beaten leaves with a jump.
     const jump = this.isBeaten ? Math.sin(here * Math.PI) * 46 : 0;
-    const { ahead, up } = isStill ? { ahead: 0, up: 0 } : this.stir;
+    const { ahead, up } = this.stir;
     const shove = 14 * (hurt / HURTS) - ahead;
 
     this.sprites.boss(context, x + shove * scale, ground + 1 - (height + jump + up) * scale, boss, {
