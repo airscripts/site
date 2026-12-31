@@ -8,7 +8,6 @@ interface Look {
   tones: Tones;
   /** Whether the moon stands above it. */
   dark: boolean;
-  trees: number;
   grass: number;
   sky: number;
   /** How far the rock hangs down from above, from 0 to 1. */
@@ -18,7 +17,6 @@ interface Look {
 const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
   jungle: {
     dark: false,
-    trees: 1.25,
     grass: 1.3,
     sky: 1,
     roof: 0,
@@ -38,7 +36,6 @@ const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
   },
   desert: {
     dark: false,
-    trees: 0,
     grass: 0.25,
     sky: 1,
     roof: 0,
@@ -58,7 +55,6 @@ const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
   },
   pass: {
     dark: true,
-    trees: 0.35,
     grass: 0.4,
     sky: 1,
     roof: 0,
@@ -78,7 +74,6 @@ const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
   },
   cave: {
     dark: true,
-    trees: 0,
     grass: 0.15,
     sky: 0,
     roof: 1,
@@ -98,7 +93,6 @@ const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
   },
   fields: {
     dark: true,
-    trees: 0,
     grass: 0,
     sky: 1,
     roof: 0,
@@ -118,7 +112,6 @@ const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
   },
   beyond: {
     dark: true,
-    trees: 1,
     grass: 1,
     sky: 1,
     roof: 0,
@@ -140,7 +133,7 @@ const LOOKS: Record<Exclude<ZoneName, "meadow">, Look> = {
 
 const look = (zone: ZoneName, isNight: boolean): Look =>
   zone === "meadow"
-    ? { tones: isNight ? NIGHT : DAWN, dark: isNight, trees: 1, grass: 1, sky: 1, roof: 0 }
+    ? { tones: isNight ? NIGHT : DAWN, dark: isNight, grass: 1, sky: 1, roof: 0 }
     : LOOKS[zone];
 
 /** The meters that one place takes to turn into the next. */
@@ -194,8 +187,7 @@ export function moodAt(meters: number, isNight: boolean, road: Road = ENDLESS): 
   const from = shadeOf(before.name, isNight);
   const to = shadeOf(zone.name, isNight);
 
-  const mix = (name: "trees" | "grass" | "sky" | "roof") =>
-    one[name] + (other[name] - one[name]) * amount;
+  const mix = (name: "grass" | "sky" | "roof") => one[name] + (other[name] - one[name]) * amount;
 
   const mood = {
     from,
@@ -205,7 +197,6 @@ export function moodAt(meters: number, isNight: boolean, road: Road = ENDLESS): 
     night: from.night + (to.night - from.night) * amount,
     toNight: other.dark,
     before: before.name,
-    trees: mix("trees"),
     grass: mix("grass"),
     sky: mix("sky"),
     roof: mix("roof"),

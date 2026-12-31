@@ -4,7 +4,7 @@ import type { Layer } from "./palette";
 import { createCanvas, type Picture, put } from "./stamp";
 import type { Easel, View } from "./view";
 
-interface Forest {
+export interface Forest {
   layer: Exclude<Layer, "far">;
   /** How far down the picture it stands, and how high its hills are, as parts of its height. */
   base: number;
@@ -16,36 +16,54 @@ interface Forest {
   /** The width of one treetop. */
   crown: number;
   seed: number;
-  /** How much of the treetops there is, from 0, bare hills, to 1. */
-  trees?: number;
 }
 
-/** A row of treetops: round crowns along a slow curve, with light on top of each. */
-export function drawForest(view: View, forest: Forest) {
-  const { context, width, height, unit, colors, offset } = view;
-  const { layer, base, hills, length, speed, crown, seed, trees = 1 } = forest;
-  const shift = Math.round(offset * speed);
+/** One column of a row of hills. */
+export interface Hill {
+  /** Where it begins, in pixels from the upper edge, and where the land under it does. */
+  top: number;
+  land: number;
+  /** What lies on it, such as snow, and how deep. */
+  cover?: { color: string; deep: number };
+}
+
+/** Round treetops along a slow curve, in the column AT of the land. */
+export function crownsAt({ height, unit }: View, forest: Forest, at: number): Hill {
+  const { base, hills, length, crown, seed } = forest;
   const size = crown * unit;
+  const slope = at / (length * unit) + seed;
+  const wave = Math.sin(slope) + Math.sin(slope * 2.3 + seed) * 0.45;
+  const land = height * base - wave * height * hills;
+  const nearest = Math.floor(at / size);
+
+  let top = land;
+
+  for (let tree = nearest - 1; tree <= nearest + 1; tree += 1) {
+    const center = (tree + 0.5) * size + (noise(tree + seed * 9) - 0.5) * size * 0.5;
+    const radius = size * (0.55 + noise(tree + seed * 5) * 0.45);
+    const across = (at - center) / radius;
+
+    if (Math.abs(across) < 1) {
+      top = Math.min(top, land - Math.sqrt(1 - across * across) * radius * 0.85);
+    }
+  }
+
+  return { top, land };
+}
+
+/** A row of hills, with light on top of each and shade at its foot. HILL_AT gives them their shape. */
+export function drawForest(
+  view: View,
+  forest: Forest,
+  hillAt: (at: number) => Hill = (at) => crownsAt(view, forest, at),
+) {
+  const { context, width, height, unit, colors, offset } = view;
+  const { layer, speed } = forest;
+  const shift = Math.round(offset * speed);
 
   for (let x = 0; x < width; x += 1) {
     const at = x + shift;
-    const slope = at / (length * unit) + seed;
-    const wave = Math.sin(slope) + Math.sin(slope * 2.3 + seed) * 0.45;
-    const land = height * base - wave * height * hills;
-    const nearest = Math.floor(at / size);
-
-    let top = land;
-
-    for (let tree = nearest - 1; tree <= nearest + 1; tree += 1) {
-      const center = (tree + 0.5) * size + (noise(tree + seed * 9) - 0.5) * size * 0.5;
-      const radius = size * (0.55 + noise(tree + seed * 5) * 0.45);
-      const across = (at - center) / radius;
-
-      if (Math.abs(across) < 1) {
-        top = Math.min(top, land - Math.sqrt(1 - across * across) * radius * 0.85 * trees);
-      }
-    }
-
+    const { top, land, cover } = hillAt(at);
     const y = Math.round(top);
 
     context.fillStyle = colors[layer];
@@ -54,6 +72,11 @@ export function drawForest(view: View, forest: Forest) {
 
     for (let down = 0; down < 3.4 * unit; down += 1) {
       if (down < 1.6 * unit || (y + down + at) & 1) context.fillRect(x, y + down, 1, 1);
+    }
+
+    if (cover && cover.deep >= 1) {
+      context.fillStyle = cover.color;
+      context.fillRect(x, y, 1, Math.round(cover.deep));
     }
 
     const low = Math.round(land + 9 * unit);

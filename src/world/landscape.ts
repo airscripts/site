@@ -1,6 +1,6 @@
 import { clamp } from "./math";
 import { Particles } from "./particles";
-import { drawBlades, drawForest, drawMeadow, drawPalms, paintPalm } from "./plants";
+import { type Forest, drawBlades, drawForest, drawMeadow, drawPalms, paintPalm } from "./plants";
 import {
   drawClouds,
   drawLights,
@@ -25,13 +25,45 @@ interface Options {
 
 /** How much grows and shines in a place, where 1 is as on the pages. */
 interface Land {
-  trees: number;
   grass: number;
   /** The sun, the moon, the clouds, and the volcano. */
   sky: number;
   /** Draws what stands between the hills, instead of the PALMS alone. */
   drawProps?: (palms: () => readonly Picture[]) => void;
+  /** Draws a row of hills, instead of treetops alone. */
+  drawRow?: (forest: Forest) => void;
 }
+
+/** The three rows of hills, from the farthest to the nearest. */
+const FORESTS = {
+  hill: {
+    layer: "hill",
+    base: 0.8,
+    hills: 0.035,
+    length: 40,
+    speed: 0.16,
+    seed: 1,
+    crown: 9,
+  },
+  wood: {
+    layer: "wood",
+    base: 0.86,
+    hills: 0.03,
+    length: 30,
+    speed: 0.32,
+    seed: 4,
+    crown: 13,
+  },
+  near: {
+    layer: "near",
+    base: 0.95,
+    hills: 0.012,
+    length: 22,
+    speed: 0.55,
+    seed: 7,
+    crown: 8,
+  },
+} as const satisfies Record<string, Forest>;
 
 /** How to paint each picture that only changes with the size and the light. */
 const PAINTERS = {
@@ -65,7 +97,7 @@ export class Landscape {
   /** Whether the light is on its way to the night, or was the last time it moved. */
   toNight = true;
 
-  land: Land = { trees: 1, grass: 1, sky: 1 };
+  land: Land = { grass: 1, sky: 1 };
 
   /** By the name of the light. Each picture is painted when it is seen for the first time. */
   private readonly painted = new Map<string, Pictures>();
@@ -170,7 +202,7 @@ export class Landscape {
     this.light();
     put(view.context, this.picture("sky"), 0, 0);
 
-    const { trees, grass, sky: open, drawProps } = this.land;
+    const { grass, sky: open, drawProps, drawRow } = this.land;
 
     const drawSky = () => {
       drawLights(view, this.lights, time);
@@ -187,42 +219,18 @@ export class Landscape {
 
     this.particles.drawStones(view);
 
-    drawForest(view, {
-      layer: "hill",
-      base: 0.8,
-      hills: 0.035,
-      length: 40,
-      speed: 0.16,
-      seed: 1,
-      crown: 9,
-      trees,
-    });
+    const drawHills = (forest: Forest) => {
+      if (drawRow) drawRow(forest);
+      else drawForest(view, forest);
+    };
 
-    drawForest(view, {
-      layer: "wood",
-      base: 0.86,
-      hills: 0.03,
-      length: 30,
-      speed: 0.32,
-      seed: 4,
-      crown: 13,
-      trees,
-    });
+    drawHills(FORESTS.hill);
+    drawHills(FORESTS.wood);
 
     if (drawProps) drawProps(this.palms);
     else drawPalms(view, this.palms());
 
-    drawForest(view, {
-      layer: "near",
-      base: 0.95,
-      hills: 0.012,
-      length: 22,
-      speed: 0.55,
-      seed: 7,
-      crown: 8,
-      trees,
-    });
-
+    drawHills(FORESTS.near);
     drawMeadow(view, this.options.bare ?? false, grass);
   }
 
