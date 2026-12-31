@@ -10,7 +10,7 @@ async function ask(page: Page, text: string) {
 
 test("a conversation: ask, tap a suggestion, and open a project", async ({ page }) => {
   await page.goto("/terminal/");
-  await expect(log(page)).toContainText("You found the secret terminal");
+  await expect(log(page)).toContainText("This is my terminal");
 
   await ask(page, "what are your projects?");
   await expect(log(page).getByRole("link", { name: /Krabb/ })).toHaveAttribute(
@@ -49,9 +49,9 @@ test("keys recall and complete commands", async ({ page, isMobile }) => {
 
 test("clear empties the conversation", async ({ page }) => {
   await page.goto("/terminal/");
-  await expect(log(page)).toContainText("secret terminal");
+  await expect(log(page)).toContainText("This is my terminal");
   await ask(page, "clear");
-  await expect(log(page)).not.toContainText("secret terminal");
+  await expect(log(page)).not.toContainText("This is my terminal");
 });
 
 test("the volcano erupts on the home page", async ({ page }) => {
@@ -84,10 +84,24 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("the page stays out of search results", async ({ page, request }) => {
+test("a secret command answers, and counts what somebody found", async ({ page }) => {
   await page.goto("/terminal/");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
-  expect(await (await request.get("/sitemap-0.xml")).text()).not.toContain("terminal");
+
+  const say = async (text: string) => {
+    await page.getByLabel("Message").fill(text);
+    await page.keyboard.press("Enter");
+  };
+
+  await say("marmot");
+  await expect(log(page).getByRole("link", { name: /pinnetta/ })).toHaveAttribute(
+    "href",
+    "https://github.com/pinnetta",
+  );
+  await expect(log(page)).toContainText(/Secret 1 of \d+/);
+
+  await page.reload();
+  await say("coffee");
+  await expect(log(page)).toContainText(/Secret 2 of \d+/);
 });
 
 test("a suggestion that was used hands the focus on", async ({ page }) => {

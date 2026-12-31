@@ -4,6 +4,7 @@ import { services } from "../data/services";
 import { values } from "../data/values";
 import type { Post } from "../lib/posts";
 import { slug } from "../lib/slug";
+import { secret } from "./secrets";
 
 /** A line of a list. With an address or a command it can be opened. */
 export interface Row {
@@ -21,12 +22,14 @@ export interface Answer {
   /** What to suggest next. Without it the suggestions stay. */
   next?: readonly string[];
   action?: Action;
+  /** The name of a command that is on no list. */
+  secret?: string;
 }
 
 export const FIRST: Answer = {
   parts: [
-    "Hey there! You found the secret terminal.",
-    "Ask me something, type a command, or tap a suggestion below.",
+    "Hey there! This is my terminal.",
+    "Ask me something, type a command, or tap a suggestion below. Some commands are on no list.",
   ],
   next: ["whoami", "projects", "blog", "contact", "raptor"],
 };
@@ -120,6 +123,7 @@ function help(): Answer {
         { title: "volcano", text: "Better not", command: "volcano" },
         { title: "clear", text: "Start fresh", command: "clear" },
       ],
+      "The best ones are not here. Try what you would try anywhere else.",
     ],
     next: ["whoami", "projects", "story", "home"],
   };
@@ -159,7 +163,7 @@ const commands: Record<string, (rest: string, posts: readonly Post[]) => Answer>
   ls: (rest) => listFiles(/(^|\s)-\w*a/.test(rest)),
   clear: () => ({ parts: [], next: ["whoami", "projects", "blog", "contact"], action: "clear" }),
   pwd: () => say("/home/airscript, in the Cretaceous."),
-  sudo: () => say("Only the raptor has root here."),
+  sudo: (rest) => say(rest.includes("sandwich") ? "Okay." : "Only the raptor has root here."),
   rm: () => say("Extinction is not available in this version."),
   vi: () => say("You would never get out."),
   vim: () => say("You would never get out."),
@@ -225,6 +229,7 @@ export function answer(text: string, posts: readonly Post[]): Answer {
   if (!isQuestion && Object.hasOwn(commands, first)) return commands[first]!(rest, posts);
 
   return (
+    secret(first, rest) ??
     topic?.(posts) ??
     say("I do not know that one yet. Try one of these.", [
       "help",

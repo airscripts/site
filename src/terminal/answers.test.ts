@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { projects } from "../data/projects";
 import { type Answer, answer, complete, type Row } from "./answers";
+import { SECRET_COUNT } from "./secrets";
 
 const posts = [
   { title: "A Post", date: "2026-12-30", source: "Blog", url: "https://blog.airscript.it/a/" },
@@ -72,4 +73,25 @@ test("completes a command only when there is one that fits", () => {
   expect(complete("open kr")).toBe("open krabb");
   expect(complete("s")).toBeUndefined();
   expect(complete("")).toBeUndefined();
+});
+
+test("knows more than it lists, and says which secret it was", () => {
+  const found = ["marmot", "coffee", "hack", "sl", "git blame", "42"].map(
+    (text) => ask(text).secret,
+  );
+
+  expect(found).toEqual(["marmot", "coffee", "hack", "sl", "git", "42"]);
+  expect(SECRET_COUNT).toBeGreaterThan(found.length);
+  expect(ask("wife").secret).toBe("marmot");
+  expect(rows(ask("marmot"))[0]?.url).toBe("https://github.com/pinnetta");
+
+  const listed = JSON.stringify([ask("help"), ask("ls -a")]);
+
+  expect(listed).not.toMatch(/marmot|coffee|neofetch/);
+});
+
+test("a secret never stands in the way of a question", () => {
+  for (const text of ["whoami", "projects", "play", "make me a website", "sudo ls"]) {
+    expect(ask(text).secret, text).toBeUndefined();
+  }
 });

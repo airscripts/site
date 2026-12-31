@@ -24,16 +24,16 @@ test("the filter shows the newest posts of one source", async ({ page }) => {
 
   const posts = page.locator(".posts li:visible");
 
-  await expect(posts).toHaveCount(8);
+  await expect(posts).toHaveCount(5);
   await page.getByRole("button", { name: "Blog", exact: true }).click();
   await expect(posts.locator(".chip").filter({ hasNotText: "Blog" })).toHaveCount(0);
 
   // New posts arrive by themselves, so how many there are is not for this test to know.
   expect(await posts.count()).toBeGreaterThan(0);
-  expect(await posts.count()).toBeLessThanOrEqual(8);
+  expect(await posts.count()).toBeLessThanOrEqual(5);
 
   await page.getByRole("button", { name: "All", exact: true }).click();
-  await expect(posts).toHaveCount(8);
+  await expect(posts).toHaveCount(5);
 });
 
 test.describe("the menu on phones", () => {
@@ -67,11 +67,23 @@ test.describe("the menu on phones", () => {
   });
 });
 
+test("more posts come on demand, and the focus goes to the first new one", async ({ page }) => {
+  await page.goto("/");
+
+  const posts = page.locator(".posts li:visible");
+
+  await page.getByRole("button", { name: "Load More" }).click();
+  await expect(posts).toHaveCount(10);
+  await expect(posts.nth(5).getByRole("link")).toBeFocused();
+});
+
 test("every control is large enough for a finger", async ({ page }) => {
   await page.goto("/");
 
   const small = await page
-    .locator("button:visible, .button:visible, .bar a:visible, .links a:visible")
+    .locator(
+      "button:visible, .button:visible, .bar a:visible, .direct a:visible, .footer a:visible",
+    )
     .evaluateAll((controls) =>
       controls
         .filter((control) => control.getBoundingClientRect().height < 44)

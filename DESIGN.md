@@ -75,14 +75,21 @@ small scenes beside the values, and `src/story/` what grows in the story.
 
 ## Pages
 
-- **Home** introduces, and leads to everything else.
+- **Home** introduces, and leads to everything else. No two bands that follow each other have the same
+  shape: cards for values and projects, a picture and large signs for the work, drawings without a box
+  for services, the game from edge to edge, a list for the writing, and plain links to say hello.
+- **Footer**: every page and every profile, on the ground that Pyro stands on. The story, the terminal,
+  and the game fill the screen and have none.
 - **Story** shows one chapter at a time, by wheel, swipe, key, or button. Where a card does not fit
   the screen, it is a list that scrolls.
-- **Terminal**, at `/terminal/`, is a secret that no sitemap names. It is a conversation: whatever it
-  lists can be tapped, so it needs no knowledge of a terminal. The doors to it are the prompt at the
-  end of the home page, Ctrl and the backquote key on any page, and ten clicks on Pyro.
-- **Game**, at `/game/`, is Pyro Run. The doors to it are `play` in the terminal, the page for lost
-  visitors, and holding Pyro on the home page.
+- **Terminal**, at `/terminal/`, is a conversation: whatever it lists can be tapped, so it needs no
+  knowledge of a terminal. The bar, the footer, and the home page lead there, and so do Ctrl and the
+  backquote key on any page, and ten clicks on Pyro. Some commands are on no list (`secrets.ts`), and
+  whoever finds one learns how many there are.
+- **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
+  `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
+- **For machines**: `sitemap-index.xml`, `robots.txt`, facts in the words of schema.org, and
+  `llms.txt`, which says the whole site in plain words. All of them come from `src/data/`.
 
 ## Pyro Run
 
@@ -151,7 +158,6 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   which is checked before it is read, asks before it replaces anything, and leaves sound and motion as
   they are on that device. The rivals are invented, and the board
   says so.
-- **Doors:** `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 
 ## Accessibility
 

@@ -1,0 +1,50 @@
+---
+import { links } from "../data/links";
+import { navigation, site } from "../data/site";
+
+const pages = [{ name: "Home", href: "/" }, ...navigation];
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="who">
+      <a class="logo" href="/">
+        ~/airscript
+      </a>
+
+      <p>{site.headline}</p>
+    </div>
+
+    <nav aria-label="Footer">
+      <h2>Look Around</h2>
+
+      <ul>
+        {pages.map(({ name, href }) => (
+          <li>
+            <a href={href}>{name}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <section aria-labelledby="elsewhere">
+      <h2 id="elsewhere">Find Me Elsewhere</h2>
+
+      <ul>
+        {links.map(({ name, url }) => (
+          <li>
+            <a href={url} rel="me">
+              {name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <p class="small">
+      <span>{year} Airscript. No cookies, no trackers, one dinosaur.</span>
+      <a href="https://github.com/airscripts/site">Source Code</a>
+    </p>
+  </div>
+</footer>

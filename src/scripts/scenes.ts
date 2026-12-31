@@ -1,22 +1,37 @@
 import { drawBeyond } from "../world/scenes/beyond";
 import { Ending } from "../world/scenes/ending";
+import { drawChase } from "../world/scenes/chase";
 import { drawShared } from "../world/scenes/shared";
 import { drawSimple } from "../world/scenes/simple";
 import { drawHills, drawTurf, SmallSky, type Stage } from "../world/scenes/stage";
+import { drawTrap } from "../world/scenes/trap";
 import { drawUseful } from "../world/scenes/useful";
+import { paintSign, type Sign } from "../world/signs";
 import { View } from "../world/view";
 import { type Frame, startClock } from "./clock";
 import { currentTheme, onThemeChange } from "./theme";
 
-const SCENES: Record<string, { draw: (stage: Stage) => void; hasMeadow: boolean }> = {
+const SCENES: Record<
+  string,
+  { draw: (stage: Stage) => void; hasMeadow?: boolean; isBare?: boolean }
+> = {
   useful: { draw: drawUseful, hasMeadow: true },
   shared: { draw: drawShared, hasMeadow: true },
   simple: { draw: drawSimple, hasMeadow: true },
-  beyond: { draw: drawBeyond, hasMeadow: false },
+  beyond: { draw: drawBeyond },
+  chase: { draw: drawChase },
+  trap: { draw: drawTrap, isBare: true },
 };
 
 /** The moment at which a scene tells the most, for people who see one still picture. */
-const STILL: Record<string, number> = { useful: 5.1, shared: 3.2, simple: 7, beyond: 7.8 };
+const STILL: Record<string, number> = {
+  useful: 5.1,
+  shared: 3.2,
+  simple: 7,
+  beyond: 7.8,
+  chase: 2.6,
+  trap: 1.4,
+};
 
 /** Screen pixels for each pixel of a small picture, which needs finer ones than the hero. */
 const cellSize = () => (innerWidth < 700 ? 1.5 : 2);
@@ -63,7 +78,7 @@ function prepareScene(canvas: HTMLCanvasElement, name: string): Draw | undefined
       ground: height - Math.round(height * 0.17),
     });
 
-    sky.draw(view, time);
+    if (!scene.isBare) sky.draw(view, time);
 
     if (scene.hasMeadow) {
       drawHills(view);
@@ -114,5 +129,16 @@ export function startScenes() {
     }
   });
 
-  onThemeChange(drawStill);
+  const drawSigns = () => {
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("canvas[data-sign]")) {
+      paintSign(canvas, canvas.dataset.sign as Sign, currentTheme() === "night" ? 1 : 0);
+    }
+  };
+
+  drawSigns();
+
+  onThemeChange(() => {
+    drawStill();
+    drawSigns();
+  });
 }

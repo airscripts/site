@@ -340,9 +340,13 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
   }
 });
 
-test("the terminal, the lost page, and Pyro lead to the game", async ({ page }) => {
+test("the home page, the lost page, and Pyro lead to the game", async ({ page }) => {
   await page.goto("/not-here/");
   await page.getByRole("link", { name: "Run With Pyro" }).click();
+  await expect(page).toHaveURL("/game/");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Play Pyro Run" }).click();
   await expect(page).toHaveURL("/game/");
 
   await page.goto("/");
@@ -355,7 +359,7 @@ test("the terminal, the lost page, and Pyro lead to the game", async ({ page }) 
   await page.mouse.up();
 });
 
-test("the prompt, ten clicks, and a shortcut lead to the terminal", async ({ page }) => {
+test("the home page, ten clicks, and a shortcut lead to the terminal", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Open The Terminal" }).click();
   await expect(page).toHaveURL("/terminal/");

@@ -41,7 +41,7 @@ test("boxes of one group share one height, whatever their text", async ({ page }
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
 
-    for (const group of ["#about", "#projects", "#services", "#contact"]) {
+    for (const group of ["#about", "#projects"]) {
       const heights = await page.locator(`${group} li`).evaluateAll((boxes) => {
         return [...new Set(boxes.map((box) => Math.round(box.getBoundingClientRect().height)))];
       });

@@ -4,6 +4,7 @@ import "../styles/sheets.css";
 import "../styles/game.css";
 
 import Base from "../layouts/Base.astro";
+import { site } from "../data/site";
 import { POWER_NAMES } from "../game/powers";
 import { SUPPLIES, UPGRADES } from "../game/shop";
 
@@ -20,6 +21,20 @@ const WARM_EGG = {
   text: "Feathers warm it, and it hatches when you fall. Each one takes more.",
 };
 
+const game = {
+  "@type": "VideoGame",
+  name: "Pyro Run",
+  url: new URL("/game/", Astro.site).href,
+  description: site.game,
+  image: new URL(site.image, Astro.site).href,
+  genre: "Endless Runner",
+  gamePlatform: "Web Browser",
+  applicationCategory: "Game",
+  operatingSystem: "Any",
+  isAccessibleForFree: true,
+  author: { "@type": "Person", name: "Francesco", alternateName: site.title },
+};
+
 /** What a key, or a finger, does. */
 const MOVES = [
   { name: "Jump", key: "Space", touch: "Tap", text: "Hold to go higher." },
@@ -31,7 +46,7 @@ const MOVES = [
 <Base
   title="Pyro Run"
   description="Run, jump, and glide with Pyro, a pyroraptor on the run from a volcano. In your browser, without an account."
-  hidden
+  facts={game}
 >
   <div class="game" id="game" data-state="ready">
     <h1 class="hide">Pyro Run</h1>

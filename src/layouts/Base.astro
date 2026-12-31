@@ -11,11 +11,13 @@ interface Props {
   description?: string;
   /** Error pages and secrets stay out of search results. */
   hidden?: boolean;
+  /** What the page is about, in the words of schema.org. */
+  facts?: Record<string, unknown>;
 }
 
-const { title, description = site.description, hidden = false } = Astro.props;
+const { title, description = site.summary, hidden = false, facts } = Astro.props;
 
-const name = title ? `${title} | ${site.title}` : site.title;
+const name = title ? `${title} | ${site.title}` : `${site.title} | ${site.headline}`;
 const address = new URL(Astro.url.pathname, Astro.site).href;
 const image = new URL(site.image, Astro.site).href;
 ---
@@ -44,6 +46,14 @@ const image = new URL(site.image, Astro.site).href;
     <meta property="og:image:alt" content={site.imageText} />
     <meta name="twitter:card" content="summary_large_image" />
 
+    {facts && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify({ "@context": "https://schema.org", ...facts })}
+      />
+    )}
+
     <meta name="theme-color" content="#120726" />
     <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/images/favicon-96x96.png" type="image/png" sizes="96x96" />
@@ -67,6 +77,8 @@ const image = new URL(site.image, Astro.site).href;
     <main id="main">
       <slot />
     </main>
+
+    <slot name="footer" />
 
     <script>
       import { startShortcut } from "../scripts/doors";

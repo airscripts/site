@@ -58,3 +58,25 @@ test("a page stays small, so it is there at once on a slow phone", () => {
     expect(size, page).toBeLessThan(16 * 1024);
   }
 });
+
+test("search engines and assistants find every page, and who this is", () => {
+  expect(read("robots.txt")).toContain("Sitemap: https://www.airscript.it/sitemap-index.xml");
+
+  for (const path of ["", "story/", "game/", "terminal/"]) {
+    const address = `https://www.airscript.it/${path}`;
+
+    expect(read("sitemap-0.xml")).toContain(`<loc>${address}</loc>`);
+    expect(read("llms.txt")).toContain(`(${address})`);
+    expect(read(`${path}index.html`)).toContain(`<link rel="canonical" href="${address}">`);
+    expect(read(`${path}index.html`)).not.toContain('content="noindex"');
+  }
+
+  const facts = read("index.html").match(
+    /<script type="application\/ld\+json">(.+?)<\/script>/,
+  )?.[1];
+
+  expect(JSON.parse(facts ?? "{}")).toMatchObject({
+    "@type": "ProfilePage",
+    mainEntity: { "@type": "Person", alternateName: "Airscript" },
+  });
+});

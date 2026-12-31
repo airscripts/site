@@ -14,7 +14,7 @@ export function startMenu() {
   });
 
   // On a wide screen the bar shows the links, so nothing may stay open over the page.
-  matchMedia("(min-width: 56.25em)").addEventListener("change", ({ matches }) => {
+  matchMedia("(min-width: 68.75em)").addEventListener("change", ({ matches }) => {
     if (matches) menu.close();
   });
 }

@@ -1,5 +1,6 @@
 import type { Post } from "../lib/posts";
 import { type Action, type Answer, answer, complete, FIRST, type Row } from "../terminal/answers";
+import { isSecret, SECRET_COUNT } from "../terminal/secrets";
 import { clamp } from "../world/math";
 import { drawRaptor } from "../world/raptor";
 import { View } from "../world/view";
@@ -20,6 +21,27 @@ function element<Name extends keyof HTMLElementTagNameMap>(
   if (text) made.textContent = text;
 
   return made;
+}
+
+const FOUND = "secrets";
+
+/** The secrets that this browser has seen. Without storage they count until the page closes. */
+function recall(): Set<string> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(FOUND) ?? "[]");
+
+    return new Set(Array.isArray(saved) ? saved.filter(isSecret) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function remember(found: Set<string>) {
+  try {
+    localStorage.setItem(FOUND, JSON.stringify([...found]));
+  } catch {
+    // Private windows may refuse, and the count still works on this page.
+  }
 }
 
 /** Pyro walks on the edge of the text field, and runs across the screen on command. */
@@ -99,6 +121,7 @@ export function startTerminal() {
   const posts = JSON.parse(terminal.dataset.posts ?? "[]") as Post[];
   const runner = new Runner(canvas);
   const past: string[] = [];
+  const found = recall();
 
   let at = 0;
   let queue: Promise<unknown> = Promise.resolve();
@@ -169,7 +192,7 @@ export function startTerminal() {
   };
 
   /** Three dots for a moment, and then each part of the answer, one after the other. */
-  const reply = async ({ parts, next, action }: Answer) => {
+  const reply = async ({ parts, next, action, secret }: Answer) => {
     if (action === "clear") await act(action);
 
     if (parts.length > 0) {
@@ -187,6 +210,13 @@ export function startTerminal() {
         box.append(makePart(part));
         scrollDown();
         await wait(130);
+      }
+
+      if (secret) {
+        found.add(secret);
+        remember(found);
+        box.append(element("p", "found", `Secret ${found.size} of ${SECRET_COUNT}`));
+        scrollDown();
       }
     }
 

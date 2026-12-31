@@ -4,17 +4,38 @@ import { links } from "../data/links";
 import { projects } from "../data/projects";
 import { services } from "../data/services";
 import { site } from "../data/site";
+import { roles } from "../data/work";
 import { values } from "../data/values";
+import SiteFooter from "../components/SiteFooter.astro";
 import Base from "../layouts/Base.astro";
-import { month, posts, select, sources } from "../lib/posts";
+import { month, posts, sources } from "../lib/posts";
 import { slug } from "../lib/slug";
 
-const SHOWN = 8;
+const SHOWN = 5;
+
+/** How search engines and assistants learn who this is. */
+const person = {
+  "@type": "ProfilePage",
+  mainEntity: {
+    "@type": "Person",
+    name: "Francesco",
+    alternateName: site.title,
+    description: site.summary,
+    url: Astro.site!.href,
+    image: new URL("/images/avatar.webp", Astro.site).href,
+    jobTitle: "Chief Technology Officer",
+    worksFor: { "@type": "Organization", name: "Beelzebub", url: "https://beelzebub.ai" },
+    knowsAbout: services.map(({ title }) => title),
+    sameAs: links.map(({ url }) => url),
+  },
+};
+
+const direct = links.filter(({ isDirect }) => isDirect);
 
 const command = (name: string) => `open ${slug(name)}`;
 ---
 
-<Base>
+<Base facts={person}>
   <section class="hero" id="home">
     <canvas class="landscape" aria-hidden="true"></canvas>
 
@@ -90,14 +111,40 @@ const command = (name: string) => `open ${slug(name)}`;
   </Band>
 
   <Band id="work" title="Work" tone="deep">
-    <p class="large">{site.work}</p>
+    <div class="split">
+      <p class="large">{site.work}</p>
+
+      <div class="scene bare" aria-hidden="true">
+        <canvas data-scene="trap"></canvas>
+      </div>
+    </div>
+
+    <ul class="roles">
+      {roles.map(({ sign, title, text, link }) => (
+        <li>
+          <h3>
+            <span class="sign">{sign}</span> {title}
+          </h3>
+
+          <p>{text}</p>
+
+          {link && (
+            <p>
+              <a href={link.url}>{link.name}</a>
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
   </Band>
 
   <Band id="services" title="How I Can Help" tone="tint">
-    <ul class="grid three">
-      {services.map(({ title, text }) => (
-        <li class="pane">
-          <div class="inside">
+    <ul class="services">
+      {services.map(({ sign, title, text }) => (
+        <li>
+          <canvas data-sign={sign} width="48" height="48" aria-hidden="true"></canvas>
+
+          <div>
             <h3>{title}</h3>
             <p>{text}</p>
           </div>
@@ -111,6 +158,28 @@ const command = (name: string) => `open ${slug(name)}`;
       </a>
     </p>
   </Band>
+
+  <section class="band play" id="play" aria-labelledby="play-title">
+    <div class="edge" aria-hidden="true"></div>
+
+    <div class="view" aria-hidden="true">
+      <canvas data-scene="chase"></canvas>
+    </div>
+
+    <div class="wrap">
+      <h2 id="play-title">Run, Pyro, Run</h2>
+      <p class="large">{site.game}</p>
+
+      <p class="actions">
+        <a class="button" href="/game/">
+          Play Pyro Run
+        </a>
+        <a class="button plain" href="/terminal/">
+          Open The Terminal
+        </a>
+      </p>
+    </div>
+  </section>
 
   <Band id="writing" title="Latest Writing" tone="paper">
     <div class="filter" role="group" aria-label="Show Posts From" hidden>
@@ -126,7 +195,7 @@ const command = (name: string) => `open ${slug(name)}`;
     </div>
 
     <ul class="posts" data-shown={SHOWN}>
-      {select(posts, SHOWN).map(({ title, date, source, url }, index) => (
+      {posts.map(({ title, date, source, url }, index) => (
         <li data-from={source} hidden={index >= SHOWN}>
           <a class="title" href={url}>
             {title}
@@ -141,7 +210,10 @@ const command = (name: string) => `open ${slug(name)}`;
     </ul>
 
     <p class="actions">
-      <a class="button" href="https://blog.airscript.it">
+      <button class="button" id="more" type="button" hidden>
+        Load More
+      </button>
+      <a class="button plain" href="https://blog.airscript.it">
         Open The Blog
       </a>
       <a class="button plain" href="https://dev.to/airscript">
@@ -159,22 +231,15 @@ const command = (name: string) => `open ${slug(name)}`;
   <Band id="contact" title='Say "Dinosaur"' tone="second">
     <p class="large">{site.contact}</p>
 
-    <ul class="links">
-      {links.map(({ name, handle, url }) => (
+    <ul class="direct">
+      {direct.map(({ name, url }) => (
         <li>
           <a href={url} rel="me">
-            <b>{name}</b>
-            <span>{handle}</span>
+            {name}
           </a>
         </li>
       ))}
     </ul>
-
-    <p class="prompt">
-      <a href="/terminal/" aria-label="Open The Terminal">
-        $ <i>_</i>
-      </a>
-    </p>
 
     <div class="scene ending" slot="after" aria-hidden="true">
       <canvas data-scene="ending"></canvas>
@@ -188,4 +253,5 @@ const command = (name: string) => `open ${slug(name)}`;
     startEdges();
     startScenes();
   </script>
+  <SiteFooter slot="footer" />
 </Base>

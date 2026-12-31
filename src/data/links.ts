@@ -3,13 +3,20 @@ export interface Link {
   name: string;
   handle: string;
   url: string;
+  /** Whether it is a good place to write to me. The others stand in the footer. */
+  isDirect?: boolean;
 }
 
 export const links: readonly Link[] = [
   { name: "GitHub", handle: "airscripts", url: "https://github.com/airscripts" },
-  { name: "LinkedIn", handle: "airscript", url: "https://www.linkedin.com/in/airscript" },
-  { name: "X", handle: "airscript", url: "https://x.com/airscript" },
-  { name: "Telegram", handle: "airscript", url: "https://t.me/airscript" },
+  {
+    name: "LinkedIn",
+    handle: "airscript",
+    url: "https://www.linkedin.com/in/airscript",
+    isDirect: true,
+  },
+  { name: "X", handle: "airscript", url: "https://x.com/airscript", isDirect: true },
+  { name: "Telegram", handle: "airscript", url: "https://t.me/airscript", isDirect: true },
   {
     name: "Hacker News",
     handle: "Airscript",
