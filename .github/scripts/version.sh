@@ -26,5 +26,11 @@ commit=$(git rev-parse --verify --quiet "refs/tags/$wanted^{commit}") ||
 git merge-base --is-ancestor "$commit" "$main" ||
   fail "Version $wanted is not on main, so nobody has reviewed it."
 
+files=$(git show "$commit:site-web/package.json" | jq -r .version) ||
+  fail "Version $wanted cannot be built this way. The oldest one is v2.0.0."
+
+[[ "v$files" == "$wanted" ]] ||
+  fail "site-web/package.json says $files in version $wanted."
+
 echo "Version $wanted is commit $commit." >&2
 echo "commit=$commit"

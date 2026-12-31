@@ -53,17 +53,10 @@ jobs:
         env:
           WANTED: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
 
-      # Before anything goes online, so that a tag on the wrong commit stops here.
-      - name: Compare The Version With The Files
+      # Before anything goes online, so that no version is released without them.
+      - name: Find The Notes
         if: github.event_name == 'push'
-
-        run: |
-          bash .github/scripts/notes.sh "$GITHUB_REF_NAME"
-
-          if [[ "$(jq -r .version site-web/package.json)" != "${GITHUB_REF_NAME#v}" ]]; then
-            echo "site-web/package.json has another version than the tag." >&2
-            exit 1
-          fi
+        run: bash .github/scripts/notes.sh "$GITHUB_REF_NAME"
 
   check:
     name: Check

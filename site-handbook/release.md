@@ -25,6 +25,9 @@ a file of its own beside them:
 | `test.yml` | Tests the built files in a browser |
 | `deploy.yml` | Puts the same files online, only for a version |
 
+Releases run one after the other, and only the newest one waits. When a tag was cancelled that way, start its
+run again.
+
 `.github/scripts/version.sh` finds the commit of a version, and refuses one that is not on `main`.
 `notes.sh` beside it takes the notes of a version out of the changelog.
 Dependabot opens pull requests for packages each week and for actions each month.
