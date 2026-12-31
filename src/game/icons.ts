@@ -1,3 +1,4 @@
+import { drawRaptor } from "../world/raptor";
 import { oval, polygon } from "../world/shapes";
 import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
 import type { Hazard } from "./bodies";
@@ -13,7 +14,9 @@ export type Icon =
   | { kind: "guest"; guest: Guest }
   | { kind: "medal" }
   | { kind: "feather" }
-  | { kind: "egg" };
+  | { kind: "egg" }
+  /** Pyro at an AGE from 0 to 1. */
+  | { kind: "pyro"; age: number };
 
 /** The size of an icon in pixels. The page shows each of them larger. */
 const ICON = 36;
@@ -110,6 +113,8 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
       return draw(guestParts(icon.guest, 1), 0.9, icon.guest === "golden" ? ICON - 6 : ICON - 3);
     case "medal":
       return draw(medal(), 1.1);
+    case "pyro":
+      return drawRaptor(context, MIDDLE + 2, ICON - 4, 0.3, { age: icon.age, stride: 0 });
     case "feather":
       return draw(feather(), 1.3);
     case "egg":

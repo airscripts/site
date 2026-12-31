@@ -16,8 +16,8 @@ export const TAIL = 88;
 /** How often something flashes in a second: more than three times could hurt somebody. */
 export const SIGNALS = 2.5;
 
-/** How far behind Pyro the chicks run, in units. */
-const CHICKS_BEHIND = [48, 82];
+/** Where the chicks run: so much of the way from Pyro to the left edge, where the lava waits. */
+const CHICKS_BEHIND = [0.36, 0.72];
 
 /** How large the picture of a young one is, compared with its body: it is stout. */
 const STOUT = 1.2;
@@ -135,14 +135,15 @@ export class Pyro {
       this.way = this.way.filter(({ x }) => x > run.x - 120);
     }
 
-    for (const behind of CHICKS_BEHIND.slice(0, run.chicks)) {
+    for (const [index, part] of CHICKS_BEHIND.slice(0, run.chicks).entries()) {
+      const behind = (part * stand) / scale;
       const then = this.way.find(({ x }) => x >= run.x - behind)!;
-      const frame = Math.floor((time * 26 + behind) % STRIDES);
+      const frame = Math.floor((time * 26 + index * 7) % STRIDES);
       const pose = {
         age: 0,
         stride: 1,
         phase: (frame / STRIDES) * Math.PI * 2,
-        shell: behind > 60,
+        shell: index === 1,
       };
       const feet = ground + 1 - then.height * scale;
 
@@ -162,13 +163,14 @@ export class Pyro {
       (thing) => thing.kind === "gift" && (thing.power === "rex" || thing.power === "egg"),
     );
 
-    if (coming?.kind !== "gift" || coming.x < run.x || run.growth < 1) return;
+    if (coming?.kind !== "gift" || coming.x < run.x) return;
 
     this.drawn += 1;
     if (this.drawn % PREPARES !== 0) return;
 
     const { power } = coming;
-    const size = power === "rex" ? REX_SIZE : 1;
+    const { growth } = run;
+    const size = (power === "rex" ? REX_SIZE : run.size) * (STOUT + (1 - STOUT) * growth);
     const strides = stridesOf(size);
     const frame = (this.drawn / PREPARES) % strides;
     const { name, pose } = stepOf(frame, strides, false);
@@ -176,7 +178,7 @@ export class Pyro {
 
     this.sprites.prepare(
       name,
-      { age: 1, shell: shelled, ...pose },
+      { age: growth, shell: shelled || growth === 0, ...pose },
       { night: this.place.view.night, plumage, size, shelled },
     );
   }
@@ -186,11 +188,10 @@ export class Pyro {
     const { scale, stand } = this.place;
     const { context, night } = this.place.view;
     const { growth } = run;
-    const isYoung = growth < 1 && !posing;
     const shelled = run.powers.has("egg") && !posing;
-    const size = posing ? 1 : isYoung ? run.size * STOUT : run.size;
+    const size = posing ? 1 : run.size * (STOUT + (1 - STOUT) * growth);
     const look = { night, plumage, size, shelled };
-    const worn = { age: posing ? 1 : growth, shell: shelled || (isYoung && growth === 0) };
+    const worn = { age: posing ? 1 : growth, shell: shelled || (growth === 0 && !posing) };
 
     // It rides on the back, where the feathers keep it warm.
     if (run.warmth === 1 || posing) {

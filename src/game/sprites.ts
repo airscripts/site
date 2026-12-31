@@ -78,8 +78,8 @@ export class Sprites {
 
     if (!shelled) return { raptor };
 
-    const shell = this.picture(`shell ${known}`, size, (inner, { feet }) => {
-      paintShell(inner, raptor, feet, this.scale);
+    const shell = this.picture(`shell ${known}`, size, (inner) => {
+      paintShell(inner, raptor, this.scale);
     });
 
     return { raptor, shell };

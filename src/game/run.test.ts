@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { BODIES, DRIFTS, gapBetween, isOverhead, LEGS, POSES, widthOf } from "./bodies";
-import { Course, type Obstacle, speedAt, type Thing } from "./course";
+import { Course, METER, type Obstacle, speedAt, type Thing } from "./course";
+import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
 import { dayOf, seedOf } from "./random";
 import { type Event, type Input, Run, TICK } from "./run";
@@ -48,13 +49,17 @@ function play(run: Run, meters: number, think: (run: Run) => Input): Event[] {
   return events;
 }
 
+/** The meter at which Pyro is grown. */
+const GROWN = 1_100;
+
 /** Runs until something of KIND is in the way, with the rest taken off it. */
-function alone(hazard: Obstacle["hazard"], at = 300): Run {
+function alone(hazard: Obstacle["hazard"], at = 300, from = 0): Run {
   const run = new Run(1);
 
+  run.x = from * METER;
   run.step(REST);
 
-  run.things = [{ kind: "hazard", hazard, x: at }];
+  run.things = [{ kind: "hazard", hazard, x: from * METER + at }];
 
   return run;
 }
@@ -115,11 +120,11 @@ describe("a run", () => {
 
   it("ends at a ptero that touches Pyro's head, and not at one that Pyro ducks under", () => {
     for (const hazard of ["high", "swift"] as const) {
-      const upright = alone(hazard);
-      const low = alone(hazard);
+      const upright = alone(hazard, 300, GROWN);
+      const low = alone(hazard, 300, GROWN);
 
-      play(upright, 20, () => REST);
-      play(low, 20, () => ({ jump: false, duck: true }));
+      play(upright, GROWN + 20, () => REST);
+      play(low, GROWN + 20, () => ({ jump: false, duck: true }));
 
       expect([upright.over, low.over], hazard).toEqual([true, false]);
     }
@@ -167,6 +172,28 @@ describe("a run", () => {
     ]);
   });
 
+  it("grows up on the way, once for each stage", () => {
+    const run = new Run(1);
+
+    const names: string[] = [];
+    const sizes = [run.size];
+
+    for (const { from } of STAGES) {
+      run.x = from * METER;
+
+      for (const event of run.step(REST)) {
+        if (event.kind === "grown") names.push(event.stage.name);
+      }
+
+      run.things = [];
+      sizes.push(run.size);
+    }
+
+    expect(names).toEqual(STAGES.slice(1).map(({ name }) => name));
+    expect(sizes).toEqual([...sizes].sort((one, other) => one - other));
+    expect(run.growth).toBe(1);
+  });
+
   it("dashes at first with a Head Start", () => {
     const { levels, supplies } = emptyKit();
     const run = new Run(1, { levels, supplies: { ...supplies, start: true } });
@@ -204,12 +231,12 @@ describe("a run", () => {
 
   it("meets some things sooner, because they come closer", () => {
     for (const hazard of ["roller", "swift"] as const) {
-      const run = alone(hazard);
+      const run = alone(hazard, 300, GROWN);
 
-      play(run, 100, () => REST);
+      play(run, GROWN + 100, () => REST);
 
       expect(run.over, hazard).toBe(true);
-      expect(run.x, hazard).toBeLessThan(300 - 50 - 20);
+      expect(run.x - GROWN * METER, hazard).toBeLessThan(300 - 50 - 20);
     }
   });
 
@@ -311,6 +338,7 @@ describe("a run", () => {
     const run = fallen();
 
     seconds(run, 9, () => ({ jump: true, duck: false }));
+    run.x = GROWN * METER;
     expect([run.growth, run.size < 0.7]).toEqual([0, true]);
 
     for (let tick = 0; tick < 10 / TICK; tick += 1) {
@@ -400,7 +428,7 @@ describe("a run", () => {
       run.step(REST);
     }
 
-    expect([run.size, run.isSpared]).toEqual([1, true]);
+    expect([run.size < 1, run.isSpared]).toEqual([true, true]);
   });
 
   it("gives each power more time for what was bought", () => {

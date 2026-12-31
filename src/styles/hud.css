@@ -1,4 +1,5 @@
-/* What one reads while running: the score on the right, and what just happened on the left. */
+/* What one reads while running, on two sides of equal height: how one does on the left, and what one
+ * has on the right. */
 .hud {
   --edge: 2px;
   --around:
@@ -10,10 +11,13 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: "toast effects tally pause" auto / minmax(0, 1fr) auto auto auto;
+  grid-template:
+    "tally . tools" var(--control)
+    "rival . powers" auto
+    "toast toast toast" auto / auto minmax(0, 1fr) auto;
   align-content: start;
-  align-items: start;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
   padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) 0
     max(0.75rem, env(safe-area-inset-left));
   color: #ffffff;
@@ -21,27 +25,34 @@
   pointer-events: none;
 }
 
-/* The score and the chase of whoever is next on the leaderboard. */
+.tally,
+.tools,
+.loot {
+  display: flex;
+  align-items: center;
+}
+
 .tally {
-  display: grid;
   grid-area: tally;
-  justify-items: end;
-  gap: 0.375rem;
+  gap: 1rem;
+}
+
+.tools {
+  grid-area: tools;
+  gap: 0.875rem;
+}
+
+.loot {
+  gap: 0.25rem;
 }
 
 .score {
   color: var(--yellow);
-  font: min(3rem, 14svh, 15vw) / 0.8 var(--font-pixel);
+  font: min(3rem, 15vw) / 0.8 var(--font-pixel);
   font-variant-numeric: tabular-nums;
   text-shadow:
     var(--around),
-    0 6px #1d1238;
-}
-
-.loot {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
+    0 5px #1d1238;
 }
 
 .loot canvas {
@@ -52,7 +63,7 @@
 }
 
 .loot b {
-  font: 1.5rem/1 var(--font-pixel);
+  font: 1.75rem/1 var(--font-pixel);
   text-shadow: var(--around);
 }
 
@@ -70,27 +81,29 @@
   inset: 0;
 }
 
+/* The chase of whoever is next on the leaderboard: their place, their name, and how close one is. */
 .rival {
   display: grid;
-  grid-template-columns: auto minmax(6.5rem, auto);
+  grid-area: rival;
+  grid-template-columns: auto minmax(7rem, auto);
   border: var(--pixel) solid #1d1238;
   background: #1d1238;
+  font: 1.125rem/1 var(--font-pixel);
 }
 
 .rank {
   display: grid;
   grid-row: span 2;
   place-content: center;
-  min-width: 2.25rem;
+  min-width: 2rem;
   padding: 0 0.375rem 0.125rem;
   background: var(--yellow);
   color: #1d1238;
-  font: 1.25rem/1 var(--font-pixel);
+  font-weight: 400;
 }
 
-.rival p {
-  padding: 0.25rem 0.5rem 0.3125rem;
-  font: 1.125rem/1 var(--font-pixel);
+.rival > span {
+  padding: 0.1875rem 0.5rem 0.25rem;
 }
 
 .chase {
@@ -109,17 +122,11 @@
 }
 
 /* What works right now, and for how long. */
-.effects {
-  display: flex;
-  grid-area: effects;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 0.5rem;
-}
-
 .powers {
   display: flex;
   flex-wrap: wrap;
+  grid-area: powers;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 
@@ -143,13 +150,12 @@
 .combo b {
   display: block;
   color: #ff85b7;
-  font: 2.25rem/1 var(--font-pixel);
+  font: 2rem/0.9 var(--font-pixel);
   text-shadow: var(--around);
 }
 
 .tool {
   display: flex;
-  grid-area: pause;
   align-items: center;
   justify-content: center;
   gap: 5px;
@@ -176,16 +182,8 @@
   align-items: center;
   gap: 0.25rem 0.625rem;
   justify-self: start;
+  margin-top: 0.25rem;
   max-width: 24rem;
-}
-
-/* The score needs the first row for itself. */
-@container game (max-width: 44rem) {
-  .hud {
-    grid-template:
-      "effects tally pause" auto
-      "toast toast toast" auto / minmax(0, 1fr) auto auto;
-  }
 }
 
 /* A call in the middle comes only while nothing moves. */
@@ -200,7 +198,7 @@
   text-align: center;
 }
 
-.hud:has([data-look="call"]:not([hidden])) :is(.effects, .rival) {
+.hud:has([data-look="call"]:not([hidden])) :is(.powers, .rival) {
   visibility: hidden;
 }
 
@@ -315,10 +313,17 @@
   }
 }
 
-/* A low screen has no room for a second row. */
-@container game (min-width: 20rem) and (max-height: 13rem) {
+/* A low screen has no room for a third row. */
+@container game (min-width: 40rem) and (max-height: 24rem) {
   .hud {
-    grid-template: "toast effects tally pause" auto / minmax(0, 1fr) auto auto auto;
+    grid-template:
+      "tally rival toast tools" var(--control)
+      ". . . powers" auto / auto auto minmax(0, 1fr) auto;
+  }
+
+  .toast {
+    justify-self: center;
+    margin: 0;
   }
 }
 

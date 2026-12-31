@@ -1,5 +1,6 @@
 import type { Achievement } from "./achievements";
 import type { Power } from "./course";
+import type { Stage } from "./growth";
 import { type Guest, GUESTS, type Happening, HAPPENINGS } from "./happenings";
 import type { Icon } from "./icons";
 import { POWER_NAMES } from "./powers";
@@ -34,6 +35,8 @@ export const TAP: Notice = {
 
 export const hatched = (feathers: number) =>
   sky(feathers > 0 ? `Hatched! +${feathers}` : "Hatched!", { kind: "egg" });
+
+export const ofStage = ({ name, age }: Stage) => sky(name, { kind: "pyro", age });
 
 /** Only the ride is steered in another way, so only that one needs words. */
 export const ofPower = (power: Power) =>

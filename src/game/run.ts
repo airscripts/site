@@ -9,6 +9,7 @@ import {
   type Thing,
   WAKES,
 } from "./course";
+import { type Stage, stageAt } from "./growth";
 import { type Guest, GUESTS, type Happening } from "./happenings";
 import { feathersFor, Hatching } from "./hatching";
 import { emptyKit, extraSeconds, type Kit, luckOf } from "./shop";
@@ -108,6 +109,7 @@ export type Event =
   | { kind: "feather"; x: number; above: number; points: number }
   | { kind: "smash"; x: number; above: number }
   | { kind: "power"; power: Power }
+  | { kind: "grown"; stage: Stage }
   | { kind: "end"; hazard: Hazard };
 
 /** One run, from the first step to the first hit. It knows nothing of drawing or of the browser. */
@@ -181,6 +183,7 @@ export class Run {
   /** How many eggs the feathers of this run have warmed. */
   private warmed = 0;
   private fellBy: Hazard | undefined;
+  private stage = stageAt(0);
   private youth = 0;
   private inRide = 0;
   private inRex = 0;
@@ -235,7 +238,7 @@ export class Run {
 
   get speed() {
     const dash = this.powers.has("dash") ? DASH_SPEED : this.riding ? RIDE.speed : 1;
-    const youth = YOUTH.speed + (1 - YOUTH.speed) * this.growth;
+    const youth = YOUTH.speed + (1 - YOUTH.speed) * this.recovery;
 
     return speedAt(this.x / METER) * dash * youth;
   }
@@ -244,18 +247,23 @@ export class Run {
     return this.powers.has("ride");
   }
 
-  /** From 0, just hatched, to 1, grown, in a few steps. */
-  get growth() {
+  /** How much of what a fall took has grown again, from 0 to 1, in a few steps. */
+  private get recovery() {
     const { seconds, steps } = YOUTH;
 
     return this.youth <= 0 ? 1 : Math.floor((1 - this.youth / seconds) * steps) / steps;
+  }
+
+  /** From 0, just hatched, to 1, grown. */
+  get growth() {
+    return stageAt(this.meters).age * this.recovery;
   }
 
   /** How large Pyro is, compared with a grown one. */
   get size() {
     if (this.powers.has("rex")) return REX_SIZE;
 
-    return YOUTH.size + (1 - YOUTH.size) * this.growth;
+    return YOUTH.size + (stageAt(this.meters).size - YOUTH.size) * this.recovery;
   }
 
   /** How warm the egg is that waits for a fall, from 0 to 1. */
@@ -669,6 +677,13 @@ export class Run {
 
   /** Tells where Pyro has come to. */
   private travel(events: Event[]) {
+    const stage = stageAt(this.meters);
+
+    if (stage !== this.stage) {
+      this.stage = stage;
+      events.push({ kind: "grown", stage });
+    }
+
     const zone = zoneAt(this.x / METER).name;
 
     if (zone !== this.zone) {

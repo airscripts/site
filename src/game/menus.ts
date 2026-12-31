@@ -1,4 +1,6 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
+import type { Power } from "./course";
+import { paintIcon } from "./icons";
 import { find, say, show } from "./page";
 import { dayOf } from "./random";
 import { type Book, buySupply, buyUpgrade, emptyBook, purseOf, turnTo } from "./records";
@@ -26,7 +28,17 @@ export class Menus {
     this.startAwards();
     this.startShop();
     this.startSettings();
+    this.startGuide();
     this.refresh();
+  }
+
+  /** Each power is shown with the token that lies on the way. */
+  private startGuide() {
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("[data-power]")) {
+      const power = canvas.dataset.power as Power | "warm";
+
+      paintIcon(canvas, power === "warm" ? { kind: "egg" } : { kind: "power", power });
+    }
   }
 
   /** Shows what the book says now. */

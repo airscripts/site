@@ -18,7 +18,7 @@ const SWITCHES = [
 /** It is no power, but one wants to read about it in the same place. */
 const WARM_EGG = {
   name: "Warm Egg",
-  text: "Feathers warm the egg on your back. Fall with a warm one, and it hatches if you tap or hold before the lava is there.",
+  text: "Feathers warm it. Fall, and it hatches.",
 };
 
 /** What a key, or a finger, does. */
@@ -52,15 +52,6 @@ const MOVES = [
     </div>
 
     <div class="hud" id="hud" hidden>
-      <div class="effects">
-        <ul class="powers" id="powers" aria-label="Powers"></ul>
-
-        <div class="combo" id="combo" hidden>
-          <b id="multiplier"></b>
-          <i id="combo-time"></i>
-        </div>
-      </div>
-
       <div class="tally">
         <p class="score">
           <span class="hide">Score</span>
@@ -68,6 +59,13 @@ const MOVES = [
             0
           </output>
         </p>
+        <div class="combo" id="combo" hidden>
+          <b id="multiplier"></b>
+          <i id="combo-time"></i>
+        </div>
+      </div>
+
+      <div class="tools">
         <p class="loot">
           <canvas data-icon="feather"></canvas>
           <b id="gathered"></b>
@@ -77,21 +75,21 @@ const MOVES = [
             <canvas data-icon="egg" id="warmth"></canvas>
           </span>
         </p>
-        <div class="rival" id="rival">
-          <b class="rank" id="rank"></b>
-          <p>
-            <span id="rival-name"></span>
-          </p>
-          <i class="chase">
-            <i id="chase"></i>
-          </i>
-        </div>
+        <button class="tool" id="pause" type="button" aria-label="Pause">
+          <i></i>
+          <i></i>
+        </button>
       </div>
 
-      <button class="tool" id="pause" type="button" aria-label="Pause">
-        <i></i>
-        <i></i>
-      </button>
+      <div class="rival" id="rival">
+        <b class="rank" id="rank"></b>
+        <span id="rival-name"></span>
+        <i class="chase">
+          <i id="chase"></i>
+        </i>
+      </div>
+
+      <ul class="powers" id="powers" aria-label="Powers"></ul>
 
       <div class="toast" id="toast" aria-hidden="true" hidden>
         <canvas width="36" height="36"></canvas>
@@ -382,8 +380,9 @@ const MOVES = [
       <h2 id="guide-title">The Powers</h2>
 
       <dl class="legend">
-        {[...Object.values(POWER_NAMES), WARM_EGG].map(({ name, text }) => (
+        {Object.entries({ ...POWER_NAMES, warm: WARM_EGG }).map(([power, { name, text }]) => (
           <div>
+            <canvas data-power={power}></canvas>
             <dt>{name}</dt>
             <dd>{text}</dd>
           </div>

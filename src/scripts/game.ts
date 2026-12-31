@@ -10,6 +10,7 @@ import {
   ofGuest,
   ofPower,
   ofSpell,
+  ofStage,
   ofZone,
   START,
   TAP,
@@ -197,6 +198,9 @@ export function startGame() {
         break;
       case "zone":
         hud.notices.tell(ofZone(event.zone));
+        break;
+      case "grown":
+        hud.notices.tell(ofStage(event.stage));
         break;
       case "guest":
         hud.notices.tell(ofGuest(event.guest));

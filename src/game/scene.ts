@@ -158,6 +158,9 @@ export class Scene {
         particles.burst(this.stand, middle, 30);
         if (!calm) this.shaken = 0.35;
         break;
+      case "grown":
+        particles.burst(this.stand, middle, 40);
+        break;
       case "crack":
         particles.burst(this.stand, middle, 6);
         break;
@@ -240,10 +243,14 @@ export class Scene {
 
     if (!waiting && !posing) {
       this.lava.follow(run, step, stand / scale);
-      this.lava.draw(view, scale, calm ? 0 : time);
+      if (!run.over) this.lava.draw(view, scale, calm ? 0 : time);
     }
 
     this.pyro.draw(run, { time, plumage, dark, calm, waiting, posing }, { view, scale, stand });
+
+    // At the end it flows over whoever lost.
+    if (run.over && !posing) this.lava.draw(view, scale, calm ? 0 : time);
+
     landscape.drawInFront(stand, 26 * scale, time);
 
     if (!calm || happening === "fog") {

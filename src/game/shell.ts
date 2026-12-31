@@ -51,12 +51,10 @@ function distances(image: ImageData, most: number): Float32Array {
   return far;
 }
 
-/** Paints an eggshell that follows the outline of PICTURE, to stand behind it. It ends at FEET,
- * where the ground begins. */
+/** Paints an eggshell that follows the outline of PICTURE, to stand behind it. */
 export function paintShell(
   context: CanvasRenderingContext2D,
   picture: HTMLCanvasElement,
-  feet: number,
   scale: number,
 ) {
   const { width, height } = picture;
@@ -84,7 +82,7 @@ export function paintShell(
     return Math.hypot(x - middleX, y - middleY) < 1.5 * scale;
   };
 
-  for (let y = 0; y < Math.min(height, feet); y += 1) {
+  for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const pixel = y * width + x;
 
