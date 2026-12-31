@@ -14,7 +14,7 @@ import {
   widthOf,
 } from "./bodies";
 import { type Boss, BOSSES, HEALTH, healthOf, planFight, SPOILS } from "./bosses";
-import { Course, type Obstacle, type Thing } from "./course";
+import { along, Course, type Obstacle, type Thing } from "./course";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
 import { feathersFor, Hatching } from "./hatching";
@@ -148,6 +148,23 @@ describe("a course", () => {
       expect(run.over, `seed ${seed}, ${run.meters} m, ${JSON.stringify(events.at(-1))}`).toBe(
         false,
       );
+    }
+  });
+
+  it("lays each line of feathers with the same space between them", () => {
+    for (const [height, name] of [
+      [(far: number) => 34 + Math.sin(far / 28) * 26, "wave"],
+      [(far: number) => 72 - (far / 24) ** 2 * 6, "arc"],
+    ] as const) {
+      const line = along(9, 26, height);
+
+      for (const [index, { x, above }] of line.slice(1).entries()) {
+        const last = line[index]!;
+        const space = Math.hypot(x - last.x, above - last.above);
+
+        expect(space, `${name} ${index}`).toBeGreaterThanOrEqual(26);
+        expect(space, `${name} ${index}`).toBeLessThan(29.5);
+      }
     }
   });
 

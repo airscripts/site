@@ -6,7 +6,7 @@ import { createCanvas, type Picture, put } from "../world/stamp";
 import type { Hazard } from "./bodies";
 import type { Boss } from "./bosses";
 import { HAZARD_FRAMES, paintHazard } from "./hazards";
-import { paintShell } from "./shell";
+import { paintShell, thicknessAt } from "./shell";
 import type { ZoneName } from "./zones";
 
 /** Room for the largest picture, in units of the stage: tail, claws, and open feathers. */
@@ -96,8 +96,11 @@ export class Sprites {
   ) {
     const { raptor, shell } = this.prepare(name, pose, look);
 
-    if (shell) this.copy(context, x, ground, shell, look.size);
-    this.copy(context, x, ground, raptor, look.size);
+    // The shell stands on the ground, and Pyro stands in it.
+    const floor = shell ? ground - thicknessAt(this.scale) : ground;
+
+    if (shell) this.copy(context, x, floor, shell, look.size);
+    this.copy(context, x, floor, raptor, look.size);
   }
 
   /** Whether it has been painted, so that nobody has to wait for it. */

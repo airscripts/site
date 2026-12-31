@@ -1,6 +1,6 @@
 import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, liftOf, POSES, sized } from "./bodies";
 import { type Boss, type Fight, SPOILS } from "./bosses";
-import { Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
+import { along, Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
 import { type Stage, stageAt } from "./growth";
 import { type Guest, GUESTS, type Happening } from "./happenings";
 import { feathersFor, Hatching } from "./hatching";
@@ -735,11 +735,9 @@ export class Run {
     const count = Math.min(TRAIL.most, Math.floor(way / TRAIL.apart));
     const turn = this.x / 97;
 
-    return Array.from({ length: count }, (_, step) => ({
-      kind: "feather",
-      x: this.x + TRAIL.from + step * TRAIL.apart,
-      above: 82 + Math.sin(turn + step * 0.62) * 40,
-    }));
+    const line = along(count, TRAIL.apart, (far) => 82 + Math.sin(turn + far / 100) * 40);
+
+    return line.map((feather) => ({ ...feather, x: this.x + TRAIL.from + feather.x }));
   }
 
   private greet(guest: Guest, { x, above }: { x: number; above: number }, events: Event[]) {

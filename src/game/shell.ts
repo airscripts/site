@@ -51,6 +51,9 @@ function distances(image: ImageData, most: number): Float32Array {
   return far;
 }
 
+/** So many pixels does the shell reach beyond Pyro. */
+export const thicknessAt = (scale: number) => Math.round(Math.max(3, THICK * scale));
+
 /** Paints an eggshell that follows the outline of PICTURE, to stand behind it. */
 export function paintShell(
   context: CanvasRenderingContext2D,
@@ -58,7 +61,7 @@ export function paintShell(
   scale: number,
 ) {
   const { width, height } = picture;
-  const thick = Math.max(3, THICK * scale);
+  const thick = thicknessAt(scale);
   const edge = Math.max(1, EDGE * scale);
   const far = distances(picture.getContext("2d")!.getImageData(0, 0, width, height), thick * 2);
 

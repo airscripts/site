@@ -36,6 +36,22 @@ export interface Feather {
   isGold?: boolean;
 }
 
+/** COUNT feathers on a line whose height changes with the way, each as far from the last one as all
+ * the others, however steep the line is there. */
+export function along(count: number, apart: number, height: (far: number) => number): Feather[] {
+  const line: Feather[] = [{ kind: "feather", x: 0, above: height(0) }];
+
+  for (let far = 1; line.length < count; far += 1) {
+    const last = line.at(-1)!;
+
+    if (Math.hypot(far - last.x, height(far) - last.above) >= apart) {
+      line.push({ kind: "feather", x: far, above: height(far) });
+    }
+  }
+
+  return line;
+}
+
 interface Gift {
   kind: "gift";
   power: Power;
@@ -296,11 +312,10 @@ export class Course {
       }));
 
     if (spell === "storm") {
-      return Array.from({ length: 9 }, (_, step) => ({
-        kind: "feather",
-        x: x + way / 2 + (step - 4) * 22,
-        above: 34 + Math.sin(step * 0.8 + x) * 26,
-      }));
+      const wave = along(9, 26, (far) => 34 + Math.sin(far / 28 + x) * 26);
+      const half = wave.at(-1)!.x / 2;
+
+      return wave.map((feather) => ({ ...feather, x: x + way / 2 - half + feather.x }));
     }
 
     if (isLobbed(hazard)) return kind < 0.4 ? row(x, 12, 3, false) : [];
@@ -316,13 +331,12 @@ export class Course {
       return [];
     }
 
-    const arc = [-2, -1, 0, 1, 2].map((step): Feather => ({
-      kind: "feather",
-      x: x + step * 24,
-      above: 72 - step * step * 6,
-    }));
+    if (kind < 0.2) {
+      const [top, ...down] = along(3, 26, (far) => 72 - (far / 24) ** 2 * 6);
+      const line = [...down.map((one) => ({ ...one, x: -one.x })).reverse(), top!, ...down];
 
-    if (kind < 0.2) return arc;
+      return line.map((feather) => ({ ...feather, x: x + feather.x }));
+    }
 
     // Out of reach without a flap at the top of the jump.
     if (kind < 0.34) return row(x, LANES.sky, 2, true);
