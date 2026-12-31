@@ -20,6 +20,12 @@ const { title, description = site.summary, hidden = false, facts } = Astro.props
 const name = title ? `${title} | ${site.title}` : `${site.title} | ${site.headline}`;
 const address = new URL(Astro.url.pathname, Astro.site).href;
 const image = new URL(site.image, Astro.site).href;
+
+// A text that ends the script would let the rest of it out.
+const factsText = JSON.stringify({ "@context": "https://schema.org", ...facts }).replaceAll(
+  "<",
+  "\\u003c",
+);
 ---
 
 <!doctype html>
@@ -46,13 +52,7 @@ const image = new URL(site.image, Astro.site).href;
     <meta property="og:image:alt" content={site.imageText} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    {facts && (
-      <script
-        is:inline
-        type="application/ld+json"
-        set:html={JSON.stringify({ "@context": "https://schema.org", ...facts })}
-      />
-    )}
+    {facts && <script is:inline type="application/ld+json" set:html={factsText} />}
 
     <meta name="theme-color" content="#120726" />
     <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />

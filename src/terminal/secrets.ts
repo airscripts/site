@@ -1,6 +1,5 @@
 import type { Answer } from "./answers";
 
-/** Commands that are on no list. Whoever finds one is told how many there are. */
 const say = (...parts: Answer["parts"]): Answer => ({ parts });
 
 const marmot = () =>
@@ -35,11 +34,16 @@ const NEOFETCH = [
   { title: "Theme", text: "Dawn" },
 ] as const;
 
-/** Each secret by its first name, with the other words that open it. */
-const SECRETS: Record<
-  string,
-  { also?: readonly string[]; answer: (rest: string) => Answer | undefined }
-> = {
+interface Secret {
+  /** Other words that open it. */
+  also?: readonly string[];
+  /** Whether the rest of the line belongs to it, whatever that is about. */
+  takesWords?: true;
+  answer: (rest: string) => Answer;
+}
+
+/** Commands that are on no list. Whoever finds one is told how many there are. */
+const SECRETS: Record<string, Secret> = {
   marmot: { also: ["marmotta", "wife", "pinnetta"], answer: marmot },
 
   coffee: {
@@ -70,6 +74,7 @@ const SECRETS: Record<
   ping: { answer: () => say("Pong. 0 ms. Pyro stands right here.") },
   cowsay: {
     also: ["cow", "moo"],
+    takesWords: true,
     answer: (rest) => say(`"${rest || "Rawr"}", says the raptor. The cow was here before lunch.`),
   },
 
@@ -79,12 +84,12 @@ const SECRETS: Record<
   },
 
   make: {
-    answer: (rest) => {
-      if (rest.includes("sandwich")) return say("Make it yourself. Or say please, with sudo.");
-
-      // "make me a website" is a question about work.
-      return rest.includes(" ") ? undefined : say("Nothing to be done. Go outside.");
-    },
+    answer: (rest) =>
+      say(
+        rest.includes("sandwich")
+          ? "Make it yourself. Or say please, with sudo."
+          : "Nothing to be done. Go outside.",
+      ),
   },
 
   squall: { also: ["ff8", "finalfantasy", "whatever"], answer: () => say("...Whatever.") },
@@ -138,13 +143,20 @@ const names = new Map(
   ),
 );
 
-/** The secret that the word FIRST opens, with what it says to the REST of the line. */
-export function secret(first: string, rest: string): Answer | undefined {
+/** The secret that the word FIRST opens, with what it says to the REST of the line. When that is
+ * about something that HAS_ANSWER, it was a question and no secret. */
+export function secret(first: string, rest: string, hasAnswer: boolean): Answer | undefined {
   const name = names.get(first);
-  const answer = name && SECRETS[name]!.answer(rest);
 
-  return answer ? { ...answer, secret: name } : undefined;
+  if (!name) return undefined;
+
+  const { answer, takesWords } = SECRETS[name]!;
+
+  if (rest && hasAnswer && !takesWords) return undefined;
+
+  return { ...answer(rest), secret: name };
 }
 
-/** The names of all of them, for the count of what somebody found. */
-export const isSecret = (name: string) => Object.hasOwn(SECRETS, name);
+/** Whether NAME, which may be anything, is one of them. */
+export const isSecret = (name: unknown): name is string =>
+  typeof name === "string" && Object.hasOwn(SECRETS, name);

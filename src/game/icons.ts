@@ -7,7 +7,8 @@ import type { Boss } from "./bosses";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
 import { paintHazard } from "./hazards";
-import { drawGuest, feather, token } from "./signs";
+import { drawGuest, token } from "./signs";
+import { feather } from "../world/feather";
 
 /** What stands beside a message, drawn like everything on the way. */
 export type Icon =

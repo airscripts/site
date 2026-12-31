@@ -1,10 +1,10 @@
-import { Lava } from "../../game/lava";
-import { feather } from "../../game/signs";
+import { feather } from "../feather";
+import { drawLava } from "../lava";
 import { clamp } from "../math";
 import { drawForest } from "../plants";
 import { drawRaptor } from "../raptor";
 import { oval } from "../shapes";
-import { CENTER, drawSprite, FEET, type SpritePart } from "../sprite";
+import { CENTER, FEET, PaintedSprites, type SpritePart } from "../sprite";
 import { drawTurf, type Stage } from "./stage";
 
 /** Units that the ground moves in a second, and how far apart the rocks lie. */
@@ -22,13 +22,16 @@ const ROCK: readonly SpritePart[] = [
 
 const FEATHER = feather(true);
 
-const lava = new Lava();
+/** Rocks and feathers are the same in each picture. */
+const sprites = new PaintedSprites();
 
 /** What waits at /game/: Pyro runs from the lava, and jumps for the feathers over a rock. */
 export function drawChase({ view, time }: Stage) {
   const { context, width, height, ground, night } = view;
-  const scale = Math.min(height / 270, width / 190);
-  const stand = width * (view.narrow ? 0.55 : 0.66);
+  // The words are above Pyro there, and a jump must not reach them.
+  const isLow = width < 500;
+  const scale = Math.min(height / (isLow ? 330 : 270), width / 190);
+  const stand = width * (view.narrow ? 0.55 : 0.7);
   const gone = time * SPEED;
 
   view.offset = gone * scale;
@@ -56,7 +59,7 @@ export function drawChase({ view, time }: Stage) {
   drawTurf(view);
 
   /** How far the nearest rock is ahead of Pyro, from half of the way before it to half behind. */
-  const ahead = ((((-gone % APART) + APART * 1.5) % APART) - APART / 2) as number;
+  const ahead = (((-gone % APART) + APART * 1.5) % APART) - APART / 2;
   const leap = clamp(ahead / -LEAP + 0.5);
   const lift = Math.sin(leap * Math.PI);
 
@@ -66,7 +69,7 @@ export function drawChase({ view, time }: Stage) {
   for (let rock = first; rock <= last; rock += 1) {
     const x = ahead + rock * APART;
 
-    drawSprite(context, ROCK, stand + x * scale, ground + 1, scale, { night });
+    sprites.draw(context, ROCK, stand + x * scale, ground + 1, scale, night);
 
     for (const side of [-1, 0, 1]) {
       const isTaken = x + side * 26 < 8;
@@ -75,9 +78,9 @@ export function drawChase({ view, time }: Stage) {
 
       const above = 62 - Math.abs(side) * 7 + Math.sin(time * 4 + side) * 1.5;
 
-      drawSprite(context, FEATHER, stand + (x + side * 26) * scale, ground - above * scale, scale, {
-        night,
-      });
+      const across = stand + (x + side * 26) * scale;
+
+      sprites.draw(context, FEATHER, across, ground - above * scale, scale, night);
     }
   }
 
@@ -93,6 +96,7 @@ export function drawChase({ view, time }: Stage) {
 
   drawRaptor(context, Math.round(stand), ground + 1 - lift * HIGH * scale, scale, pose, { night });
 
-  lava.front = Math.max(10, stand / scale - 118) + Math.sin(time * 0.7) * 8;
-  lava.draw(view, scale, time);
+  const front = Math.max(10, stand / scale - 118) + Math.sin(time * 0.7) * 8;
+
+  drawLava(view, front, scale, time);
 }

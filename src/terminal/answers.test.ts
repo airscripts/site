@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { projects } from "../data/projects";
 import { type Answer, answer, complete, type Row } from "./answers";
-import { SECRET_COUNT } from "./secrets";
+import { isSecret, SECRET_COUNT } from "./secrets";
 
 const posts = [
   { title: "A Post", date: "2026-12-30", source: "Blog", url: "https://blog.airscript.it/a/" },
@@ -91,7 +91,45 @@ test("knows more than it lists, and says which secret it was", () => {
 });
 
 test("a secret never stands in the way of a question", () => {
-  for (const text of ["whoami", "projects", "play", "make me a website", "sudo ls"]) {
-    expect(ask(text).secret, text).toBeUndefined();
+  const questions = [
+    "whoami",
+    "projects",
+    "play",
+    "sudo ls",
+    "make me a website",
+    "make games",
+    "git projects",
+    "hack projects",
+    "exploit development",
+    "ping me on telegram",
+    "coffee chat about work",
+    "whatever services you offer",
+  ];
+
+  for (const text of questions) {
+    const { secret, parts } = ask(text);
+
+    expect(secret, text).toBeUndefined();
+    expect(JSON.stringify(parts), text).not.toContain("do not know");
   }
+});
+
+test("a secret opens with its own words and with punctuation", () => {
+  for (const [text, name] of [
+    ["Marmot!", "marmot"],
+    ["wife?", "marmot"],
+    ["git blame", "git"],
+    ["make sandwich", "make"],
+    ["cowsay hello, projects", "cowsay"],
+  ] as const) {
+    expect(ask(text).secret, text).toBe(name);
+  }
+});
+
+test("only the name of a secret is one", () => {
+  for (const value of [42, ["42"], null, "toString", "nothing"]) {
+    expect(isSecret(value), String(value)).toBe(false);
+  }
+
+  expect(isSecret("42")).toBe(true);
 });

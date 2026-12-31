@@ -1,6 +1,6 @@
 import { type Color, pack, parse, tint } from "./color";
 import type { Shape } from "./shapes";
-import { stamp } from "./stamp";
+import { createCanvas, stamp } from "./stamp";
 
 /** Each material: five tones from light to dark, then the outline. */
 const MATERIALS = {
@@ -187,4 +187,42 @@ export function drawSprite(
   }
 
   stamp(context, image, x - width / 2, ground - (FEET + ROOM) * scale);
+}
+
+/** Sprites that never change are painted once for each size and light, and then only copied. */
+export class PaintedSprites {
+  private readonly pictures = new Map<readonly SpritePart[], HTMLCanvasElement>();
+  private look = "";
+
+  draw(
+    context: CanvasRenderingContext2D,
+    parts: readonly SpritePart[],
+    x: number,
+    ground: number,
+    scale: number,
+    night: number,
+  ) {
+    const look = `${scale} ${night}`;
+
+    if (look !== this.look) {
+      this.look = look;
+      this.pictures.clear();
+    }
+
+    let picture = this.pictures.get(parts);
+
+    const feet = Math.ceil((FEET + ROOM) * scale);
+
+    if (!picture) {
+      const wide = Math.ceil((WIDTH + ROOM * 2) * scale);
+      const high = Math.ceil((HEIGHT + ROOM) * scale);
+      const inner = createCanvas(wide, high);
+
+      drawSprite(inner, parts, wide / 2, feet, scale, { night });
+      picture = inner.canvas;
+      this.pictures.set(parts, picture);
+    }
+
+    context.drawImage(picture, Math.round(x - picture.width / 2), Math.round(ground - feet));
+  }
 }
