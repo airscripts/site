@@ -4,6 +4,7 @@
   flex-direction: column;
   height: calc(var(--view, 100svh) - var(--bar));
   overflow: hidden;
+  container: terminal / size;
   background: var(--terminal);
 }
 
@@ -33,6 +34,13 @@
   gap: 1.25rem;
   min-height: 100%;
   padding-block: 1.625rem 8rem;
+}
+
+/* A small phone with its keyboard open: the answer needs all the room there is. */
+@container terminal (max-height: 24rem) {
+  .log .talk {
+    padding-block: 1rem;
+  }
 }
 
 .ask {
@@ -127,6 +135,12 @@ button.row:hover {
   left: 0;
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+@container terminal (max-height: 24rem) {
+  .dock canvas {
+    visibility: hidden;
+  }
 }
 
 .suggestions {

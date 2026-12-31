@@ -51,6 +51,37 @@ test("boxes of one group share one height, whatever their text", async ({ page }
   }
 });
 
+test("titles and texts of one row begin at the same height", async ({ page }) => {
+  await page.goto("/");
+
+  for (const width of [660, 768, 900, 1024, 1200, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+
+    for (const group of ["#about", "#services"]) {
+      const crooked = await page.locator(`${group} li`).evaluateAll((boxes) => {
+        const rows = new Map<number, Set<string>>();
+
+        for (const box of boxes) {
+          const top = Math.round(box.getBoundingClientRect().top);
+
+          const starts = ["h3", "p"].map((part) =>
+            Math.round(box.querySelector(part)!.getBoundingClientRect().top - top),
+          );
+
+          // Only the titles count where a text has no box and follows its title.
+          const seen = box.closest("#services") ? starts.slice(0, 1) : starts;
+
+          rows.set(top, (rows.get(top) ?? new Set()).add(seen.join(" ")));
+        }
+
+        return [...rows.values()].filter((starts) => starts.size > 1).map((starts) => [...starts]);
+      });
+
+      expect(crooked, `${group} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
 /** How many boxes of GROUP stand in each row. */
 const rowsOf = (page: Page, group: string) =>
   page.locator(`${group} li`).evaluateAll((boxes) => {

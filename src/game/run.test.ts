@@ -1226,7 +1226,7 @@ describe("what lies on the way", () => {
       .until(meters * METER)
       .flatMap((thing) => (thing.kind === "keepsake" ? [thing] : []));
 
-  it("holds one keepsake in each run, in its own land, and each of them on most courses", () => {
+  it("holds at most one keepsake in a run, in its own land, and each of them on most courses", () => {
     for (const name of KEEPSAKE_NAMES) {
       const seeds = Array.from({ length: 20 }, (_, seed) => seed);
       const finds = seeds.flatMap((seed) => keepsakesOn([name], 6_000, undefined, seed));
@@ -1235,7 +1235,10 @@ describe("what lies on the way", () => {
       expect(finds.length, name).toBeLessThanOrEqual(seeds.length);
 
       for (const { x } of finds) {
-        expect(zoneAt(x / METER, ENDLESS).name).toBe(KEEPSAKES[name].zone);
+        const { zone } = KEEPSAKES[name];
+
+        // Not on its edge either, also when the world has begun again.
+        expect([x / METER, x / METER - 60].map((at) => zoneAt(at).name)).toEqual([zone, zone]);
       }
     }
 

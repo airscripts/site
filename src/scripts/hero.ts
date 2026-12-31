@@ -3,7 +3,7 @@ import { Pyro } from "../hero/pyro";
 import { Speech } from "../hero/speech";
 import { clamp } from "../world/math";
 import { Landscape } from "../world/landscape";
-import { type Frame, isCalm, startClock, breathe } from "./clock";
+import { breathe, type Frame, isCalm, startClock } from "./clock";
 import { openDoors } from "./doors";
 import { currentTheme, onThemeChange, setSunset, type Theme, toggleTheme } from "./theme";
 

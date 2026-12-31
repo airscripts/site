@@ -7,7 +7,8 @@ import type { Boss } from "./bosses";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
 import { paintHazard } from "./hazards";
-import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
+import type { KeepsakeName } from "./keepsakes";
+import { RELICS } from "./relics";
 import { drawGuest, legend, token } from "./signs";
 import { feather } from "../world/feather";
 
@@ -94,7 +95,7 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
     case "legend":
       return draw(legend(), 1.3);
     case "keepsake":
-      return draw(KEEPSAKES[icon.keepsake].parts, 1.1);
+      return draw(RELICS[icon.keepsake], 1.1);
     case "egg":
       return draw(egg(), 1.25, ICON - 4);
     case "spell": {

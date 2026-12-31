@@ -90,9 +90,9 @@ small scenes beside the values, and `src/story/` what grows in the story.
 - **Terminal**, at `/terminal/`, fills the screen with nothing but a terminal, and is a conversation:
   one asks or types, and it prints. A sign in the bar beside the light opens and leaves it, and so do
   Ctrl with the backquote key and ten clicks on Pyro. Whatever it lists can be tapped, so it needs no
-  knowledge of a terminal. Eighteen commands are on no list (`secrets.ts`). `riddle` asks for one of
-  them after the other and `hint` helps (`riddles.ts`), so they can be found without luck. The game
-  has no way to it, because nothing interrupts a run.
+  knowledge of a terminal. Some commands are on no list (`secrets.ts`). `riddle` asks for one of them
+  after the other and `hint` helps (`riddles.ts`), so they can be found without luck. The game has no
+  way to it, because nothing interrupts a run.
 - **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
   `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 - **For machines**: `sitemap-index.xml`, `robots.txt`, facts in the words of schema.org, and
@@ -148,8 +148,8 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   leads: at the top of a flap, close before or behind an obstacle, or over a ptero one could duck
   under. Both are often there at once, so one has to choose.
 - **Worth:** only the way really run counts, also in the story, so the last chapter is no shortcut and
-  the chapters played in a row are worth most. The longer a run, the more a feather is worth and the more of them lie there, in five kinds
-  from Dawn to Ember (`worth.ts`). A kind has a color and its own sound. They lie in eight figures
+  the chapters played in a row are worth most. The longer a run, the more a feather is worth and the
+  more of them lie there, in five kinds from Dawn to Ember (`worth.ts`). A kind has a color and its own sound. They lie in eight figures
   (`figures.ts`), always the same distance apart along the line, and a test measures it.
 - **Legendary Feather:** large, blue as ice, and rare: one in 1,000 to 1,900 meters, where a jump
   reaches it. It buys two plumages, or brings Pyro back into the run that just ended. The price of that
@@ -158,9 +158,9 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Field Guide:** every animal with one true sentence, once Pyro met it. Before that it has the same
   parts at the same size: an outline, a question mark, and a rumor. It opens before and after a run.
 - **Keepsakes:** six things from the life behind this site, one in each land, with a piece of its story
-  that is told nowhere else (`keepsakes.ts`). One of those still missing lies high over the way in each
-  run, and it is kept at once. None lies in the Daily Run. Never add one with a fact that its owner did
-  not tell.
+  that is told nowhere else (`keepsakes.ts`, drawn in `relics.ts`). At most
+  one lies high over the way in a run, the first that is still missing, and it is kept at once. None
+  lies in the Daily Run. Never add one with a fact that its owner did not tell.
 - **Jumping:** the knees bend, the legs push off and stay behind, are drawn up at the top, and reach
   for the ground, where the knees take the weight (`moves.ts`). This is only what one sees: the jump
   begins with the press.
@@ -189,7 +189,7 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 
 Lighthouse gives 100 in every category on every page, on a phone and on a desktop. The page for lost
 visitors is the exception: it answers 404 and stays out of search results, which costs it points. To
-keep that, a page paints its pictures one task at a time, and small ones only when they come near.
+keep that, a page paints its pictures one task at a time, and small ones only while they are in sight.
 
 The goal is WCAG 2.2 AA, and the tests check every page by day and by night. Drawings are hidden from
 screen readers, because the words beside them say the same. What Pyro says is announced politely.

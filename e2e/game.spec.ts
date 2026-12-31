@@ -172,6 +172,23 @@ test("the field guide shows whom one met, and keeps the others secret", async ({
 
   expect(new Set(sizes).size).toBe(1);
 
+  // The names of the tabs stay in their boxes on the smallest phones, too.
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+
+    const fits = await guide.locator(".choice label").evaluateAll((labels) =>
+      labels.map((label) => {
+        const words = document.createRange();
+
+        words.selectNode(label.lastChild!);
+
+        return words.getBoundingClientRect().width <= label.clientWidth;
+      }),
+    );
+
+    expect(fits, `${width}px`).toEqual([true, true, true]);
+  }
+
   await guide.getByLabel("Powers").check();
   await expect(guide).toContainText("Golden Touch");
   await expect(guide.locator("#creatures")).toBeHidden();

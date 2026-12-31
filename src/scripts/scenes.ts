@@ -132,7 +132,12 @@ export function startScenes(part: ParentNode) {
   const seen = new Set<Element>();
 
   const drawStill = startClock((frame) => {
-    for (const { canvas, draw } of scenes) if (seen.has(canvas.parentElement!)) draw(frame);
+    for (const { canvas, draw } of scenes) {
+      const frameOf = canvas.parentElement!;
+
+      // A menu that was just closed has no size any more, which the watcher tells a moment later.
+      if (seen.has(frameOf) && frameOf.clientWidth > 0) draw(frame);
+    }
   });
 
   const watcher = new IntersectionObserver((entries) => {

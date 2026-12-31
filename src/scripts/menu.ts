@@ -7,17 +7,25 @@ export function startMenu() {
 
   let isPainted = false;
 
-  burger.addEventListener("click", async () => {
-    menu.showModal();
-
+  // Most visitors never open it, so its pictures load with the first time.
+  const paint = async () => {
     if (isPainted) return;
 
     isPainted = true;
 
-    // Most visitors never open it, so its pictures load with the first time.
-    const { startScenes } = await import("./scenes");
+    try {
+      const { startScenes } = await import("./scenes");
 
-    startScenes(menu);
+      startScenes(menu);
+    } catch {
+      // Every link works without pictures, and the next time may have a better connection.
+      isPainted = false;
+    }
+  };
+
+  burger.addEventListener("click", () => {
+    menu.showModal();
+    void paint();
   });
 
   menu.querySelector("#close")?.addEventListener("click", () => menu.close());

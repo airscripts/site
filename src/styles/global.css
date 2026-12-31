@@ -227,7 +227,7 @@ canvas {
 }
 
 /* Pink is too close to these grounds by day. */
-:is(.first, .second, .play) :focus-visible {
+:is(.first, .second, .play, .menu) :focus-visible {
   outline-color: var(--on);
 }
 
@@ -810,14 +810,23 @@ canvas {
   }
 }
 
+/* Narrow boxes: a short title leaves room for its second line, so the texts begin together. */
+@media (40em <= width < 48em) or (width >= 68.75em) {
+  .four h3 {
+    min-height: 2lh;
+  }
+}
+
+/* Here each title fits its line. */
+@media (48em <= width < 68.75em) {
+  .four h3 {
+    font-size: 1.0625rem;
+  }
+}
+
 @media (min-width: 68.75em) {
   .four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  /* Narrow boxes: a short title leaves room for its second line, so the texts begin together. */
-  .four h3 {
-    min-height: 2lh;
   }
 
   /* Three above two. */
@@ -1022,7 +1031,7 @@ canvas {
 .services li {
   display: grid;
   grid-template-columns: 6rem minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 1.25rem;
 }
 
@@ -1096,8 +1105,6 @@ canvas {
 .play .large {
   max-width: 44ch;
 }
-
-/* The newest post is a headline, and the others follow it. */
 
 .direct {
   display: flex;

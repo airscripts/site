@@ -1,8 +1,8 @@
 import type { Answer } from "./answers";
 import { nameOf, riddleOf, secret, SECRET_COUNT, SECRET_NAMES } from "./secrets";
 
-/** Words that ask for a riddle. */
-const ASKERS = ["riddle", "riddles", "another", "another one", "secret", "secrets"];
+/** What asks for a riddle, also in a whole sentence. */
+const ASKS = /\briddles?\b|^(another( one)?|secrets?)$/;
 
 /** The longest guess, so that a real question gets a real answer. */
 const GUESS = 3;
@@ -18,8 +18,8 @@ export class Riddles {
 
   /** What the game says to TEXT, or nothing when that is not about it. */
   answer(text: string): Answer | undefined {
-    if (ASKERS.includes(text)) return this.ask();
-    if (text === "hint") return this.hint();
+    if (/\bhints?\b/.test(text)) return this.hint();
+    if (ASKS.test(text)) return this.ask();
 
     return this.guess(text);
   }
@@ -28,13 +28,15 @@ export class Riddles {
     if (this.asked === name) this.asked = undefined;
   }
 
+  get isOver(): boolean {
+    return this.found.size >= SECRET_COUNT;
+  }
+
   /** What stands below a secret that was found. */
   get progress(): string[] {
     const count = `Secret ${this.found.size} of ${SECRET_COUNT}`;
 
-    return this.found.size < SECRET_COUNT
-      ? [count]
-      : [count, "You found them all. The egg is safe with you."];
+    return this.isOver ? [count, "You found them all. The egg is safe with you."] : [count];
   }
 
   /** The next one after the last, so that "another" never repeats it at once. */
@@ -59,9 +61,12 @@ export class Riddles {
 
   /** "A turtle" is as right as "turtle". */
   private guess(text: string): Answer | undefined {
-    const words = text.split(/\s+/);
-    const isRight = words.length <= GUESS && words.some((word) => nameOf(word) === this.asked);
+    const words = text.split(/\s+/).map(nameOf);
+    const { asked } = this;
 
-    return this.asked && isRight ? secret(this.asked, "", false) : undefined;
+    // A line that begins with the word is the command itself, with all that belongs to it.
+    if (!asked || words[0] === asked) return undefined;
+
+    return words.length <= GUESS && words.includes(asked) ? secret(asked, "", false) : undefined;
   }
 }

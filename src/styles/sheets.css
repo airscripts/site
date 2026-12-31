@@ -224,6 +224,10 @@
     color: HighlightText;
     forced-color-adjust: none;
   }
+
+  .portrait b {
+    forced-color-adjust: none;
+  }
 }
 
 /* Every page has the same five parts, and the rows line up however long the words are. */
@@ -273,6 +277,7 @@
 
 .creatures h3 {
   margin: 0;
+  overflow-wrap: anywhere;
   font: 1.5rem/1 var(--font-pixel);
   letter-spacing: 0;
 }
@@ -652,7 +657,21 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
+}
 
+/* The longest name needs its room, or the three stand below each other. */
+@container game (max-width: 24rem) {
+  #guide .choice {
+    gap: 0.25rem;
+  }
+
+  #guide .choice label {
+    padding: 0;
+    font-family: var(--font-text);
+  }
+}
+
+@container game (max-width: 18rem) {
   #guide .choice {
     grid-template-columns: minmax(0, 1fr);
   }

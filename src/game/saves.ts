@@ -46,4 +46,5 @@ export function adopt(saved: Book, { sound, music, easy, calm }: Book): Book {
 export const forget = (own: Book) => adopt(emptyBook(), own);
 
 /** Whether BOOK holds anything that one would miss. */
-export const hasProgress = ({ runs, achievements }: Book) => runs > 0 || achievements.length > 0;
+export const hasProgress = ({ runs, achievements, keepsakes }: Book) =>
+  runs > 0 || achievements.length > 0 || keepsakes.length > 0;

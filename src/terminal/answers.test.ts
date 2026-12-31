@@ -70,6 +70,15 @@ describe("the riddles", () => {
     expect(say("Hint!").parts[0]).toBe('It starts with "4" and is 2 characters long.');
   });
 
+  test("are asked for in one's own words, too", () => {
+    const { say } = playWith();
+    const first = say("give me a riddle").parts[0];
+
+    expect(first).toBe(playWith().say("riddle").parts[0]);
+    expect(say("hint please").parts[0]).toMatch(/^It starts with/);
+    expect(say("another riddle").parts[0]).not.toBe(first);
+  });
+
   test("a wrong guess and a question are answered as ever", () => {
     const { say } = playWith();
 
@@ -77,6 +86,15 @@ describe("the riddles", () => {
     expect(say("projects")).toEqual(ask("projects"));
     expect(say("lorem").parts[0]).toMatch(/do not know/);
     expect(say("do you know a marmot in the alps").secret).toBeUndefined();
+  });
+
+  test("a command stays a command while its own riddle is open", () => {
+    for (const line of ["git blame", "cowsay hello", "make sandwich", "make a game"]) {
+      const { say } = playWith(SECRET_NAMES.filter((name) => !line.startsWith(name)));
+
+      say("riddle");
+      expect(say(line), line).toEqual(ask(line));
+    }
   });
 
   test("end when everything is found", () => {

@@ -69,6 +69,23 @@ test.describe("the menu on phones", () => {
     await expect(burger).toBeFocused();
   });
 
+  test("closes in the middle of a picture without an error", async ({ page }) => {
+    const errors: string[] = [];
+
+    page.on("pageerror", ({ message }) => errors.push(message));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+
+    for (let turn = 0; turn < 6; turn += 1) {
+      await page.locator("#burger").click();
+      await page.waitForTimeout(150);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(60);
+    }
+
+    expect(errors).toEqual([]);
+  });
+
   test("leads to a section of the same page and gets out of the way", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Menu", exact: true }).click();

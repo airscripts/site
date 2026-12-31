@@ -231,7 +231,7 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
       }
     }
 
-    if (secret) suggest(["riddle", "help", "projects"]);
+    if (secret) suggest([riddles.isOver ? "play" : "riddle", "help", "projects"]);
     else if (next) suggest(next);
 
     if (action && action !== "clear") await act(action);

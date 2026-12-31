@@ -118,6 +118,14 @@ test("a riddle leads to a secret, and a hint to the riddle", async ({ page }) =>
   ).toBeVisible();
 });
 
+test("an answer can be read above the keyboard of a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 315 });
+  await page.goto("/terminal/");
+  await ask(page, "riddle");
+
+  await expect(log(page).getByText("The answer to life")).toBeInViewport({ ratio: 1 });
+});
+
 test("the terminal fills the screen, with nothing behind it", async ({ page }) => {
   await page.goto("/terminal/");
 

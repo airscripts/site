@@ -76,6 +76,9 @@ test.describe("with less motion", () => {
   test("the picture stands still and the theme changes at once", async ({ page }) => {
     await page.goto("/");
 
+    // The buttons in the picture come with it.
+    await expect(page.locator("button.pyro")).toBeVisible();
+
     const canvas = page.locator("canvas.landscape");
     const picture = () => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
     const before = await picture();

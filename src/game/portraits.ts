@@ -4,7 +4,8 @@ import { BOSSES } from "./bosses";
 import type { Creature } from "./creatures";
 import type { Guest } from "./happenings";
 import { paintHazard } from "./hazards";
-import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
+import type { KeepsakeName } from "./keepsakes";
+import { RELICS } from "./relics";
 import { drawGuest } from "./signs";
 import { drawSprite } from "../world/sprite";
 
@@ -26,7 +27,7 @@ function prepare(canvas: HTMLCanvasElement) {
 
 /** Paints what one can keep, as large as the animals. */
 export function paintKeepsake(canvas: HTMLCanvasElement, keepsake: KeepsakeName) {
-  drawSprite(prepare(canvas), KEEPSAKES[keepsake].parts, MIDDLE, GROUND, 1.7);
+  drawSprite(prepare(canvas), RELICS[keepsake], MIDDLE, GROUND, 1.7);
 }
 
 /** Paints CREATURE as a whole, looking the way it does in the game. */

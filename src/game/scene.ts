@@ -9,6 +9,7 @@ import { METER } from "./pace";
 import { pixelFont } from "./font";
 import { moodAt, nextAt } from "./moods";
 import { Lava } from "./lava";
+import { RELICS } from "./relics";
 import type { Event, Run } from "./run";
 import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
@@ -27,7 +28,6 @@ import {
 import { feather } from "../world/feather";
 import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
-import { KEEPSAKES } from "./keepsakes";
 import { zoneAt } from "./zones";
 
 /** How many units one wants to see at least, across and upwards. */
@@ -385,7 +385,7 @@ export class Scene {
             drawSprite(inner, legend(), middle, ground, scale * LEGEND_SIZE),
           );
         } else if (thing.kind === "keepsake") {
-          const { parts } = KEEPSAKES[thing.keepsake];
+          const parts = RELICS[thing.keepsake];
 
           sprites.sign(context, x, y, thing.keepsake, (inner, middle, ground, scale) =>
             drawSprite(inner, parts, middle, ground, scale * LEGEND_SIZE),

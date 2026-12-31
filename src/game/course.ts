@@ -74,14 +74,14 @@ interface Legend {
 }
 
 /** Something to keep, which lies as high as a Legendary Feather. */
-interface Find {
+interface Relic {
   kind: "keepsake";
   keepsake: KeepsakeName;
   x: number;
   above: number;
 }
 
-export type Thing = Obstacle | Feather | Gift | Visit | Ember | Legend | Find;
+export type Thing = Obstacle | Feather | Gift | Visit | Ember | Legend | Relic;
 
 /** The first boss comes at this meter, and the next ones so many meters after a fight, or up to that
  * many more. */
@@ -452,7 +452,7 @@ export class Course {
     const { random } = this;
     const extras: Thing[] = [];
     const land = zoneAt(meters, this.road);
-    const isInside = meters > land.from + DEEP;
+    const isInside = meters > DEEP && zoneAt(meters - DEEP, this.road) === land;
     const keepsake = this.wanted.find((name) => KEEPSAKES[name].zone === land.name);
 
     if (keepsake && isInside) {

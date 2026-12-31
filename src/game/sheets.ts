@@ -292,8 +292,17 @@ export function showChapters(list: HTMLElement, { story }: Book) {
   list.replaceChildren(...lines);
 }
 
+interface Page {
+  picture: HTMLCanvasElement;
+  found: boolean;
+  name: string;
+  kind: string;
+  text: string;
+  note: string;
+}
+
 /** One page of the Field Guide. What is not FOUND yet has the same parts, but only an outline. */
-function page(picture: HTMLCanvasElement, found: boolean, [name, kind, text, note]: string[]) {
+function pageOf({ picture, found, name, kind, text, note }: Page) {
   const line = element("li", "", found ? "met" : "");
   const frame = element("div", "", "portrait");
 
@@ -323,9 +332,16 @@ export function showCreatures(list: HTMLElement, { seen }: Book) {
 
     paintPortrait(portrait, creature);
 
-    return times > 0
-      ? page(portrait, true, [name, kind, text, met])
-      : page(portrait, false, ["Unknown", "A Rumor", rumor, "Not met yet"]);
+    const known = { found: true, name, kind, text, note: met };
+    const unknown = {
+      found: false,
+      name: "Unknown",
+      kind: "A Rumor",
+      text: rumor,
+      note: "Not met yet",
+    };
+
+    return pageOf({ picture: portrait, ...(times > 0 ? known : unknown) });
   });
 
   list.replaceChildren(...lines);
@@ -339,9 +355,11 @@ export function showKeepsakes(list: HTMLElement, { keepsakes }: Book) {
 
     paintKeepsake(picture, keepsake);
 
-    return keepsakes.includes(keepsake)
-      ? page(picture, true, [name, placeOf(zone), text, "Found"])
-      : page(picture, false, ["Unknown", placeOf(zone), CLUE, "Not found yet"]);
+    const kind = placeOf(zone);
+    const known = { found: true, name, text, note: "Found" };
+    const unknown = { found: false, name: "Unknown", text: CLUE, note: "Not found yet" };
+
+    return pageOf({ picture, kind, ...(keepsakes.includes(keepsake) ? known : unknown) });
   });
 
   list.replaceChildren(...lines);

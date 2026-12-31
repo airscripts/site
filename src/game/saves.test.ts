@@ -52,5 +52,6 @@ describe("a save", () => {
 
   it("is worth a question only where something would be lost", () => {
     expect([hasProgress(played), hasProgress(forget(played))]).toEqual([true, false]);
+    expect(hasProgress({ ...emptyBook(), keepsakes: ["key"] })).toBe(true);
   });
 });

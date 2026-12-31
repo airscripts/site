@@ -123,8 +123,9 @@ export class Menus {
 
     for (const input of document.querySelectorAll<HTMLInputElement>('[name="page"]')) {
       input.addEventListener("change", () => {
-        for (const page of ["creatures", "keepsakes", "powers-page"])
+        for (const page of ["creatures", "keepsakes", "powers-page"]) {
           find(page).hidden = page !== input.value;
+        }
       });
     }
 
