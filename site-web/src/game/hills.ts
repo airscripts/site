@@ -1,6 +1,7 @@
 import { blend } from "../world/color";
 import { clamp, mix, noise } from "../world/math";
-import { crownsAt, drawForest, type Forest, type Hill } from "../world/plants";
+import { crownsAt, type Forest, type Hill, type Outlook, paintForest } from "../world/plants";
+import type { Row as Strip } from "../world/strip";
 import type { View } from "../world/view";
 import { METER } from "./pace";
 import { ENDLESS, lapAt, type Road, zoneAt, type ZoneName } from "./zones";
@@ -129,7 +130,7 @@ const SNOW: Record<Row, readonly [from: number, most: number]> = {
 const EDGE = 26;
 
 /** The outline of a row of ZONE at a point of its own way. */
-export const zoneHill = (view: View, zone: ZoneName, forest: Forest, at: number): Hill => {
+export const zoneHill = (view: Outlook, zone: ZoneName, forest: Forest, at: number): Hill => {
   const { height, unit, colors } = view;
   const { layer, base, seed } = forest;
 
@@ -166,7 +167,7 @@ export const zoneHill = (view: View, zone: ZoneName, forest: Forest, at: number)
 /** Tells in which land something stands that came into sight on the right, as the plants do. */
 export class Border {
   constructor(
-    private readonly view: View,
+    private readonly view: Pick<View, "width" | "unit">,
     private readonly scale: number,
     private readonly speed: number,
     private readonly road: Road,
@@ -195,81 +196,98 @@ export class Border {
   }
 }
 
-/** Draws one of the rows of hills. Each land has a skyline of its own, which comes in from the right.
+/** What decides which land stands where. The story learns only on the way where the next one begins. */
+const formOf = (scale: number, { zones }: Road, still?: ZoneName) =>
+  `${scale} ${still ?? ""} ${zones.map(({ name, from }) => name + from).join()}`;
+
+/** One of the rows of hills. Each land has a skyline of its own, which comes in from the right.
  * Where nothing moves by, all of it belongs to the land STILL. */
-export function drawHills(
-  view: View,
+export const hillsRow = (
   forest: Forest,
   scale: number,
   road: Road = ENDLESS,
   still?: ZoneName,
-) {
-  const border = new Border(view, scale, forest.speed, road, still);
+): Strip => ({
+  name: forest.layer,
+  speed: forest.speed,
+  form: formOf(scale, road, still),
 
-  drawForest(view, forest, (at) => {
-    const { zone, before, amount } = border.at(at);
-    const hill = zoneHill(view, zone, forest, at);
+  paint: (easel) => {
+    const border = new Border(easel, scale, forest.speed, road, still);
 
-    if (amount === 1) return hill;
+    return paintForest(easel, forest, (at) => {
+      const { zone, before, amount } = border.at(at);
+      const hill = zoneHill(easel, zone, forest, at);
 
-    const last = zoneHill(view, before, forest, at);
-    const part = smooth(amount);
+      if (amount === 1) return hill;
 
-    // A pillar that reaches the roof would become a wall on the way.
-    const least = view.height * 0.3;
+      const last = zoneHill(easel, before, forest, at);
+      const part = smooth(amount);
 
-    return {
-      ...hill,
-      top: mix(Math.max(least, last.top), Math.max(least, hill.top), part),
-      land: mix(last.land, hill.land, part),
-    };
-  });
-}
+      // A pillar that reaches the roof would become a wall on the way.
+      const least = easel.height * 0.3;
+
+      return {
+        ...hill,
+        top: mix(Math.max(least, last.top), Math.max(least, hill.top), part),
+        land: mix(last.land, hill.land, part),
+      };
+    });
+  },
+});
+
+/** How fast the leaves above move, compared with the ground. */
+const CANOPY = 0.45;
 
 /** The leaves of the giants above, with vines. */
-export function drawCanopy(view: View, scale: number, road: Road = ENDLESS, still?: ZoneName) {
-  const { context, width, height, unit, colors, offset } = view;
-  const speed = 0.45;
-  const shift = Math.round(offset * speed);
-  const border = new Border(view, scale, speed, road, still);
-  const strand = 27 * unit;
+export const canopyRow = (scale: number, road: Road = ENDLESS, still?: ZoneName): Strip => ({
+  name: "canopy",
+  speed: CANOPY,
+  // The longest vine hangs from the lowest leaves.
+  band: [0, 0.6],
+  form: formOf(scale, road, still),
 
-  for (let x = 0; x < width; x += 1) {
-    const at = x + shift;
-    const { zone, before, amount } = border.at(at);
-    const part = zone === "jungle" ? amount : before === "jungle" ? 1 - amount : 0;
+  paint: (easel) => (context, from, to) => {
+    const { height, unit, colors } = easel;
+    const border = new Border(easel, scale, CANOPY, road, still);
+    const strand = 27 * unit;
 
-    if (part <= 0) continue;
+    for (let at = from; at < to; at += 1) {
+      const { zone, before, amount } = border.at(at);
+      const part = zone === "jungle" ? amount : before === "jungle" ? 1 - amount : 0;
 
-    const leaves =
-      Math.abs(Math.sin(at / (7 * unit))) * 5 + Math.abs(Math.sin(at / (17 * unit))) * 8;
-    const low = Math.round((height * 0.03 + leaves * unit) * smooth(part));
+      if (part <= 0) continue;
 
-    context.fillStyle = colors.near;
-    context.fillRect(x, 0, 1, low);
-    context.fillStyle = colors.nearLit;
-    context.fillRect(x, low - Math.round(unit), 1, Math.max(1, Math.round(unit)));
+      const leaves =
+        Math.abs(Math.sin(at / (7 * unit))) * 5 + Math.abs(Math.sin(at / (17 * unit))) * 8;
+      const low = Math.round((height * 0.03 + leaves * unit) * smooth(part));
 
-    const index = Math.floor(at / strand);
-    const middle = Math.round((index + 0.2 + noise(index + 5) * 0.6) * strand);
+      context.fillStyle = colors.near;
+      context.fillRect(at, 0, 1, low);
+      context.fillStyle = colors.nearLit;
+      context.fillRect(at, low - Math.round(unit), 1, Math.max(1, Math.round(unit)));
 
-    if (part < 1 || noise(index + 21) < 0.62 || Math.abs(at - middle) > 1.5 * unit) continue;
+      const index = Math.floor(at / strand);
+      const middle = Math.round((index + 0.2 + noise(index + 5) * 0.6) * strand);
 
-    const long = height * (0.1 + noise(index + 9) * 0.2);
-    const isStem = Math.abs(at - middle) < 0.5 * unit;
+      if (part < 1 || noise(index + 21) < 0.62 || Math.abs(at - middle) > 1.5 * unit) continue;
 
-    context.fillStyle = isStem ? colors.near : colors.nearLit;
+      const long = height * (0.1 + noise(index + 9) * 0.2);
+      const isStem = Math.abs(at - middle) < 0.5 * unit;
 
-    if (isStem) context.fillRect(x, 0, 1, Math.round(low + long));
-    else {
-      for (let down = low; down < low + long; down += Math.round(7 * unit)) {
-        const y = at < middle ? down : down + Math.round(3.5 * unit);
+      context.fillStyle = isStem ? colors.near : colors.nearLit;
 
-        context.fillRect(x, y, 1, Math.round(2 * unit));
+      if (isStem) context.fillRect(at, 0, 1, Math.round(low + long));
+      else {
+        for (let down = low; down < low + long; down += Math.round(7 * unit)) {
+          const y = at < middle ? down : down + Math.round(3.5 * unit);
+
+          context.fillRect(at, y, 1, Math.round(2 * unit));
+        }
       }
     }
-  }
-}
+  },
+});
 
 /** Pieces of land that hang in the sky of Beyond, each with grass on top and roots below. */
 export function drawIslands(

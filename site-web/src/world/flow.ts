@@ -16,6 +16,9 @@ export interface Reading {
   normalY: number;
 }
 
+/** Beyond this, as the square of `out`, a place is too far away to be read. */
+const FAR = 2;
+
 /** A smooth curve through joints, which can tell where any place lies along and across it. */
 export class Flow {
   readonly box: Box;
@@ -24,6 +27,11 @@ export class Flow {
   private readonly ys: Float32Array;
   private readonly radii: Float32Array;
   private readonly distances: Float32Array;
+
+  /** The points of the curve that reach the row that was read last, in their order. */
+  private readonly near: Int16Array;
+  private nears = 0;
+  private row = NaN;
 
   constructor(
     joints: readonly Joint[],
@@ -36,6 +44,7 @@ export class Flow {
     this.ys = new Float32Array(count + 1);
     this.radii = new Float32Array(count + 1);
     this.distances = new Float32Array(count + 1);
+    this.near = new Int16Array(count + 1);
 
     for (let index = 0; index <= count; index += 1) {
       const at = (index / count) * last;
@@ -72,13 +81,32 @@ export class Flow {
     this.box = box;
   }
 
+  /** Pictures are read row by row, and most of a curve is too far above or below a row to matter. */
+  private turnTo(y: number) {
+    this.row = y;
+    this.nears = 0;
+
+    for (let index = 0; index <= this.count; index += 1) {
+      const high = y - this.ys[index]!;
+      const radius = this.radii[index]!;
+
+      if ((high * high) / (radius * radius) > FAR) continue;
+
+      this.near[this.nears] = index;
+      this.nears += 1;
+    }
+  }
+
   /** Fills READING for the place X, Y, or says that it is too far away. One object is reused,
    * because this runs for every pixel of every frame. */
   read(x: number, y: number, reading: Reading): boolean {
+    if (y !== this.row) this.turnTo(y);
+
     let nearest = Infinity;
     let at = 0;
 
-    for (let index = 0; index <= this.count; index += 1) {
+    for (let place = 0; place < this.nears; place += 1) {
+      const index = this.near[place]!;
       const wide = x - this.xs[index]!;
       const high = y - this.ys[index]!;
       const radius = this.radii[index]!;
@@ -90,7 +118,7 @@ export class Flow {
       }
     }
 
-    if (nearest > 2) return false;
+    if (nearest > FAR) return false;
 
     const before = Math.max(0, at - 1);
     const after = Math.min(this.count, at + 1);

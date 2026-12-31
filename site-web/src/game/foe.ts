@@ -1,23 +1,20 @@
 import { BEAST_FRAMES } from "../world/beasts";
-import { drawSprite } from "../world/sprite";
 import { YELLOW } from "../world/palette";
 import type { Particles } from "../world/particles";
 import type { View } from "../world/view";
 import { clamp, ease } from "../world/math";
 import { DRIFTS, FLIES, type Hazard, liftOf, widthOf } from "./bodies";
-import type { Boss } from "./bosses";
+import { type Boss, BOSSES } from "./bosses";
 import type { Obstacle } from "./course";
 import type { Run } from "./run";
-import { ember, EMBER_FRAMES } from "./signs";
-import type { Sprites } from "./sprites";
+import { EMBER_FRAMES } from "./signs";
+import { hazardSubjects, type Sprites } from "./sprites";
+import type { Subject } from "./subjects";
 
 /** How far it stands from the right edge, and how far from Pyro at most, in units. The rest of its
  * tail does not fit, but its head has room to throw something. */
 const EDGE = 44;
 const REACH = 440;
-
-/** One picture ahead of time for so many that are shown. */
-const PREPARES = 9;
 
 /** How long it takes to come and to go, and how long an ember flies, in seconds. */
 const ARRIVES = 0.9;
@@ -109,6 +106,20 @@ interface Place {
 /** How fast HAZARD and Pyro come together. */
 const closing = (run: Run, hazard: Hazard) => run.speed + (DRIFTS[hazard] ?? 0);
 
+/** All pictures of BOSS, of what it throws, and of what Pyro throws back. A roller is made of what
+ * lies around in its land, so it is painted once it is on the way. */
+function companyOf(boss: Boss): Subject[] {
+  const thrown = new Set(BOSSES[boss].rounds.flat(2));
+
+  thrown.delete("roller");
+
+  return [
+    ...Array.from({ length: BEAST_FRAMES }, (_, frame): Subject => ({ kind: "boss", boss, frame })),
+    ...Array.from({ length: EMBER_FRAMES }, (_, frame): Subject => ({ kind: "ember", frame })),
+    ...[...thrown].flatMap((hazard) => hazardSubjects(hazard, "meadow")),
+  ];
+}
+
 /** Shows the boss: how it comes, how it is hit, and how it leaves. */
 export class Foe {
   private boss: Boss | undefined;
@@ -128,7 +139,6 @@ export class Foe {
   private run: Run | undefined;
   /** Whether it stays where it is, for whoever wants less motion. */
   private isStill = false;
-  private drawn = 0;
 
   constructor(private readonly sprites: Sprites) {}
 
@@ -288,15 +298,10 @@ export class Foe {
     if (isSpat) this.charge = { hazard: thing.hazard, left: WINDS };
   }
 
-  /** Such a picture takes long to paint, so they are made before the boss is there. */
-  prepare(run: Run, { night }: View) {
-    if (!run.coming) return;
-
-    this.drawn += 1;
-
-    if (this.drawn % PREPARES === 0) {
-      this.sprites.prepareBoss(run.coming, (this.drawn / PREPARES) % BEAST_FRAMES, night);
-    }
+  /** Such pictures take long to paint, so they are made before the boss is there. Tells whether
+   * there was one to paint. */
+  prepare(run: Run, { night }: View): boolean {
+    return run.coming !== undefined && this.sprites.prepare(companyOf(run.coming), night);
   }
 
   /** Sparks of anger, and many more of them once it is beaten. */
@@ -404,14 +409,10 @@ export class Foe {
       const part = age / FLIGHT;
       const rise = from + (48 + height * 0.6 - from) * part + Math.sin(part * Math.PI) * 26;
 
-      this.sprites.sign(
-        context,
-        stand + (x - stand) * part,
-        ground - rise * scale,
-        `ember ${turn}`,
-        (inner, middle, feet, scale) =>
-          drawSprite(inner, ember(turn / EMBER_FRAMES), middle, feet, scale),
-      );
+      this.sprites.sign(context, stand + (x - stand) * part, ground - rise * scale, {
+        kind: "ember",
+        frame: turn,
+      });
     }
   }
 }

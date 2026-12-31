@@ -1,32 +1,21 @@
-import { Landscape } from "../world/landscape";
+import { FORESTS, Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
 import { FLIES, liftOf, tallOf, widthOf } from "./bodies";
 import { type Arrival, Foe } from "./foe";
 import { SPOILS } from "./bosses";
-import type { Obstacle } from "./course";
-import { drawCanopy, drawHills, drawIslands } from "./hills";
+import type { Obstacle, Thing } from "./course";
+import { canopyRow, drawIslands, hillsRow } from "./hills";
 import { METER } from "./pace";
 import { pixelFont } from "./font";
 import { moodAt, nextAt } from "./moods";
 import { Lava } from "./lava";
-import { RELICS } from "./relics";
 import type { Event, Run } from "./run";
-import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
+import { type Look as PyroLook, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
-import { drawSprite, type SpritePart } from "../world/sprite";
-import {
-  doom,
-  DOOM_FRAMES,
-  drawGuest,
-  ember,
-  EMBER_FRAMES,
-  GUEST_FRAMES,
-  LEGEND_SIZE,
-  legend,
-  token,
-} from "./signs";
-import { feather } from "../world/feather";
-import { Sprites } from "./sprites";
+import { DOOM_FRAMES, EMBER_FRAMES, GUEST_FRAMES } from "./signs";
+import type { Painter } from "./painter";
+import { hazardSubjects, Sprites } from "./sprites";
+import type { Subject } from "./subjects";
 import { drawWeather } from "./weather";
 import { zoneAt } from "./zones";
 
@@ -40,22 +29,56 @@ const ROOMY = 560;
 /** Larger pictures take longer to paint than one frame lasts. */
 const LARGEST = 1.5;
 
-/** How large the last meteor is, compared with what lies on the way. */
-const DOOM = 1.4;
-
 /** From how far away a stone of the volcano is seen to fall. */
 const FALL = 185;
 
 /** One picture ahead of time for so many that are shown. */
 const PREPARES = 4;
 
-type Paint = Parameters<Sprites["sign"]>[4];
+/** Where nothing was missing, one looks again after so many pictures. */
+const LOOKS = 6;
 
-/** Its PARTS are built only when there is no picture of it yet. */
-const painter =
-  (parts: () => readonly SpritePart[]): Paint =>
-  (context, x, ground, scale) =>
-    drawSprite(context, parts(), x, ground, scale);
+const HILLS = Object.values(FORESTS);
+
+/** What one sees of something that Pyro can meet. */
+function subjectOf(thing: Exclude<Thing, Obstacle>, run: Run, time: number): Subject {
+  switch (thing.kind) {
+    case "feather":
+      return {
+        kind: "feather",
+        material: thing.isGold ? "gold" : run.worthOf(thing.x).material,
+      };
+    case "ember":
+      return { kind: "ember", frame: Math.floor(time * 12) % EMBER_FRAMES };
+    case "guest":
+      return {
+        kind: "guest",
+        guest: thing.guest,
+        frame: Math.floor(time * 9) % GUEST_FRAMES[thing.guest],
+      };
+    case "gift":
+      return { kind: "gift", power: thing.power };
+    case "keepsake":
+      return { kind: "keepsake", keepsake: thing.keepsake };
+    default:
+      return { kind: "legend" };
+  }
+}
+
+/** All pictures of THING, whatever it does. */
+function allOf(thing: Thing, run: Run): Subject[] {
+  if (thing.kind === "hazard") {
+    return hazardSubjects(thing.hazard, zoneAt(thing.x / METER, run.road).name);
+  }
+
+  const subject = subjectOf(thing, run, 0);
+
+  if (subject.kind !== "guest" && subject.kind !== "ember") return [subject];
+
+  const count = subject.kind === "guest" ? GUEST_FRAMES[subject.guest] : EMBER_FRAMES;
+
+  return Array.from({ length: count }, (_, frame) => ({ ...subject, frame }));
+}
 
 /** What decides how something looks right now. */
 interface Light {
@@ -68,13 +91,15 @@ interface Light {
 export class Scene {
   readonly landscape: Landscape;
 
-  private readonly sprites = new Sprites();
+  private readonly sprites: Sprites;
   private readonly scenery = new Scenery();
   private readonly lava = new Lava();
-  private readonly pyro = new Pyro(this.sprites);
-  private readonly foe = new Foe(this.sprites);
+  private readonly pyro: Pyro;
+  private readonly foe: Foe;
   private scale = 1;
   private drawn = 0;
+  /** The picture with which one looks again for something to paint. */
+  private nextLook = 0;
   private shaken = 0;
   private flashes: { x: number; y: number; text: string; age: number; sum: number }[] = [];
 
@@ -82,7 +107,13 @@ export class Scene {
     canvas: HTMLCanvasElement,
     /** The size of the picture, unless it fills what is around the canvas. */
     private readonly size?: { clientWidth: number; clientHeight: number },
+    /** Who paints ahead of time, unless there is only one picture. */
+    painter?: Painter,
   ) {
+    this.sprites = new Sprites(painter);
+    this.pyro = new Pyro(this.sprites);
+    this.foe = new Foe(this.sprites);
+
     this.landscape = new Landscape(canvas, {
       lights: { wide: 0.3, narrow: 0.4 },
       volcano: { wide: 0.68, narrow: 0.62 },
@@ -280,12 +311,12 @@ export class Scene {
   draw(
     run: Run,
     step: number,
-    { time, plumage, dark, calm, waiting, since = 0, posing = false }: Look,
+    { time, plumage, dark, calm, waiting, since = 0, posing = false }: Omit<PyroLook, "night">,
   ) {
     this.fit();
 
     const { landscape, sprites, scale, stand } = this;
-    const { view, volcano, particles } = landscape;
+    const { view, volcano, particles, strips } = landscape;
     const { context, ground } = view;
     const mood = moodAt(run.x / METER, dark, run.road);
     const { night, grass, sky, roof } = mood;
@@ -297,7 +328,7 @@ export class Scene {
 
     view.night = night;
     view.mood = mood;
-    view.pace = step * 30;
+    view.follow(step);
     landscape.toNight = mood.toNight;
     volcano.heat = happening === "eruption" ? strength : run.boss === "magma" ? 0.7 : 0;
 
@@ -308,12 +339,12 @@ export class Scene {
       drawRow: (forest) => {
         if (forest.layer === "hill") drawIslands(view, scale, calm ? 0 : time, run.road, still);
 
-        drawHills(view, forest, scale, run.road, still);
+        strips.draw(view, hillsRow(forest, scale, run.road, still));
       },
 
       drawProps: (palms) => {
-        drawRoof(view, roof);
-        drawCanopy(view, scale, run.road, still);
+        drawRoof(view, strips, roof);
+        strips.draw(view, canopyRow(scale, run.road, still));
         this.scenery.draw(view, scale, palms, still, run.road);
       },
     };
@@ -330,16 +361,16 @@ export class Scene {
     if (!posing) this.drawMeteor(run, calm ? 0 : time);
 
     const place = { view, scale, stand };
+    const look = { time, plumage, dark, night, calm, waiting, since, posing };
 
     if (!posing) {
       this.foe.follow(run, step, calm);
-      this.foe.prepare(run, view);
       if (!calm) this.foe.glow(place, particles, step);
     }
 
     if (!posing) {
       this.pyro.follow(run, step);
-      this.prepare(run, dark);
+      this.prepareLand(run, dark);
     }
 
     const light = { time, night, calm };
@@ -360,53 +391,10 @@ export class Scene {
         const sway = calm ? 0 : Math.sin(time * 4 + thing.x) * 1.5;
         const y = ground - (thing.above - 10 + sway) * scale;
 
-        if (thing.kind === "feather") {
-          const material = thing.isGold ? "gold" : run.worthOf(thing.x).material;
+        const subject = subjectOf(thing, run, calm ? 0 : time);
+        const isWalking = thing.kind === "guest" && thing.guest === "chicken";
 
-          sprites.sign(
-            context,
-            x,
-            y,
-            `feather ${material}`,
-            painter(() => feather(material)),
-          );
-        } else if (thing.kind === "ember") {
-          const turn = calm ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
-
-          sprites.sign(
-            context,
-            x,
-            y,
-            `ember ${turn}`,
-            painter(() => ember(turn / EMBER_FRAMES)),
-          );
-        } else if (thing.kind === "legend") {
-          sprites.sign(context, x, y, "legend", (inner, middle, ground, scale) =>
-            drawSprite(inner, legend(), middle, ground, scale * LEGEND_SIZE),
-          );
-        } else if (thing.kind === "keepsake") {
-          const parts = RELICS[thing.keepsake];
-
-          sprites.sign(context, x, y, thing.keepsake, (inner, middle, ground, scale) =>
-            drawSprite(inner, parts, middle, ground, scale * LEGEND_SIZE),
-          );
-        } else if (thing.kind === "gift") {
-          sprites.sign(
-            context,
-            x,
-            y,
-            thing.power,
-            painter(() => token(thing.power)),
-          );
-        } else {
-          const { guest } = thing;
-          const frame = Math.floor(time * 9) % GUEST_FRAMES[guest];
-          const feet = guest === "chicken" ? ground + 1 : y;
-
-          sprites.sign(context, x, feet, `${guest} ${frame}`, (inner, middle, ground, scale) =>
-            drawGuest(inner, guest, frame, middle, ground, scale),
-          );
-        }
+        sprites.sign(context, x, isWalking ? ground + 1 : y, subject);
       }
     }
 
@@ -415,7 +403,7 @@ export class Scene {
       if (!run.over) this.lava.draw(view, scale, calm ? 0 : time);
     }
 
-    this.pyro.draw(run, { time, plumage, dark, calm, waiting, since, posing }, place);
+    this.pyro.draw(run, look, place);
 
     // At the end it flows over whoever lost.
     if (run.over && !posing) this.lava.draw(view, scale, calm ? 0 : time);
@@ -431,6 +419,32 @@ export class Scene {
     }
 
     this.drawFlashes(step);
+
+    if (posing || this.drawn < this.nextLook) return;
+
+    while (sprites.takeTurn()) {
+      if (this.prepareSprites(run, look)) continue;
+
+      this.nextLook = this.drawn + LOOKS;
+      break;
+    }
+  }
+
+  /** What will be needed first is painted first: a boss, Pyro, and whatever is on the way. Tells
+   * whether there was something to paint. */
+  private prepareSprites(run: Run, look: PyroLook): boolean {
+    const { sprites } = this;
+    const { view } = this.landscape;
+
+    if (this.foe.prepare(run, view) || this.pyro.prepare(run, look)) return true;
+
+    for (const thing of run.things) {
+      if (thing.x > run.x && sprites.prepare(allOf(thing, run), view.night)) return true;
+    }
+
+    const next = nextAt(run.x / METER, look.dark, run.road);
+
+    return next !== undefined && sprites.anticipate(next.shade.night);
   }
 
   /** While Pyro runs through the valley, what ends the age of the dinosaurs comes down behind. */
@@ -443,34 +457,31 @@ export class Scene {
     const { context, width, ground } = this.landscape.view;
     const frame = Math.floor(time * 11) % DOOM_FRAMES;
 
-    sprites.sign(
-      context,
-      width * (0.62 - part * 0.5),
-      ground * part * 0.66,
-      `doom ${frame}`,
-      (inner, middle, feet, scale) => drawSprite(inner, doom(frame), middle, feet, scale * DOOM),
-    );
+    sprites.sign(context, width * (0.62 - part * 0.5), ground * part * 0.66, {
+      kind: "doom",
+      frame,
+    });
   }
 
   /** What the next place shows is painted before Pyro gets there, one picture now and then. */
-  private prepare(run: Run, dark: boolean) {
+  private prepareLand(run: Run, dark: boolean) {
     this.drawn += 1;
 
     const next = nextAt(run.x / METER, dark, run.road);
 
     if (!next || this.drawn % PREPARES !== 0) return;
 
-    const { landscape, scenery, sprites } = this;
-    const { zone, shade } = next;
+    const { landscape, scenery } = this;
+    const { zone, shade, now } = next;
+    const { view, strips } = landscape;
+    const forest = HILLS[(this.drawn / PREPARES) % HILLS.length]!;
 
-    const { now } = next;
-    const isPainted =
-      landscape.prepare(shade) ||
-      scenery.prepare(landscape.view, [zone, now.zone], [now.shade, shade]);
+    // The hills move on, so they are brought up to date until they are seen.
+    strips.prepare(view, hillsRow(forest, this.scale, run.road), shade);
 
-    if (isPainted) return;
-
-    sprites.anticipate(shade.night);
+    if (!landscape.prepare(shade)) {
+      scenery.prepare(view, [zone, now.zone], [now.shade, shade]);
+    }
   }
 
   private place(run: Run, x: number, above: number) {

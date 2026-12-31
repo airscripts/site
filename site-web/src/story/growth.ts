@@ -57,6 +57,7 @@ export class Growth {
     const before = this.value;
 
     landscape.fit(cell);
+    view.follow(step);
     this.way = Math.min(1, this.way + step / SECONDS);
     this.value = mix(this.from, this.goal, ease(this.way));
 

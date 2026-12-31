@@ -18,6 +18,8 @@ interface Stone extends Place {
   speedY: number;
   radius: number;
   trail: Place[];
+  /** How many usual steps ago the last place of the trail was left. */
+  since: number;
 }
 
 const EMBER = "#ff7a3c";
@@ -80,6 +82,7 @@ export class Particles {
       speedY: -1.9 - Math.random() * 1.7,
       radius: 1 + Math.random() * 1.3,
       trail: [],
+      since: 1,
     });
   }
 
@@ -94,8 +97,14 @@ export class Particles {
   /** Burning stones trail light, and burst in the meadow. */
   drawStones({ brush, unit, ground, pace }: View) {
     for (const stone of this.stones) {
-      stone.trail.unshift({ x: stone.x, y: stone.y });
-      stone.trail.length = Math.min(stone.trail.length, TRAIL);
+      // As long on a fast screen as on a slow one.
+      if (stone.since >= 1) {
+        stone.trail.unshift({ x: stone.x, y: stone.y });
+        stone.trail.length = Math.min(stone.trail.length, TRAIL);
+        stone.since %= 1;
+      }
+
+      stone.since += pace;
       stone.x += stone.speedX * unit * pace;
       stone.y += stone.speedY * unit * pace;
       stone.speedY += 0.075 * pace;

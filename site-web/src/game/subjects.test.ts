@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { STAGES } from "./growth";
-import { raptorName } from "./sprites";
+import { raptorName } from "./subjects";
 
 it("never takes the picture of one stage for another", () => {
   // As large as they are seen: a young Pyro is stout, which makes two stages nearly equal.

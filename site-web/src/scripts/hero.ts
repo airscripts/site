@@ -128,6 +128,7 @@ export function startHero() {
     if (scrollY >= innerHeight && !still) return;
 
     landscape.fit(cellSize());
+    view.follow(step);
 
     if (!still) {
       eruption.update(step);

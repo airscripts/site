@@ -3,6 +3,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) with some edits,
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).  
 
+# 2.0.1
+
+## What's Changed
+* perf: draw the game and every scene as often as the screen can show it, up to 120 times a second
+* perf: paint animals ahead of time in a thread of their own, and only the part of the land that comes into sight
+* fix: move by the same way in every picture
+
+**Full Changelog**: https://github.com/airscripts/site/compare/2.0.0...2.0.1
+
 # 2.0.0
 
 ## What's Changed

@@ -38,6 +38,9 @@ export interface Mood {
 /** What a picture needs to know about the view that it is painted for. */
 export type Easel = Pick<View, "width" | "height" | "unit" | "narrow" | "colors" | "night">;
 
+/** The speeds of what flies count in steps, of which there are so many in a second. */
+const USUAL = 30;
+
 /** One canvas with its size, its colors, and how far the landscape has moved. */
 export class View implements Size {
   readonly brush: Brush;
@@ -73,6 +76,16 @@ export class View implements Size {
 
   get context() {
     return this.brush.context;
+  }
+
+  /** The name of the light that the colors were made for. */
+  get light() {
+    return this.painted ?? "";
+  }
+
+  /** Sets the pace of a picture that comes STEP seconds after the last one. */
+  follow(step: number) {
+    this.pace = step * USUAL;
   }
 
   /** Whether there is room only for a tall picture. */

@@ -28,11 +28,15 @@ be tested without a browser, and why the same Pyro stands on every page.
 2. A script looks for its part of the page and starts, or does nothing when the part is not there.
 3. One clock (`scripts/clock.ts`) gives all drawings the time. A drawing rests while it is out of sight,
    and stands still for whoever asks for less motion.
+4. The screen sets the pace (`scripts/rhythm.ts`): 120 pictures a second where it can show them, 60 where
+   that is too much work, and never fewer than 30 on purpose. So nothing may count pictures. Move things
+   by the seconds that have passed, or by `view.pace`.
 
 ## Speed
 
 - A picture is painted once and kept. Large ones are painted ahead, one in a task of its own, so that
   no task blocks the page.
+- What moves by is a strip (`world/strip.ts`): only the columns that come into sight are painted.
 - Styles of a page are part of its HTML. What only a dialog needs loads later.
 - A page may weigh 16 KB of HTML at most, compressed. A test in `tests/` holds that limit.
 - Nothing in the browser may import a value from `lib/posts.ts`, because that would load every post.

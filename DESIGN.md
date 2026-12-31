@@ -198,7 +198,8 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Jumping:** the knees bend, the legs push off and stay behind, are drawn up at the top, and reach
   for the ground, where the knees take the weight (`moves.ts`). This is only what one sees: the jump
   begins with the press.
-- **No stutter:** a picture is painted once, ahead of time, one in a few frames. A new light is a
+- **No stutter:** 120 pictures a second where the screen shows them, else 60, and never fewer than 30
+  on purpose. A picture is painted once, ahead of time, beside the page. A new light is a
   second set of pictures that fades over the first one, never a repainting in steps.
 - **Ember:** living fire with a pink rim, which tells it from the fire that hurts.
 - **Trophies:** every achievement has a cup with a sign of its own, in bronze, silver, or gold. There
