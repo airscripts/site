@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Prints the commit of a version that may go online: the one that is named, or else the newest.
+set -euo pipefail
+
+wanted="${1:-}"
+main="${2:-origin/main}"
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+if [[ -z "$wanted" ]]; then
+  # Reads the whole list, because leaving a pipe early would count as a failure.
+  wanted=$(git tag --merged "$main" --sort=-version:refname |
+    awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
+
+  [[ -n "$wanted" ]] || fail "There is no version on main yet."
+fi
+
+[[ "$wanted" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "\"$wanted\" is not a version, such as 2.0.0."
+
+commit=$(git rev-parse --verify --quiet "refs/tags/$wanted^{commit}") ||
+  fail "There is no tag $wanted."
+
+git merge-base --is-ancestor "$commit" "$main" ||
+  fail "Version $wanted is not on main, so nobody has reviewed it."
+
+echo "Version $wanted is commit $commit." >&2
+echo "commit=$commit"
