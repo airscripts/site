@@ -1,7 +1,7 @@
 import { clamp, ease, fraction, mix, smooth } from "../math";
 import type { Joint, Point } from "../shapes";
 import { head } from "./head";
-import { hindLeg } from "./leg";
+import { type Foot, hindLeg } from "./leg";
 import { between, claw, DARKEST, light, limb, lit, type Part, plume, shade } from "./parts";
 import { EMPTY, ink } from "./skins";
 
@@ -23,6 +23,10 @@ export interface Pose {
   sway?: number;
   /** Whether it still wears a piece of its egg. */
   shell?: boolean;
+  /** How far the body leans back around the hip, in radians: above 0, the chest is up. */
+  pitch?: number;
+  /** Where the near foot and the far one are while it takes no steps. */
+  feet?: readonly [near: Foot, far: Foot];
 }
 
 /** Below this age the tail has no feathers. */
@@ -61,6 +65,7 @@ const FINGERS = [
 export function body(pose: Pose): { parts: Part[]; mouth: Point } {
   const { age = 1, phase = 0, stride = 1, look = 0, jaw = 0 } = pose;
   const { flap = 0, blink = false, crouch = 0, sway = 0, shell = false } = pose;
+  const { pitch = 0, feet } = pose;
 
   const grown = ease(age);
   const aged = (young: number, adult: number) => mix(young, adult, grown);
@@ -73,7 +78,23 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
   const y = bob + drop - aged(0, 6.5);
 
   const hip: Point = [50, aged(39, 33.5) + y];
-  const spine = backbone();
+
+  /** Where a place on the body is once the body leans back. */
+  const lean = <Place extends readonly number[]>(place: Place): Place => {
+    if (pitch === 0) return place;
+
+    const [x = 0, y = 0, ...rest] = place;
+    const wide = x - hip[0];
+    const high = y - hip[1];
+
+    return [
+      hip[0] + wide * Math.cos(pitch) + high * Math.sin(pitch),
+      hip[1] + high * Math.cos(pitch) - wide * Math.sin(pitch),
+      ...rest,
+    ] as unknown as Place;
+  };
+
+  const spine = backbone().map(lean);
   const neck = spine.at(-1)!;
 
   const skull = head({
@@ -98,9 +119,17 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     size: size * 0.97,
     ground: 60.2,
     behind: true,
+    foot: feet?.[1],
   });
 
-  const nearLeg = hindLeg({ ...legs, hip, size, ground: 61.6, behind: false });
+  const nearLeg = hindLeg({
+    ...legs,
+    hip,
+    size,
+    ground: 61.6,
+    behind: false,
+    foot: feet?.[0],
+  });
 
   return {
     mouth: skull.mouth,
@@ -116,8 +145,8 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     };
 
     const calm = (bob + drop) * 0.45 + crouch * 16 - aged(0, 6.5);
-    const lean = run * 1.6;
-    const ahead = look * 1.6 + lean;
+    const forward = run * 1.6;
+    const ahead = look * 1.6 + forward;
 
     return [
       [aged(24, -14), aged(25, 12) + wave(1), 0.3],
@@ -128,7 +157,7 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
       [aged(48, 46), aged(33.6, 29.6) + y, aged(10.4, 8.8)],
       [aged(55, 57), aged(34, 31) + y, aged(10.8, 8.7)],
       [aged(61, 67), aged(31.4, 29.6) + y, aged(9.6, 9.2)],
-      [aged(65, 74.5) + lean * 0.5, aged(25.4, 23.4) + y * 0.9, aged(7.6, 6.9)],
+      [aged(65, 74.5) + forward * 0.5, aged(25.4, 23.4) + y * 0.9, aged(7.6, 6.9)],
       [aged(67.6, 79.4) + ahead * 0.6, aged(20, 16) + calm * 1.1 - crouch * 3.4, aged(6.6, 4.9)],
       [aged(70, 83.6) + ahead, aged(16, 9.8) + calm - Math.abs(look) * 0.3, aged(6, 4.3)],
     ];
@@ -201,7 +230,7 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     const width = aged(0.7, 1);
     const beat = Math.sin(phase * 2 - 0.8) * 0.05 * run;
 
-    const shoulder: Point = [aged(60, 69), aged(31, 27.5) + y];
+    const shoulder = lean<Point>([aged(60, 69), aged(31, 27.5) + y]);
 
     const elbow: Point = [
       shoulder[0] + mix(-9.5, -9, open) * size,

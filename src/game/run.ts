@@ -1,4 +1,4 @@
-import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, POSES, sized } from "./bodies";
+import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, liftOf, POSES, sized } from "./bodies";
 import { type Boss, type Fight, SPOILS } from "./bosses";
 import { Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
 import { type Stage, stageAt } from "./growth";
@@ -12,7 +12,8 @@ import { lapAt, zoneAt, type ZoneName } from "./zones";
 export const TICK = 1 / 120;
 
 const GRAVITY = 1650;
-const LEAP = 505;
+/** How fast the feet leave the ground. */
+export const LEAP = 505;
 /** Letting go early cuts the leap to this speed. */
 const HOP = 235;
 const FLAP = 250;
@@ -66,6 +67,9 @@ const QUAKE = 340;
 /** How near something has to come until the Golden Touch reaches it. */
 const GILDS = 260;
 
+/** So many usual feathers is a golden one worth. */
+export const GOLD_WORTH = 3;
+
 const CHICKS = 2;
 
 /** After hatching Pyro is small and a little slower, and grows in steps for so many seconds. */
@@ -99,7 +103,7 @@ export type Event =
   | { kind: "spell"; spell: Happening }
   | { kind: "zone"; zone: ZoneName }
   | { kind: "guest"; guest: Guest; x: number; above: number }
-  | { kind: "feather"; x: number; above: number; points: number }
+  | { kind: "feather"; x: number; above: number; points: number; isGold: boolean }
   | { kind: "smash"; x: number; above: number }
   | { kind: "power"; power: Power }
   | { kind: "grown"; stage: Stage }
@@ -126,6 +130,8 @@ export class Run {
   feathers = 0;
   nears = 0;
   smashed = 0;
+  /** How long this run goes on already. */
+  seconds = 0;
   /** How often the egg took a hit. */
   saves = 0;
   combo = 0;
@@ -188,7 +194,7 @@ export class Run {
   /** The feathers that warm the next egg. */
   private warming = 0;
   private isPacked: boolean;
-  /** How many eggs this run has used up. */
+  /** How many eggs that feathers warmed this run has used up. */
   private warmed = 0;
   private fellBy: Hazard | undefined;
   private stage = stageAt(0);
@@ -320,6 +326,9 @@ export class Run {
   /** Moves on by one TICK and tells what happened. */
   step(input: Input): Event[] {
     if (this.over) return [];
+
+    this.seconds += TICK;
+
     if (this.hatching) return this.hatch(this.hatching, input);
 
     // Slow time slows all but how quickly the powers run out.
@@ -542,7 +551,7 @@ export class Run {
         else if (thing.kind === "guest") this.greet(thing.guest, thing, events);
         else if (thing.kind === "ember") {
           if (this.boss) this.strike(this.boss, thing.x, thing.above, events);
-        } else this.gather(thing.x, thing.above, events);
+        } else this.gather(thing, events);
       }
 
       if (this.over || this.hatching) break;
@@ -591,7 +600,8 @@ export class Run {
     if (this.riding) return;
 
     const { x, hazard } = obstacle;
-    const gap = gapBetween(this.body, this.height, BODIES[hazard], x - this.x);
+    const across = x - this.x;
+    const gap = gapBetween(this.body, this.height - liftOf(hazard, across), BODIES[hazard], across);
 
     if (gap === undefined) return;
     if (gap < 0) return this.hit(obstacle, gone, events);
@@ -655,14 +665,14 @@ export class Run {
   /** Pyro falls, and what counts now is the egg that was kept warm. */
   private fall(hazard: Hazard) {
     this.fellBy = hazard;
-    this.hatching = new Hatching(this.warmed);
+    this.hatching = new Hatching(this.hatched);
 
-    // The one from the shop goes first, and what the feathers warm stays warm. Either way the next
-    // one takes more.
+    // The one from the shop goes first and costs nothing: what the feathers warm stays as warm.
     if (this.isPacked) this.isPacked = false;
-    else this.warming = 0;
-
-    this.warmed += 1;
+    else {
+      this.warming = 0;
+      this.warmed += 1;
+    }
 
     this.powers.clear();
     this.combo = 0;
@@ -679,10 +689,10 @@ export class Run {
     );
   }
 
-  private gather(x: number, above: number, events: Event[]) {
-    const points = 5 * this.multiplier;
-
-    const count = this.chicks > 0 ? 2 : 1;
+  private gather({ x, above, isGold = false }: Feather, events: Event[]) {
+    const worth = isGold ? GOLD_WORTH : 1;
+    const points = 5 * worth * this.multiplier;
+    const count = worth * (this.chicks > 0 ? 2 : 1);
 
     this.bareMeters ??= this.meters;
     this.feathers += count;
@@ -695,7 +705,7 @@ export class Run {
 
     this.points += points;
     this.build(1);
-    events.push({ kind: "feather", x, above, points });
+    events.push({ kind: "feather", x, above, points, isGold });
   }
 
   private take(power: Power, events: Event[]) {

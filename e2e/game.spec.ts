@@ -119,13 +119,37 @@ test("the leaderboard shows own runs among the rivals, and says who is invented"
   await expect(sheet.locator(".own")).toHaveText([/2,100/, /700/]);
   await expect(sheet).toContainText("invented in your browser");
 
-  await sheet.getByLabel("Today").check();
+  await sheet.getByLabel("Daily").check();
   await expect(sheet.locator("li")).toHaveCount(10);
   await expect(sheet.locator(".own")).toHaveCount(0);
 
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("button", { name: "Leaderboard" })).toBeFocused();
+});
+
+test("the best scores of both runs stand apart, and the stats add up the rest", async ({
+  page,
+}) => {
+  await remember(page, {
+    ...BOOK,
+    daily: { day: "2020-01-01", scores: [900], best: 1_800 },
+    totals: { seconds: 4_000, victories: 3 },
+  });
+
+  await page.goto("/game/");
+  await expect(page.locator("#best")).toHaveText(/Best Endless\s*2,100\s*Best Daily\s*1,800/);
+  await page.getByRole("button", { name: "Stats" }).click();
+
+  const stats = page.getByRole("dialog", { name: "Stats" });
+
+  await expect(stats).toContainText("1,800");
+  await expect(stats).toContainText("1 h 6 min");
+  await expect(stats.locator(".stats div")).toHaveCount(12);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "The Powers" }).click();
+  await expect(page.getByRole("dialog", { name: "The Powers" })).toContainText("Golden Touch");
 });
 
 test("new feathers can be worn only once they are won", async ({ page }) => {
@@ -222,10 +246,6 @@ test("settings stay, and records are deleted only after a second yes", async ({ 
   await page.goto("/game/");
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("switch", { name: /Easy Pace/ }).check();
-  await page.getByRole("button", { name: "The Powers" }).click();
-  await expect(page.getByRole("dialog", { name: "The Powers" })).toContainText("Golden Touch");
-  await page.keyboard.press("Escape");
-
   await page.getByRole("button", { name: "Delete Records" }).click();
   expect(await saved(page)).toMatchObject({ runs: 4, easy: true });
   await page.getByRole("button", { name: "Yes, Delete Them" }).click();
@@ -290,11 +310,8 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
     await page.goto("/game/");
     await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text);
 
-    for (const name of ["", "nest", "leaderboard", "awards", "settings", "guide"]) {
-      if (name === "guide") {
-        await page.locator('#ready [data-open="settings"]').click();
-        await page.locator('#settings [data-open="guide"]').click();
-      } else if (name) await page.locator(`#ready [data-open="${name}"]`).click();
+    for (const name of ["", "nest", "leaderboard", "stats", "awards", "settings", "guide"]) {
+      if (name) await page.locator(`#ready [data-open="${name}"]`).click();
 
       const wide = await page.evaluate((id) => {
         const box = document.getElementById(id || "ready")!;
@@ -316,7 +333,6 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
 
       expect(over, `${name || "ready"} at ${width}x${height}, ${text}%`).toBeLessThanOrEqual(0);
       if (name) await page.keyboard.press("Escape");
-      if (name === "guide") await page.locator("#settings .shut").click();
     }
 
     await page.locator('[data-start="endless"]').click();

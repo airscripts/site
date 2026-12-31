@@ -1,8 +1,8 @@
 import { pack, parse } from "../world/color";
 import { noise } from "../world/math";
 import { oval, polygon, type Shape, tube } from "../world/shapes";
-import { createCanvas } from "../world/stamp";
-import type { View } from "../world/view";
+import { createCanvas, type Picture, put } from "../world/stamp";
+import type { Shade, View } from "../world/view";
 import { METER } from "./pace";
 import { zoneAt, type ZoneName } from "./zones";
 
@@ -33,7 +33,7 @@ const tier = (up: number, half: number, high: number) =>
     [X + half, HIGH - up],
   ]);
 
-/** Three of each, so a row of them never looks copied. */
+/** So many of each that a row of them never looks copied: as KINDS says. */
 const SHAPES: Record<ZoneName, readonly (readonly Shape[])[]> = {
   meadow: [],
 
@@ -179,7 +179,7 @@ function formOf(shapes: readonly Shape[], unit: number): Form {
   return { width, height, tones };
 }
 
-function paint({ width, height, tones }: Form, { colors }: View): HTMLCanvasElement {
+function paint({ width, height, tones }: Form, { colors }: Shade): HTMLCanvasElement {
   const context = createCanvas(width, height);
   const image = context.createImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
@@ -194,30 +194,27 @@ function paint({ width, height, tones }: Form, { colors }: View): HTMLCanvasElem
   return context.canvas;
 }
 
+const KINDS = 3;
+
+/** Two places in two lights, and as many again for the next change. */
+const KEPT = KINDS * 8;
+
+const nameOf = (zone: ZoneName, kind: number, { name }: Shade) => `${zone} ${kind} ${name}`;
+
 /** Draws what stands along the way. Each thing belongs to the place it came into sight in, so a new
  * place comes in from the right. */
 export class Scenery {
-  private pictures = new Map<string, HTMLCanvasElement>();
-  private painted = "";
+  private readonly pictures = new Map<string, HTMLCanvasElement>();
 
   /** Finding the shapes takes long and depends only on the size, so new colors come quickly. */
-  private forms = new Map<string, Form>();
+  private readonly forms = new Map<string, Form>();
   private unit = 0;
 
   /** Where nothing moves by, all of them belong to the place STILL. */
-  draw(view: View, scale: number, palms: () => readonly HTMLCanvasElement[], still?: ZoneName) {
+  draw(view: View, scale: number, palms: () => readonly Picture[], still?: ZoneName) {
     const { context, width, height, unit, offset } = view;
-    const key = `${view.mood?.key} ${unit}`;
 
-    if (key !== this.painted) {
-      this.painted = key;
-      this.pictures.clear();
-    }
-
-    if (unit !== this.unit) {
-      this.unit = unit;
-      this.forms.clear();
-    }
+    this.fit(unit);
 
     const gap = 74 * unit;
     const shift = offset * SPEED;
@@ -226,29 +223,73 @@ export class Scenery {
     for (let index = first; index < first + width / gap + 3; index += 1) {
       const came = Math.max(0, (index * gap - width) / SPEED / scale / METER);
       const name = still ?? zoneAt(came).name;
-      const kind = Math.floor(noise(index + 4) * 3);
+      const kind = Math.floor(noise(index + 4) * KINDS);
       const picture = name === "meadow" ? palms()[kind]! : this.picture(name, kind, view);
       const x = index * gap + noise(index) * gap * 0.5 - shift;
 
-      context.drawImage(
+      put(
+        context,
         picture,
-        Math.round(x - picture.width / 2),
-        Math.round(height * 0.93 - picture.height),
+        Math.round(x - picture.canvas.width / 2),
+        Math.round(height * 0.93 - picture.canvas.height),
       );
     }
   }
 
-  private picture(zone: ZoneName, kind: number, view: View): HTMLCanvasElement {
-    const key = `${zone} ${kind}`;
-    const known = this.pictures.get(key);
+  /** Paints one thing that will be seen in the next light, and tells whether there was one. What
+   * stands in either place is seen in both lights while one turns into the other. */
+  prepare(view: View, zones: readonly ZoneName[], lights: readonly Shade[]): boolean {
+    this.fit(view.unit);
 
-    if (known) return known;
+    for (const zone of zones.filter((name) => name !== "meadow")) {
+      for (const shade of lights) {
+        for (let kind = 0; kind < KINDS; kind += 1) {
+          if (this.pictures.has(nameOf(zone, kind, shade))) continue;
 
-    const form = this.forms.get(key) ?? formOf(SHAPES[zone][kind]!, view.unit);
-    const made = paint(form, view);
+          this.paint(zone, kind, shade);
 
-    this.forms.set(key, form);
-    this.pictures.set(key, made);
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  private fit(unit: number) {
+    if (unit === this.unit) return;
+
+    this.unit = unit;
+    this.forms.clear();
+    this.pictures.clear();
+  }
+
+  private picture(zone: ZoneName, kind: number, { mood }: View): Picture {
+    const { from, to, amount } = mood!;
+
+    if (amount === 1) return { canvas: this.paint(zone, kind, to) };
+
+    return { canvas: this.paint(zone, kind, from), over: this.paint(zone, kind, to), amount };
+  }
+
+  private paint(zone: ZoneName, kind: number, shade: Shade): HTMLCanvasElement {
+    const name = nameOf(zone, kind, shade);
+    const known = this.pictures.get(name);
+
+    if (known) {
+      this.pictures.delete(name);
+      this.pictures.set(name, known);
+
+      return known;
+    }
+
+    const shape = `${zone} ${kind}`;
+    const form = this.forms.get(shape) ?? formOf(SHAPES[zone][kind]!, this.unit);
+    const made = paint(form, shade);
+
+    this.forms.set(shape, form);
+    this.pictures.set(name, made);
+    if (this.pictures.size > KEPT) this.pictures.delete(this.pictures.keys().next().value!);
 
     return made;
   }

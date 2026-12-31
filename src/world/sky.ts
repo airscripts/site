@@ -1,8 +1,8 @@
 import { isDithered } from "./brush";
 import { blend, pack, parse, tint } from "./color";
 import { clamp, ease, mix, noise } from "./math";
-import { createCanvas } from "./stamp";
-import type { View } from "./view";
+import { createCanvas, type Picture, put } from "./stamp";
+import type { Easel, View } from "./view";
 
 /** The sky has this many bands, which meet in a checkerboard. */
 const BANDS = 9;
@@ -29,7 +29,7 @@ export interface Lights {
   moon: Place;
 }
 
-export function paintSky({ width, height, colors }: View): HTMLCanvasElement {
+export function paintSky({ width, height, colors }: Easel): HTMLCanvasElement {
   const context = createCanvas(width, height);
   const image = context.createImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
@@ -62,7 +62,7 @@ export function paintSky({ width, height, colors }: View): HTMLCanvasElement {
 }
 
 /** One of four clouds: round lobes with light on top and shade below. */
-export function paintCloud({ unit, colors, night }: View, index: number): HTMLCanvasElement {
+export function paintCloud({ unit, colors, night }: Easel, index: number): HTMLCanvasElement {
   const width = Math.round((22 + index * 7) * unit);
   const height = Math.round((12 + index * 1.5) * unit);
   const context = createCanvas(width, height);
@@ -228,18 +228,20 @@ export function drawLights(view: View, lights: Lights, time: number) {
   if (view.night > 0.05) drawMoon(view, lights);
 }
 
-export function drawClouds(view: View, clouds: readonly HTMLCanvasElement[], time: number) {
+export function drawClouds(view: View, clouds: readonly Picture[], time: number) {
   const { context, width, height, unit, offset } = view;
 
   for (let index = 0; index < 6; index += 1) {
     const cloud = clouds[index % clouds.length]!;
-    const span = width + cloud.width * 2;
+    const wide = cloud.canvas.width;
+    const span = width + wide * 2;
     const drift = (time * (1.6 + index * 0.5) - offset * 0.04) * unit;
     const x = noise(index + 3) * span * 1.7 + drift;
 
-    context.drawImage(
+    put(
+      context,
       cloud,
-      Math.round((((x % span) + span) % span) - cloud.width),
+      Math.round((((x % span) + span) % span) - wide),
       Math.round(height * (0.04 + noise(index + 31) * 0.36)),
     );
   }

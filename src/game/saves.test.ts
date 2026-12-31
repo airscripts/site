@@ -24,14 +24,14 @@ describe("a save", () => {
     const save = JSON.parse(toSave(played)) as object;
     const others = ["", "no", "null", "[]", "{}", JSON.stringify(played)];
 
-    for (const text of [
-      ...others,
-      JSON.stringify({ ...save, game: "chess" }),
-      JSON.stringify({ ...save, version: 2 }),
-      JSON.stringify({ ...save, book: null }),
-      JSON.stringify({ ...save, book: [] }),
-    ]) {
-      expect(readSave(text), text.slice(0, 40)).toBeUndefined();
+    for (const text of [...others, JSON.stringify({ ...save, game: "chess" })]) {
+      expect(readSave(text), text.slice(0, 40)).toBe("other");
+    }
+
+    expect(readSave(JSON.stringify({ ...save, version: 2 }))).toBe("newer");
+
+    for (const book of [null, [], {}, { runs: "many" }]) {
+      expect(readSave(JSON.stringify({ ...save, book })), JSON.stringify(book)).toBe("empty");
     }
   });
 

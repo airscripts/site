@@ -1,14 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { BODIES, DRIFTS, gapBetween, isOverhead, LEGS, POSES, widthOf } from "./bodies";
+import {
+  BODIES,
+  DRIFTS,
+  gapBetween,
+  type Hazard,
+  isLobbed,
+  isOverhead,
+  isTall,
+  LEGS,
+  liftOf,
+  POSES,
+  widthOf,
+} from "./bodies";
 import { type Boss, BOSSES, HEALTH, healthOf, planFight, SPOILS } from "./bosses";
 import { Course, type Obstacle, type Thing } from "./course";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
 import { feathersFor, Hatching } from "./hatching";
-import { METER, speedAt } from "./pace";
+import { breath, METER, speedAt } from "./pace";
 import { dayOf, seedOf } from "./random";
-import { type Event, type Input, Run, TICK } from "./run";
+import { type Event, GOLD_WORTH, type Input, Run, TICK } from "./run";
 import { emptyKit } from "./shop";
 import { LAP, zoneAt, ZONES } from "./zones";
 
@@ -30,6 +42,9 @@ function plan(run: Run): Input {
 
   if (isOverhead(ahead.hazard)) return { jump: false, duck: secondsTo(ahead, 50) < 0.12 };
 
+  // Down, and down it stays until that one has passed.
+  if (isLobbed(ahead.hazard)) return { jump: false, duck: !run.grounded };
+
   const until = secondsTo(ahead, LEGS[1]);
   const across = (widthOf(ahead.hazard) + 34) / (run.speed + (DRIFTS[ahead.hazard] ?? 0));
   const air = run.happening === "moon" ? 0.5 : 0.3;
@@ -37,7 +52,10 @@ function plan(run: Run): Input {
 
   // Down again at once when the next one follows closely.
   const isPast = ahead.x + widthOf(ahead.hazard) / 2 < run.x + 20;
-  const isHurried = after !== undefined && isOverhead(after.hazard) && secondsTo(after, 50) < 0.35;
+  const isHurried =
+    after !== undefined &&
+    ((isOverhead(after.hazard) && secondsTo(after, 50) < 0.35) ||
+      (isLobbed(after.hazard) && secondsTo(after, 50) < 0.5));
 
   if (!run.grounded && isPast && isHurried) return { jump: false, duck: true };
 
@@ -48,7 +66,7 @@ function plan(run: Run): Input {
 function hunt(run: Run): Input {
   const input = plan(run);
   const isNear = ({ kind, x }: Thing) =>
-    kind === "hazard" && x > run.x - 20 && x < run.x + run.speed * 0.8;
+    kind === "hazard" && x > run.x - 90 && x < run.x + run.speed * 0.8 + 50;
 
   if (run.things.some(isNear)) return input;
 
@@ -79,9 +97,19 @@ function play(run: Run, meters: number, think: (run: Run) => Input): Event[] {
 /** The meter at which Pyro is grown. */
 const GROWN = 1_100;
 
-/** Runs until something of KIND is in the way, with the rest taken off it. */
+/** Takes everything off the way of RUN, now and later. */
+function clear(run: Run) {
+  Object.assign(run, {
+    course: { until: () => [], spellIn: () => undefined, fightIn: () => undefined },
+    things: [],
+  });
+
+  return run;
+}
+
+/** A run in front of HAZARD, with nothing else on the way. */
 function alone(hazard: Obstacle["hazard"], at = 300, from = 0): Run {
-  const run = new Run(1);
+  const run = clear(new Run(1));
 
   run.x = from * METER;
   run.step(REST);
@@ -133,9 +161,10 @@ describe("a course", () => {
     // Written out for the same reason as the first obstacles.
     expect(fights.slice(0, 2).map(({ boss, from }) => [boss, Math.round(from)])).toEqual([
       ["anky", 942],
-      ["ptera", 2376],
+      ["ptera", 2449],
     ]);
     expect(new Set(first.map(({ boss }) => boss)).size).toBe(first.length);
+    expect(fights.slice(0, 4).map(({ health }) => health)).toEqual([9, 11, 13, 13]);
 
     for (const { from, to } of fights) {
       expect(spells.some((spell) => spell.from < to && spell.to > from)).toBe(false);
@@ -218,6 +247,55 @@ describe("a course", () => {
     for (const thing of isUnder) expect(thing).toMatchObject({ above: 16 });
   });
 
+  it("brings from each boss what no other one has", () => {
+    const own = (Object.keys(BOSSES) as Boss[]).map((boss) => {
+      const others = (Object.keys(BOSSES) as Boss[]).filter((other) => other !== boss);
+      const known = new Set(others.flatMap((other) => BOSSES[other].rounds.flat(2)));
+
+      return new Set(BOSSES[boss].rounds.flat(2).filter((hazard) => !known.has(hazard))).size;
+    });
+
+    expect(Math.min(...own)).toBeGreaterThanOrEqual(2);
+  });
+
+  it("leaves room after the last thing of a fight, before the feathers and the next one", () => {
+    for (const boss of Object.keys(BOSSES) as Boss[]) {
+      const { throws, end } = planFight(boss, 1_200 * METER, 0, () => 0.4);
+      const last = throws.at(-1)!;
+
+      expect(last.x + last.way, boss).toBeLessThanOrEqual(end);
+      expect(end - last.x, boss).toBeGreaterThan(speedAt(1_200));
+    }
+  });
+
+  it("gives more time where one has to land first, or to jump high", () => {
+    expect(breath("rock", "boulder")).toBeGreaterThan(breath("high", "boulder"));
+    expect(breath("high", "pillar")).toBeGreaterThan(breath("high", "rock"));
+    expect(breath("rock", "pillar")).toBeGreaterThan(breath("rock", "rock"));
+    expect([isTall("pillar"), isTall("rock"), isTall("high")]).toEqual([true, false, false]);
+  });
+
+  it("puts golden feathers where the usual way does not lead, and pink ones where it does", () => {
+    const things = Array.from({ length: 20 }, (_, seed) => new Course(seed).until(60_000)).flat();
+    const feathers = things.filter((thing) => thing.kind === "feather");
+    const gold = feathers.filter(({ isGold }) => isGold);
+    const part = gold.length / feathers.length;
+
+    expect(part).toBeGreaterThan(0.2);
+    expect(part).toBeLessThan(0.5);
+
+    // High up they need a flap or a jump over a ptero, and low ones lie close to something.
+    for (const { x, above } of gold) {
+      const isClose = things.some(
+        (thing) =>
+          thing.kind === "hazard" &&
+          Math.abs(thing.x - x) < widthOf(thing.hazard) / 2 + 40 + 12 + 1,
+      );
+
+      expect(above > 120 || isClose, `${x} at ${above}`).toBe(true);
+    }
+  });
+
   it("gets faster, and only up to a limit", () => {
     expect(speedAt(500)).toBeGreaterThan(speedAt(100));
     expect(speedAt(9000)).toBe(speedAt(5000));
@@ -251,6 +329,33 @@ describe("a run", () => {
 
       expect([upright.over, low.over], hazard).toEqual([true, false]);
     }
+  });
+
+  it("lets what is thrown in a bow pass over whoever stays down, and hit whoever jumps", () => {
+    const lobbed = (Object.keys(BODIES) as Hazard[]).filter(isLobbed);
+
+    expect(lobbed.length).toBeGreaterThan(1);
+
+    for (const hazard of lobbed) {
+      const calm = alone(hazard, 400, GROWN);
+      const eager = alone(hazard, 400, GROWN);
+
+      play(calm, GROWN + 60, () => REST);
+
+      play(eager, GROWN + 60, ({ things, x, grounded }) => ({
+        jump: !grounded || things.some((thing) => thing.x - x < 130),
+        duck: false,
+      }));
+
+      expect([calm.over, eager.over], hazard).toEqual([false, true]);
+    }
+  });
+
+  it("lets a fire ball bounce, and be on the ground when they meet", () => {
+    const heights = [0, 85, 170, 255, 340].map((across) => Math.round(liftOf("fireball", across)));
+
+    expect(heights).toEqual([0, 40, 56, 40, 0]);
+    expect(liftOf("rock", 170)).toBe(0);
   });
 
   it("ends when Pyro jumps into a ptero", () => {
@@ -296,7 +401,7 @@ describe("a run", () => {
   });
 
   it("grows up on the way, once for each stage", () => {
-    const run = new Run(1);
+    const run = clear(new Run(1));
 
     const names: string[] = [];
     const sizes = [run.size];
@@ -377,6 +482,27 @@ describe("a run", () => {
     expect(kinds.filter((kind) => kind === "near")).toHaveLength(1);
   });
 
+  it("gives more for a golden feather", () => {
+    const worth = (isGold: boolean) => {
+      const run = clear(new Run(1));
+
+      run.things = [{ kind: "feather", x: 40, above: 30, isGold }];
+      play(run, 5, () => REST);
+
+      return run.feathers;
+    };
+
+    expect([worth(false), worth(true)]).toEqual([1, GOLD_WORTH]);
+  });
+
+  it("knows how long it goes on", () => {
+    const run = clear(new Run(1));
+
+    for (let tick = 0; tick < 2 / TICK; tick += 1) run.step(REST);
+
+    expect(run.seconds).toBeCloseTo(2);
+  });
+
   it("never cuts a power short with a new one", () => {
     const run = new Run(1);
 
@@ -454,8 +580,8 @@ describe("a run", () => {
     while (!run.hatching) run.step(REST);
     seconds(run, 9, () => ({ jump: true, duck: false }));
 
-    // The next one takes three times as many as a first one.
-    expect(run.warmth).toBeCloseTo(40 / 360);
+    // It was no egg that feathers warmed, so the first of those costs as much as ever.
+    expect(run.warmth).toBeCloseTo(40 / 120);
   });
 
   it("begins small after hatching, and grows up again", () => {
@@ -496,6 +622,11 @@ describe("a run", () => {
     seconds(run, 9, () => ({ jump: true, duck: false }));
     eat(180);
     expect(run.warmth).toBe(0.5);
+
+    eat(180);
+    run.things = [{ kind: "hazard", hazard: "rock", x: run.x + 40 }];
+    while (!run.hatching) run.step(REST);
+    expect(run.hatching.left).toBeCloseTo(3.6, 1);
     expect([0, 1, 2, 3].map(feathersFor)).toEqual([120, 360, 1_080, 3_240]);
 
     const times = [0, 1, 2, 9].map((before) => new Hatching(before).left);
@@ -758,7 +889,7 @@ describe("a run", () => {
 
   it("meets every kind of event before one comes again, and gets through them", () => {
     const run = new Run(5);
-    const kinds = play(run, 4_000, plan).flatMap((event) =>
+    const kinds = play(run, 4_600, plan).flatMap((event) =>
       event.kind === "spell" ? [event.spell] : [],
     );
 

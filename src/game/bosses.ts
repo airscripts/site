@@ -1,5 +1,5 @@
 import type { Beast } from "../world/beasts";
-import type { Hazard } from "./bodies";
+import { type Hazard, isLobbed, isOverhead, isTall, widthOf } from "./bodies";
 import { breath, leadOf, METER, roomOf, speedAt } from "./pace";
 
 /** Who stands up to Pyro now and then. */
@@ -14,22 +14,23 @@ interface Manner {
   rounds: readonly (readonly [Path, Path])[];
 }
 
-/** Each of them asks for something else: a rhythm, a look at the sky, hot feet, or quick ones. */
+/** Each of them has weapons of its own: Frostbite rolls snow and breathes frost, the Queen lays eggs
+ * and stirs up cyclones, and so on. Its paths mix them with what lies on the way anyway. */
 export const BOSSES: Record<Boss, Manner> = {
   trike: {
     title: "Frostbite",
     rounds: [
       [
-        ["ice", "crystal", "ice", "ice"],
-        ["crystal", "ice", "pillar", "ice"],
+        ["ice", "snowball", "frost", "ice"],
+        ["frost", "ice", "snowball", "ice"],
       ],
       [
-        ["ice", "pillar", "crystal", "ice", "ice"],
-        ["pillar", "ice", "pillar", "crystal", "ice"],
+        ["snowball", "frost", "snowball", "pillar", "ice"],
+        ["ice", "pillar", "frost", "snowball", "ice"],
       ],
       [
-        ["ice", "crystal", "pillar", "ice", "pillar", "crystal"],
-        ["wave", "ice", "pillar", "ice", "wave", "pillar"],
+        ["frost", "snowball", "pillar", "frost", "snowball", "ice"],
+        ["snowball", "snowball", "frost", "pillar", "ice", "frost"],
       ],
     ],
   },
@@ -37,16 +38,16 @@ export const BOSSES: Record<Boss, Manner> = {
     title: "Queen Ptera",
     rounds: [
       [
-        ["high", "low", "high", "low"],
-        ["low", "high", "high", "low", "high"],
+        ["bomb", "high", "bomb", "low"],
+        ["low", "cyclone", "high", "bomb"],
       ],
       [
-        ["swift", "low", "high", "swift", "low"],
-        ["high", "pillar", "high", "low", "high"],
+        ["cyclone", "swift", "bomb", "low", "swift"],
+        ["bomb", "bomb", "high", "cyclone", "swift"],
       ],
       [
-        ["swift", "low", "swift", "low", "high", "swift"],
-        ["pillar", "high", "low", "swift", "pillar", "high", "low"],
+        ["swift", "cyclone", "swift", "bomb", "high", "cyclone"],
+        ["bomb", "cyclone", "high", "swift", "bomb", "low", "swift"],
       ],
     ],
   },
@@ -54,16 +55,16 @@ export const BOSSES: Record<Boss, Manner> = {
     title: "Magmasaur",
     rounds: [
       [
-        ["meteor", "lava", "meteor", "lava"],
-        ["lake", "meteor", "lava", "lake"],
+        ["fireball", "meteor", "fireball", "lava"],
+        ["geyser", "lava", "fireball", "lake"],
       ],
       [
-        ["lava", "pillar", "lake", "meteor", "lava"],
-        ["meteor", "meteor", "lake", "pillar", "lava"],
+        ["fireball", "geyser", "meteor", "fireball", "lake"],
+        ["meteor", "meteor", "geyser", "fireball", "geyser"],
       ],
       [
-        ["lake", "pillar", "lake", "meteor", "wave", "lava"],
-        ["wave", "lava", "pillar", "lake", "meteor", "lake"],
+        ["geyser", "fireball", "lake", "geyser", "meteor", "fireball"],
+        ["fireball", "lake", "fireball", "geyser", "lava", "geyser"],
       ],
     ],
   },
@@ -71,16 +72,16 @@ export const BOSSES: Record<Boss, Manner> = {
     title: "Wrecking Ball",
     rounds: [
       [
-        ["log", "roller", "log", "rocks"],
-        ["roller", "rocks", "roller", "log"],
+        ["roller", "boulder", "spikes", "boulder"],
+        ["boulder", "roller", "boulder", "spikes"],
       ],
       [
-        ["wave", "log", "roller", "rocks", "wave"],
-        ["log", "log", "pillar", "roller", "rocks"],
+        ["wave", "boulder", "roller", "spikes", "boulder"],
+        ["spikes", "boulder", "wave", "boulder", "roller"],
       ],
       [
-        ["wave", "roller", "log", "pillar", "rocks", "wave"],
-        ["roller", "high", "log", "wave", "pillar", "roller"],
+        ["boulder", "spikes", "wave", "boulder", "pillar", "roller"],
+        ["wave", "roller", "boulder", "spikes", "boulder", "wave"],
       ],
     ],
   },
@@ -88,16 +89,16 @@ export const BOSSES: Record<Boss, Manner> = {
     title: "King Rex",
     rounds: [
       [
-        ["bones", "high", "bones", "rocks"],
-        ["wave", "bones", "high", "rocks"],
+        ["roar", "bones", "roar", "fissure"],
+        ["wave", "roar", "bones", "roar"],
       ],
       [
-        ["wave", "rocks", "high", "wave", "bones"],
-        ["bones", "pillar", "high", "bones", "wave"],
+        ["fissure", "roar", "wave", "roar", "bones"],
+        ["roar", "wave", "fissure", "roar", "wave"],
       ],
       [
-        ["wave", "high", "wave", "pillar", "high", "bones"],
-        ["pillar", "high", "wave", "bones", "pillar", "wave"],
+        ["wave", "roar", "fissure", "roar", "wave", "pillar"],
+        ["roar", "fissure", "wave", "roar", "pillar", "roar", "fissure"],
       ],
     ],
   },
@@ -105,16 +106,16 @@ export const BOSSES: Record<Boss, Manner> = {
     title: "Sailback",
     rounds: [
       [
-        ["lake", "low", "lake", "low"],
-        ["low", "high", "lake", "low"],
+        ["tide", "fish", "lake", "fish"],
+        ["fish", "tide", "low", "fish"],
       ],
       [
-        ["lake", "high", "lake", "low", "high"],
-        ["wave", "low", "lake", "pillar", "low"],
+        ["tide", "low", "fish", "tide", "lake"],
+        ["lake", "fish", "tide", "fish", "low"],
       ],
       [
-        ["lake", "low", "high", "lake", "wave", "low"],
-        ["pillar", "lake", "high", "wave", "lake", "pillar"],
+        ["fish", "tide", "lake", "fish", "tide", "low"],
+        ["tide", "fish", "low", "tide", "fish", "lake", "tide"],
       ],
     ],
   },
@@ -181,10 +182,10 @@ interface Plan {
   end: number;
 }
 
-/** One that Pyro meets on the way through a path: over what one jumps, or under what one ducks. */
+/** One that Pyro meets on the way through a path: over what one jumps, or under all the others. */
 const besides = ({ hazard, x }: Throw) => ({
   x,
-  above: hazard === "high" || hazard === "swift" ? 16 : hazard === "pillar" ? 118 : 98,
+  above: isOverhead(hazard) || isLobbed(hazard) ? 16 : isTall(hazard) ? 118 : 98,
 });
 
 /** Lays out the whole fight with BOSS from X on, after so many BEFORE it. */
@@ -209,7 +210,8 @@ export function planFight(boss: Boss, x: number, before: number, fate: () => num
         const next = path[index + 1];
         const speed = speedAt(at / METER);
         const seconds = next ? breath(hazard, next) * HASTE[round]! : 0;
-        const way = speed * seconds + roomOf(hazard) + (next ? leadOf(next, speed) : 0);
+        const way =
+          speed * seconds + roomOf(hazard) + (next ? leadOf(next, speed) + widthOf(next) / 2 : 0);
         const one = { hazard, x: at, way };
 
         at += way;
@@ -223,6 +225,9 @@ export function planFight(boss: Boss, x: number, before: number, fate: () => num
       embers.push(besides(thrown[1 + Math.floor(fate() * (path.length - 2))]!));
 
       const rest = speedAt(at / METER) * (turn === 0 ? PAUSES.path : PAUSES.round);
+
+      // What lies behind the last one lies in the open.
+      thrown.at(-1)!.way += rest;
 
       embers.push(...OPENINGS[round]!.map(([part, above]) => ({ x: at + rest * part, above })));
       if (turn === 1 && round < 2) gifts.push(at + rest * 0.5);

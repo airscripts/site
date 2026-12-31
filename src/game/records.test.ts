@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { achievements, earned, isUnlocked } from "./achievements";
 import { type Boss, BOSSES } from "./bosses";
 import {
+  bestOf,
   type Book,
   buySupply,
   buyUpgrade,
@@ -28,7 +29,7 @@ describe("the book", () => {
       calm: false,
       runs: 7,
       scores: [900, 20],
-      daily: { day: "2026-12-30", scores: [900] },
+      daily: { day: "2026-12-30", scores: [900], best: 1_200 },
       achievements: ["night"],
       plumage: "midnight",
       feathers: 500,
@@ -84,12 +85,40 @@ describe("the book", () => {
     expect(book.daily.scores).toEqual([]);
   });
 
+  it("keeps the best score of the Endless and of the Daily Run apart", () => {
+    let book = write(emptyBook(), finished({ points: 500 }));
+
+    book = write(book, finished({ points: 900 }), "2026-12-30");
+    book = write(book, finished({ points: 200 }), "2026-12-31");
+
+    expect([bestOf(book, false), bestOf(book, true)]).toEqual([500, 900]);
+    expect([book.scores, book.daily.scores]).toEqual([[500], [200]]);
+  });
+
+  it("keeps only what the game knows, so nothing takes the room of what comes next", () => {
+    const strange = Array.from({ length: 150 }, (_, index) => `x${index}`);
+    const saved = {
+      achievements: [...strange, "night", "night"],
+      totals: { met: [...strange, "golden"], smashed: 1e9 },
+      feathers: 1e9,
+    };
+
+    const run = finished({ points: 1, feathers: 5, smashed: 3 });
+    const book = parseBook(JSON.stringify(write(parseBook(JSON.stringify(saved)), run)));
+
+    expect(book.achievements.filter((id) => id === "night")).toHaveLength(1);
+    expect(book.achievements.some((id) => id.startsWith("x"))).toBe(false);
+    expect(book.totals).toMatchObject({ met: ["golden"], smashed: 1e9 });
+    expect(book.feathers).toBe(1e9);
+  });
+
   it("adds to the sums of all runs", () => {
-    const values = { smashed: 3, nears: 2, x: 2_000, endedBy: "log" } as const;
+    const values = { smashed: 3, nears: 2, x: 2_000, seconds: 30.4, endedBy: "log" } as const;
     const once = write(emptyBook(), finished(values));
     const { totals } = write(once, finished({ ...values, endedBy: "rock" }));
 
-    expect(totals).toMatchObject({ smashed: 6, nears: 4, ends: ["log", "rock"] });
+    expect(totals).toMatchObject({ smashed: 6, nears: 4, meters: 200, seconds: 60 });
+    expect(totals.ends.sort()).toEqual(["log", "rock"]);
   });
 
   it("counts days in a row, over the end of a year too", () => {

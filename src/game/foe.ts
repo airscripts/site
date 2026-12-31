@@ -1,8 +1,12 @@
 import { BEAST_FRAMES } from "../world/beasts";
+import { drawSprite } from "../world/sprite";
 import { YELLOW } from "../world/palette";
 import type { Particles } from "../world/particles";
 import type { View } from "../world/view";
+import { clamp, ease } from "../world/math";
+import { FLIES, type Hazard } from "./bodies";
 import type { Boss } from "./bosses";
+import type { Obstacle } from "./course";
 import type { Run } from "./run";
 import { ember, EMBER_FRAMES } from "./signs";
 import type { Sprites } from "./sprites";
@@ -15,19 +19,51 @@ const REACH = 500;
 const FAR = 400;
 
 /** One picture ahead of time for so many that are shown. */
-const PREPARES = 3;
+const PREPARES = 9;
 
 /** How long it takes to come and to go, and how long an ember flies, in seconds. */
 const ARRIVES = 0.9;
 const FLIGHT = 0.32;
 const HURTS = 0.4;
 
-/** How long it lunges when it throws something, and how long it rears up when it gets angry. */
-const MOVES = { attack: 0.5, rage: 1.1 };
+/** How long it lunges when it throws something, stomps when something bursts out of the ground, and
+ * rears up when it gets angry. */
+const MOVES = { attack: 0.42, stomp: 0.42, rage: 1.1 };
 
 /** An angry one glows: so many sparks a second for each round. */
 const GLOWS = 16;
 const GLOW = [YELLOW, "#ff7a3c", "#ff5c9f"];
+
+/** How each thing comes from the boss: out of its mouth, as its breath, on wings, as a crack that
+ * runs through the ground, or in its own way. All others burst out of the ground. */
+const COMES: Partial<Record<Hazard, "mouth" | "breath" | "wing" | "crack" | "own">> = {
+  snowball: "mouth",
+  bomb: "mouth",
+  frost: "breath",
+  roar: "breath",
+  high: "wing",
+  low: "wing",
+  swift: "wing",
+  fissure: "crack",
+  lava: "crack",
+  lake: "crack",
+  meteor: "own",
+  fireball: "own",
+  boulder: "own",
+  fish: "own",
+};
+
+/** How high the mouth of a boss is, in units. */
+const MOUTH = 46;
+
+/** How much of something that a boss threw has come to its place. */
+interface Arrival {
+  above: number;
+  /** From 0, still hidden in the ground, to 1. */
+  part: number;
+  /** Whether it opens to the sides instead of upwards. */
+  isFlat?: boolean;
+}
 
 interface Place {
   view: View;
@@ -44,6 +80,8 @@ export class Foe {
   private isBeaten = false;
   private move: { kind: keyof typeof MOVES; left: number } | undefined;
   private round = 0;
+  /** What it threw already. */
+  private readonly launched = new WeakSet<Obstacle>();
   private flights: { age: number; from: number }[] = [];
   private run: Run | undefined;
   private drawn = 0;
@@ -109,6 +147,30 @@ export class Foe {
     return this.isFar(place) ? this.at(place) : Infinity;
   }
 
+  /** How THING gets from the boss to its place on the way: how high it still is, and how much of it
+   * is there already. A boss that stands near throws from the edge of the picture on, so that one
+   * has as much time as anywhere else. */
+  arrival(thing: Obstacle, across: number, place: Place): Arrival {
+    const isFar = this.isFar(place);
+    const start =
+      (isFar ? this.at(place) : place.view.width) / place.scale - place.stand / place.scale;
+    const lands = start * (isFar ? 0.62 : 0.8);
+    const part = clamp((start - across) / (start - lands));
+    const way = COMES[thing.hazard] ?? "ground";
+    const left = 1 - part;
+
+    if (part > 0 && this.boss && !this.launched.has(thing)) {
+      this.launched.add(thing);
+      this.act(way === "ground" || way === "crack" ? "stomp" : "attack");
+    }
+
+    if (way === "mouth") return { above: left * MOUTH + Math.sin(part * Math.PI) * 16, part: 1 };
+    if (way === "breath") return { above: left * (MOUTH - 62), part: 1 };
+    if (way === "wing") return { above: left * (MOUTH + 12 - (FLIES[thing.hazard] ?? 0)), part: 1 };
+
+    return { above: 0, part: way === "own" ? 1 : ease(part), isFlat: way === "crack" };
+  }
+
   /** Such a picture takes long to paint, so they are made before the boss is there. */
   prepare(run: Run, { night }: View) {
     if (!run.coming) return;
@@ -154,6 +216,8 @@ export class Foe {
     // An angry one stamps twice.
     if (kind === "rage") return { ahead: 10, up: Math.abs(Math.sin(part * Math.PI * 2)) * 24 };
 
+    if (kind === "stomp") return { ahead: 6, up: Math.sin(part * Math.PI) * 26 };
+
     return { ahead: Math.sin(part * Math.PI) * 34, up: Math.sin(part * Math.PI) * 5 };
   }
 
@@ -180,7 +244,7 @@ export class Foe {
       night,
     });
 
-    const turn = Math.floor(time * 12) % EMBER_FRAMES;
+    const turn = isStill ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
 
     for (const { age, from } of this.flights) {
       const part = age / FLIGHT;
@@ -191,7 +255,8 @@ export class Foe {
         stand + (x - stand) * part,
         ground - rise * scale,
         `ember ${turn}`,
-        () => ember(turn / EMBER_FRAMES),
+        (inner, middle, feet, scale) =>
+          drawSprite(inner, ember(turn / EMBER_FRAMES), middle, feet, scale),
       );
     }
   }

@@ -3,9 +3,9 @@ import type { Power } from "./course";
 import { paintIcon } from "./icons";
 import { download, find, say, show } from "./page";
 import { dayOf } from "./random";
-import { type Book, buySupply, buyUpgrade, purseOf, turnTo } from "./records";
+import { bestOf, type Book, buySupply, buyUpgrade, purseOf, turnTo } from "./records";
 import { adopt, forget, hasProgress, LARGEST, readSave, toSave } from "./saves";
-import { showAwards, showBoard, showPlumages, showShop } from "./sheets";
+import { showAwards, showBests, showBoard, showPlumages, showShop, showStats } from "./sheets";
 import type { Supply, Upgrade } from "./shop";
 
 interface Options {
@@ -21,6 +21,13 @@ interface Options {
 /** What the buttons in the settings say, and what they say when they ask again. */
 const DELETE = { ask: "Delete Records", sure: "Yes, Delete Them" };
 const IMPORT = { ask: "Import Save", sure: "Yes, Replace Mine" };
+/** Why a file is not taken. */
+const REFUSED = {
+  other: "This is no save of Pyro Run. Nothing has changed.",
+  newer: "This save is newer than this page. Reload the page and try again.",
+  empty: "There is nothing in this save. Nothing has changed.",
+};
+
 const HINT = "Records are kept only in this browser.";
 
 /** The start screen's record, and the sheets with the leaderboard, achievements, and settings. */
@@ -48,17 +55,10 @@ export class Menus {
   refresh() {
     const { read, isCalm } = this.options;
     const book = read();
-    const best = book.scores[0];
-    const { streak } = turnTo(book, dayOf(new Date()));
 
     find("wealth").textContent = show(purseOf(book));
-    find("best").hidden = best === undefined;
-
-    if (best !== undefined) {
-      find("best").textContent =
-        `Your best: ${show(best)}, ${show(book.meters)} meters.` +
-        (streak > 1 ? ` ${streak} days in a row.` : "");
-    }
+    find("best").hidden = book.runs === 0;
+    showBests(find("best"), book);
 
     find<HTMLInputElement>("sound").checked = book.sound;
     find<HTMLInputElement>("music").checked = book.music;
@@ -99,6 +99,7 @@ export class Menus {
       this.fillBoard();
     }
 
+    if (name === "stats") showStats(find("stats"), turnTo(this.options.read(), dayOf(new Date())));
     if (name === "awards") this.fillAwards();
     if (name === "nest") showShop(find("nest"), this.options.read());
 
@@ -228,13 +229,15 @@ export class Menus {
       // The same file can be chosen again.
       file.value = "";
 
-      if (!saved) return calmDown("This is no save of Pyro Run. Nothing has changed.");
+      if (typeof saved === "string") return calmDown(REFUSED[saved]);
+
       if (!hasProgress(read())) return take(saved);
 
-      const { runs, scores } = saved;
+      const { runs } = saved;
+      const best = Math.max(bestOf(saved, false), bestOf(saved, true));
 
       calmDown(
-        `It holds ${show(runs)} ${runs === 1 ? "run" : "runs"}, best ${show(scores[0] ?? 0)}. ` +
+        `It holds ${show(runs)} ${runs === 1 ? "run" : "runs"}, best ${show(best)}. ` +
           "It replaces your records here.",
       );
       waiting = saved;

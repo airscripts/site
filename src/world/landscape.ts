@@ -10,7 +10,8 @@ import {
   type Place,
   placeLights,
 } from "./sky";
-import { type Fitting, View } from "./view";
+import { type Picture, put } from "./stamp";
+import { type Easel, type Fitting, type Shade, View } from "./view";
 import { paintVolcano, Volcano } from "./volcano";
 
 interface Options {
@@ -29,16 +30,31 @@ interface Land {
   /** The sun, the moon, the clouds, and the volcano. */
   sky: number;
   /** Draws what stands between the hills, instead of the PALMS alone. */
-  drawProps?: (palms: () => readonly HTMLCanvasElement[]) => void;
+  drawProps?: (palms: () => readonly Picture[]) => void;
 }
 
-interface Sprites {
-  sky: HTMLCanvasElement;
-  clouds: HTMLCanvasElement[];
-  /** Painted only where one is seen. */
-  palms?: HTMLCanvasElement[];
-  mountain: HTMLCanvasElement;
-}
+/** How to paint each picture that only changes with the size and the light. */
+const PAINTERS = {
+  sky: paintSky,
+  mountain: paintVolcano,
+  "cloud 0": (easel: Easel) => paintCloud(easel, 0),
+  "cloud 1": (easel: Easel) => paintCloud(easel, 1),
+  "cloud 2": (easel: Easel) => paintCloud(easel, 2),
+  "cloud 3": (easel: Easel) => paintCloud(easel, 3),
+  "palm 0": (easel: Easel) => paintPalm(easel, 0),
+  "palm 1": (easel: Easel) => paintPalm(easel, 1),
+  "palm 2": (easel: Easel) => paintPalm(easel, 2),
+};
+
+type Name = keyof typeof PAINTERS;
+
+const CLOUDS = ["cloud 0", "cloud 1", "cloud 2", "cloud 3"] as const;
+const PALMS = ["palm 0", "palm 1", "palm 2"] as const;
+
+/** The pictures of so many lights stay: the last one, this one, and the next. */
+const SHADES_KEPT = 3;
+
+type Pictures = Map<Name, HTMLCanvasElement>;
 
 /** The world behind the raptor: sky, sun and moon, clouds, a volcano, forests, and a meadow. */
 export class Landscape {
@@ -51,7 +67,8 @@ export class Landscape {
 
   land: Land = { trees: 1, grass: 1, sky: 1 };
 
-  private sprites: Sprites | undefined;
+  /** By the name of the light. Each picture is painted when it is seen for the first time. */
+  private readonly painted = new Map<string, Pictures>();
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -73,7 +90,11 @@ export class Landscape {
     const width = Math.max(40, Math.ceil(frame.clientWidth / cell));
     const height = Math.max(40, Math.ceil(frame.clientHeight / cell));
 
-    this.view.resize({
+    const { view } = this;
+
+    if (width !== view.width || height !== view.height || cell !== view.cell) this.painted.clear();
+
+    view.resize({
       cell,
       width,
       height,
@@ -87,45 +108,78 @@ export class Landscape {
   }
 
   get crater(): Place {
-    return this.volcano.crater(this.view, this.paint().mountain);
+    return this.volcano.crater(this.view, this.picture("mountain"));
   }
 
-  /** Everything that only changes with the size and the colors is painted once. */
-  private paint(): Sprites {
+  /** Brings the colors up to date. */
+  private light() {
     const { view } = this;
 
-    view.prepare(() => {
-      this.sprites = {
-        sky: paintSky(view),
-        clouds: [0, 1, 2, 3].map((index) => paintCloud(view, index)),
-        mountain: paintVolcano(view),
-      };
-    });
-
-    return this.sprites!;
+    if (view.mood) view.colors = view.mood.colors;
+    else view.prepare(() => this.painted.clear());
   }
 
-  private get palms() {
-    const sprites = this.paint();
+  private picture(name: Name): Picture {
+    const { view } = this;
+    const { mood } = view;
 
-    sprites.palms ??= ([0, 1, 2] as const).map((index) => paintPalm(this.view, index));
+    if (!mood) return { canvas: this.paint(name, "now", view) };
 
-    return sprites.palms;
+    const { from, to, amount } = mood;
+
+    if (amount === 1) return { canvas: this.paintIn(name, to) };
+
+    return { canvas: this.paintIn(name, from), over: this.paintIn(name, to), amount };
   }
+
+  private paintIn(name: Name, shade: Shade) {
+    return this.paint(name, shade.name, this.view.in(shade));
+  }
+
+  private paint(name: Name, light: string, easel: Easel): HTMLCanvasElement {
+    const pictures: Pictures = this.painted.get(light) ?? new Map();
+    const canvas = pictures.get(name) ?? PAINTERS[name](easel);
+
+    pictures.set(name, canvas);
+
+    // The light used last moves to the end, so the first one is the oldest.
+    this.painted.delete(light);
+    this.painted.set(light, pictures);
+
+    if (this.painted.size > SHADES_KEPT) this.painted.delete(this.painted.keys().next().value!);
+
+    return canvas;
+  }
+
+  /** Paints one picture of a light that comes soon, and tells whether there was one to paint. */
+  prepare(shade: Shade): boolean {
+    const pictures = this.painted.get(shade.name);
+    const missing = (Object.keys(PAINTERS) as Name[]).find((name) => !pictures?.has(name));
+
+    if (missing) this.paintIn(missing, shade);
+
+    return missing !== undefined;
+  }
+
+  private readonly palms = () => PALMS.map((name) => this.picture(name));
 
   /** What lies behind the raptor. */
   drawBehind(time: number, moving: boolean) {
     const { view } = this;
-    const { sky, clouds, mountain } = this.paint();
 
-    view.context.drawImage(sky, 0, 0);
+    this.light();
+    put(view.context, this.picture("sky"), 0, 0);
 
     const { trees, grass, sky: open, drawProps } = this.land;
 
     const drawSky = () => {
       drawLights(view, this.lights, time);
-      drawClouds(view, clouds, time);
-      this.volcano.draw(view, mountain, moving);
+      drawClouds(
+        view,
+        CLOUDS.map((name) => this.picture(name)),
+        time,
+      );
+      this.volcano.draw(view, this.picture("mountain"), moving);
     };
 
     if (open >= 1) drawSky();
@@ -155,8 +209,8 @@ export class Landscape {
       trees,
     });
 
-    if (drawProps) drawProps(() => this.palms);
-    else drawPalms(view, this.palms);
+    if (drawProps) drawProps(this.palms);
+    else drawPalms(view, this.palms());
 
     drawForest(view, {
       layer: "near",

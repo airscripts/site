@@ -138,7 +138,7 @@ const MOVES = [
           </button>
         </p>
 
-        <p class="fine" id="best" hidden></p>
+        <dl class="bests" id="best" hidden></dl>
 
         <p class="tiles">
           <button type="button" data-open="nest">
@@ -147,8 +147,14 @@ const MOVES = [
           <button type="button" data-open="leaderboard">
             Leaderboard
           </button>
+          <button type="button" data-open="stats">
+            Stats
+          </button>
           <button type="button" data-open="awards">
             Achievements
+          </button>
+          <button type="button" data-open="guide">
+            The Powers
           </button>
           <button type="button" data-open="settings">
             Settings
@@ -185,7 +191,10 @@ const MOVES = [
     <section class="screen" id="over" aria-labelledby="over-title" hidden>
       <div class="slate">
         <h2 id="over-title"></h2>
-        <p class="result" id="result"></p>
+        <div class="head">
+          <p class="result" id="result"></p>
+          <button class="sound-toggle" type="button" data-sound></button>
+        </div>
 
         <dl class="figures">
           <div>
@@ -220,11 +229,11 @@ const MOVES = [
           <button type="button" data-open="leaderboard">
             Leaderboard
           </button>
+          <button type="button" data-open="stats">
+            Stats
+          </button>
           <button type="button" data-open="awards">
             Achievements
-          </button>
-          <button type="button" data-open="settings">
-            Settings
           </button>
           <button type="button" id="share">
             Share
@@ -248,10 +257,10 @@ const MOVES = [
       <fieldset class="choice">
         <legend class="hide">Which board</legend>
         <label>
-          <input type="radio" name="board" value="all" checked /> All Time
+          <input type="radio" name="board" value="all" checked /> Endless
         </label>
         <label>
-          <input type="radio" name="board" value="daily" /> Today
+          <input type="radio" name="board" value="daily" /> Daily
         </label>
       </fieldset>
 
@@ -260,6 +269,18 @@ const MOVES = [
         The rivals are invented in your browser. Only your own runs are real, and they stay on this
         device.
       </p>
+    </dialog>
+
+    <dialog class="sheet" id="stats" aria-labelledby="stats-title">
+      <form method="dialog">
+        <button class="shut" aria-label="Close">
+          <i></i>
+          <i></i>
+        </button>
+      </form>
+      <h2 id="stats-title">Stats</h2>
+      <dl class="bests"></dl>
+      <dl class="stats"></dl>
     </dialog>
 
     <dialog class="sheet" id="nest" aria-labelledby="nest-title">
@@ -349,9 +370,6 @@ const MOVES = [
       </ul>
 
       <p class="tiles">
-        <button type="button" data-open="guide">
-          The Powers
-        </button>
         <button type="button" id="export">
           Export Save
         </button>

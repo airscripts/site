@@ -1,9 +1,8 @@
 import type { Plumage } from "../world/raptor/skins";
-import { drawBeast } from "../world/beasts";
+import { BEAST_FRAMES, drawBeast, drawPtero } from "../world/beasts";
 import { drawEgg } from "../world/egg";
 import { drawRaptor, type Pose } from "../world/raptor";
-import { drawSprite, type SpritePart } from "../world/sprite";
-import { createCanvas } from "../world/stamp";
+import { createCanvas, type Picture, put } from "../world/stamp";
 import type { Hazard } from "./bodies";
 import type { Boss } from "./bosses";
 import { HAZARD_FRAMES, paintHazard } from "./hazards";
@@ -15,12 +14,12 @@ const WIDTH = 184;
 const ABOVE = 102;
 const BELOW = 6;
 
-/** Steps between day and night. Each needs its own pictures. */
-const NIGHTS = 6;
-
-/** So many pictures stay. At the largest size they take about 36 MB, and up to three times as much
+/** So many pictures stay. At the largest size they take about 45 MB, and up to three times as much
  * if all of them show a very large Pyro. */
-const KEPT = 200;
+const KEPT = 250;
+
+/** So many of the last ones can be painted for another light before it comes. */
+const RECIPES = 110;
 
 interface Look {
   night: number;
@@ -39,9 +38,25 @@ interface Place {
 
 type Paint = (context: CanvasRenderingContext2D, place: Place) => void;
 
+/** How to paint something at NIGHT, which is 0 or 1. What is between them is both pictures. */
+interface Recipe {
+  size: number;
+  paint(context: CanvasRenderingContext2D, place: Place, night: number): void;
+}
+
+const nameAt = (name: string, night: number) => `${name} at ${night}`;
+
+const raptorName = (name: string, { shell }: Pose, plumage: Plumage, size: number) =>
+  `raptor ${name} ${size.toFixed(2)} ${shell} ${plumage}`;
+
+/** How large the ptero is that carries Pyro. */
+const MOUNT = 1.9;
+export const MOUNT_FRAMES = 6;
+
 /** Every picture is painted once and then only copied, which leaves time for 60 of them a second. */
 export class Sprites {
-  private pictures = new Map<string, HTMLCanvasElement>();
+  private readonly pictures = new Map<string, HTMLCanvasElement>();
+  private readonly recipes = new Map<string, Recipe>();
   private scale = 0;
 
   /** What was painted for another size is of no use any more. */
@@ -50,6 +65,20 @@ export class Sprites {
 
     this.scale = scale;
     this.pictures.clear();
+    this.recipes.clear();
+  }
+
+  /** Paints one of the last pictures for a light that comes soon, and tells whether there was one. */
+  anticipate(night: number): boolean {
+    for (const [name, recipe] of [...this.recipes].reverse()) {
+      if (this.pictures.has(nameAt(name, night))) continue;
+
+      this.paintAt(name, recipe, night);
+
+      return true;
+    }
+
+    return false;
   }
 
   raptor(
@@ -66,25 +95,29 @@ export class Sprites {
     this.copy(context, x, ground, raptor, look.size);
   }
 
+  /** Whether it has been painted, so that nobody has to wait for it. */
+  isReady(name: string, pose: Pose, { night, plumage, size }: Look) {
+    return this.pictures.has(nameAt(raptorName(name, pose, plumage, size), Math.round(night)));
+  }
+
   /** Paints what is not there yet, without showing it. */
   prepare(name: string, pose: Pose, { night, plumage, size, shelled }: Look) {
-    const step = Math.round(night * NIGHTS);
-    const known = `${name} ${size.toFixed(2)} ${pose.shell}`;
+    const known = raptorName(name, pose, plumage, size);
 
-    const raptor = this.picture(`raptor ${known} ${plumage} ${step}`, size, (inner, place) => {
-      drawRaptor(inner, place.middle, place.feet, this.scale * size, pose, {
-        night: step / NIGHTS,
-        plumage,
-      });
+    const raptor = this.lit(known, night, {
+      size,
+      paint: (inner, { middle, feet }, night) => {
+        drawRaptor(inner, middle, feet, this.scale * size, pose, { night, plumage });
+      },
     });
 
     if (!shelled) return { raptor };
 
-    const shell = this.picture(`shell ${known}`, size, (inner) => {
-      paintShell(inner, raptor, this.scale);
+    const canvas = this.picture(`shell ${known}`, size, (inner) => {
+      paintShell(inner, raptor.canvas, this.scale);
     });
 
-    return { raptor, shell };
+    return { raptor, shell: { canvas } };
   }
 
   egg(
@@ -93,40 +126,47 @@ export class Sprites {
     ground: number,
     { crack, tilt, night, size }: { crack: number; tilt: number; night: number; size: number },
   ) {
-    const step = Math.round(night * NIGHTS);
     const cracked = Math.round(crack * 9) / 9;
 
-    this.draw(
-      context,
-      x,
-      ground,
-      `egg ${cracked} ${tilt} ${size.toFixed(2)} ${step}`,
-      (inner, { middle, feet }) => {
+    const egg = this.lit(`egg ${cracked} ${tilt} ${size.toFixed(2)}`, night, {
+      size: 1,
+      paint: (inner, { middle, feet }, night) => {
         drawEgg(inner, middle, feet, this.scale * size, {
           crack: cracked,
           tilt,
           peek: true,
-          night: step / NIGHTS,
+          night,
         });
       },
-    );
-  }
-
-  /** The friendly ptero that carries Pyro, looking ahead. */
-  mount(context: CanvasRenderingContext2D, x: number, ground: number, frame: number) {
-    const size = 1.9;
-
-    const mount = this.picture(`mount ${frame}`, size, (inner, { middle, feet }) => {
-      inner.translate(middle * 2, 0);
-      inner.scale(-1, 1);
-      paintHazard(inner, "low", middle, feet, this.scale * size, {
-        frame,
-        night: 0,
-        zone: "meadow",
-      });
     });
 
-    this.copy(context, x, ground, mount, size);
+    this.copy(context, x, ground, egg);
+  }
+
+  /** The friendly ptero that carries Pyro, looking ahead, at one of MOUNT_FRAMES. */
+  mount(context: CanvasRenderingContext2D, x: number, ground: number, frame: number) {
+    this.copy(context, x, ground, { canvas: this.paintMount(frame) }, MOUNT);
+  }
+
+  /** Paints one picture of it that is not there yet, and tells whether there was one. */
+  prepareMount(): boolean {
+    for (let frame = 0; frame < MOUNT_FRAMES; frame += 1) {
+      if (this.pictures.has(`mount ${frame}`)) continue;
+
+      this.paintMount(frame);
+
+      return true;
+    }
+
+    return false;
+  }
+
+  private paintMount(frame: number) {
+    return this.picture(`mount ${frame}`, MOUNT, (inner, { middle, feet }) => {
+      const beat = (frame / MOUNT_FRAMES) * BEAST_FRAMES;
+
+      drawPtero(inner, "rose", beat, middle, feet, this.scale * MOUNT, { ahead: true });
+    });
   }
 
   boss(
@@ -141,10 +181,11 @@ export class Sprites {
 
   /** Paints one picture of BOSS that is not there yet, without showing it. */
   prepareBoss(boss: Boss, frame: number, night: number) {
-    const step = Math.round(night * NIGHTS);
-
-    return this.picture(`${boss} ${frame} ${step}`, 1, (inner, { middle, feet }) => {
-      drawBeast(inner, boss, frame, middle, feet, this.scale, step / NIGHTS);
+    return this.lit(`${boss} ${frame}`, night, {
+      size: 1,
+      paint: (inner, { middle, feet }, night) => {
+        drawBeast(inner, boss, frame, middle, feet, this.scale, night);
+      },
     });
   }
 
@@ -155,18 +196,21 @@ export class Sprites {
     hazard: Hazard,
     { night, time, zone }: { night: number; time: number; zone: ZoneName },
   ) {
-    const step = Math.round(night * NIGHTS);
     const frame = Math.floor(time * 11) % HAZARD_FRAMES[hazard];
 
-    this.draw(
-      context,
-      x,
-      ground,
-      `${hazard} ${frame} ${step} ${hazard === "roller" ? zone : ""}`,
-      (inner, { middle, feet }) => {
-        paintHazard(inner, hazard, middle, feet, this.scale, { frame, night: step / NIGHTS, zone });
+    this.copy(context, x, ground, this.prepareHazard(hazard, { frame, night, zone }));
+  }
+
+  prepareHazard(
+    hazard: Hazard,
+    { frame, night, zone }: { frame: number; night: number; zone: ZoneName },
+  ) {
+    return this.lit(`${hazard} ${frame} ${hazard === "roller" ? zone : ""}`, night, {
+      size: 1,
+      paint: (inner, { middle, feet }, night) => {
+        paintHazard(inner, hazard, middle, feet, this.scale, { frame, night, zone });
       },
-    );
+    });
   }
 
   /** A picture that looks the same by day and by night, because one has to see it at once. */
@@ -175,21 +219,33 @@ export class Sprites {
     x: number,
     ground: number,
     name: string,
-    parts: () => SpritePart[],
+    paint: (context: CanvasRenderingContext2D, x: number, ground: number, scale: number) => void,
   ) {
-    this.draw(context, x, ground, name, (inner, { middle, feet }) => {
-      drawSprite(inner, parts(), middle, feet, this.scale);
+    const canvas = this.picture(name, 1, (inner, { middle, feet }) => {
+      paint(inner, middle, feet, this.scale);
     });
+
+    this.copy(context, x, ground, { canvas });
   }
 
-  private draw(
-    context: CanvasRenderingContext2D,
-    x: number,
-    ground: number,
-    name: string,
-    paint: Paint,
-  ) {
-    this.copy(context, x, ground, this.picture(name, 1, paint));
+  /** The picture by day, the one by night, or both on the way from one to the other. */
+  private lit(name: string, night: number, recipe: Recipe): Picture {
+    // The last one used moves to the end.
+    this.recipes.delete(name);
+    this.recipes.set(name, recipe);
+
+    if (this.recipes.size > RECIPES) this.recipes.delete(this.recipes.keys().next().value!);
+    if (night === 0 || night === 1) return { canvas: this.paintAt(name, recipe, night) };
+
+    return {
+      canvas: this.paintAt(name, recipe, 0),
+      over: this.paintAt(name, recipe, 1),
+      amount: night,
+    };
+  }
+
+  private paintAt(name: string, { size, paint }: Recipe, night: number) {
+    return this.picture(nameAt(name, night), size, (inner, place) => paint(inner, place, night));
   }
 
   /** A larger one needs a larger picture. */
@@ -224,11 +280,11 @@ export class Sprites {
     context: CanvasRenderingContext2D,
     x: number,
     ground: number,
-    picture: HTMLCanvasElement,
+    picture: Picture,
     size = 1,
   ) {
     const { middle, feet } = this.placeFor(size);
 
-    context.drawImage(picture, Math.round(x) - middle, Math.round(ground) - feet);
+    put(context, picture, Math.round(x) - middle, Math.round(ground) - feet);
   }
 }

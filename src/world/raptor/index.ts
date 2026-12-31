@@ -5,6 +5,7 @@ import { DARKEST, type Part } from "./parts";
 import { EMPTY, LINE, palette, type Plumage, skinOf, toneOf } from "./skins";
 
 export type { Pose } from "./body";
+export type { Foot } from "./leg";
 
 /** The stage on which the raptor is described, with room around it for tail, claws, and feathers. */
 const WIDTH = 104;

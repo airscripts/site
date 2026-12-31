@@ -1,4 +1,4 @@
-import { type Hazard, isOverhead } from "./bodies";
+import { type Hazard, isLobbed, isOverhead, widthOf } from "./bodies";
 import { type Boss, BOSSES, type Fight, planFight } from "./bosses";
 import { type Guest, type Happening, HAPPENINGS, type Spell } from "./happenings";
 import { breath, FULL_SPEED, leadOf, METER, roomOf, speedAt } from "./pace";
@@ -24,12 +24,16 @@ export interface Obstacle {
   hazard: Hazard;
   /** Where it stands on the course. */
   x: number;
+  /** Whether a boss threw it. */
+  isThrown?: true;
 }
 
 export interface Feather {
   kind: "feather";
   x: number;
   above: number;
+  /** Whether it lies where it takes some courage, and is worth more. */
+  isGold?: boolean;
 }
 
 interface Gift {
@@ -72,6 +76,12 @@ const PATTERNS: readonly { from: number; hazards: readonly Hazard[] }[] = [
   { from: 2_400, hazards: ["low", "low", "high", "rock"] },
   { from: 3_000, hazards: ["lake", "high", "lake"] },
 ];
+
+/** Where golden feathers lie: how high, or how far from what stands in the way. */
+const LANES = { over: 126, sky: 134, behind: 40, before: 40 };
+
+/** A shorter way to the next obstacle has no room for a second lane. */
+const OPEN_WAY = 230;
 
 /** Each comes once before any comes again. */
 function draw<Item>(bag: Item[], all: readonly Item[], random: () => number): Item {
@@ -196,7 +206,7 @@ export class Course {
 
     this.laid = [
       ...throws.flatMap(({ hazard, x, way }): Thing[] => [
-        { kind: "hazard", hazard, x },
+        { kind: "hazard", hazard, x, isThrown: true },
         ...this.feathers(x, hazard, way),
       ]),
       ...embers.map((ember): Thing => ({ kind: "ember", ...ember })),
@@ -270,27 +280,63 @@ export class Course {
     return "rock";
   }
 
-  /** Feathers show the way: an arc over what one jumps, a line under what one ducks. */
+  /** Pink ones show the safe way: over what one jumps, and under what one ducks. Golden ones lie
+   * in another lane, which asks for more. Often there are both, and one has to choose. */
   private feathers(x: number, hazard: Hazard, way: number, spell?: Happening): Feather[] {
     const { random } = this;
     const kind = random();
-    const feather = (at: number, above: number): Feather => ({ kind: "feather", x: at, above });
-    const middle = x + way / 2;
+    const isOpen = this.queue.length === 0 && way > OPEN_WAY;
+
+    const row = (at: number, above: number, count: number, isGold: boolean): Feather[] =>
+      Array.from({ length: count }, (_, step) => ({
+        kind: "feather",
+        x: at + (step - (count - 1) / 2) * 24,
+        above,
+        isGold,
+      }));
 
     if (spell === "storm") {
-      return Array.from({ length: 9 }, (_, step) =>
-        feather(middle + (step - 4) * 22, 34 + Math.sin(step * 0.8 + x) * 26),
-      );
+      return Array.from({ length: 9 }, (_, step) => ({
+        kind: "feather",
+        x: x + way / 2 + (step - 4) * 22,
+        above: 34 + Math.sin(step * 0.8 + x) * 26,
+      }));
     }
 
-    if (kind < 0.42 && !isOverhead(hazard)) {
-      return [-2, -1, 0, 1, 2].map((step) => feather(x + step * 24, 72 - step * step * 6));
+    if (isLobbed(hazard)) return kind < 0.4 ? row(x, 12, 3, false) : [];
+
+    if (isOverhead(hazard)) {
+      if (kind < 0.24) return row(x, 12, 3, false);
+
+      // Whoever jumps over it instead of ducking gets more.
+      if (kind < 0.52 && hazard === "high") {
+        return [...row(x, 12, 1, false), ...row(x, LANES.over, 2, true)];
+      }
+
+      return [];
     }
 
-    if (kind < 0.42) return [-1, 0, 1].map((step) => feather(x + step * 26, 12));
+    const arc = [-2, -1, 0, 1, 2].map((step): Feather => ({
+      kind: "feather",
+      x: x + step * 24,
+      above: 72 - step * step * 6,
+    }));
 
-    if (kind < 0.7 && this.queue.length === 0) {
-      return [-1.5, -0.5, 0.5, 1.5].map((step) => feather(middle + step * 24, 18));
+    if (kind < 0.2) return arc;
+
+    // Out of reach without a flap at the top of the jump.
+    if (kind < 0.34) return row(x, LANES.sky, 2, true);
+
+    // Close behind it: whoever comes down at once gets there.
+    if (kind < 0.46) return row(x + widthOf(hazard) / 2 + LANES.behind, 10, 2, true);
+
+    // Close before it: whoever jumps late gets there.
+    if (kind < 0.58) return row(x - widthOf(hazard) / 2 - LANES.before, 10, 2, true);
+
+    if (kind < 0.76 && isOpen) {
+      const middle = x + way / 2;
+
+      return [...row(middle, 18, 3, false), ...row(middle + 12, LANES.sky, 2, true)];
     }
 
     return [];

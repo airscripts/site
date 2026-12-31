@@ -1,7 +1,7 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
 import { achievements, isUnlocked, sourceOf } from "./achievements";
 import { show } from "./page";
-import { type Book, purseOf } from "./records";
+import { bestOf, type Book, purseOf } from "./records";
 import { board, rivals, rivalsOf } from "./rivals";
 import { paintTrophy, type Tier, TIERS } from "./trophies";
 import { priceOf, SUPPLIES, type Supply, type Upgrade, UPGRADES } from "./shop";
@@ -37,6 +37,59 @@ export function showBoard(list: HTMLElement, book: Book, day?: string) {
   });
 
   list.replaceChildren(...lines);
+}
+
+/** The best score of each of the two runs, which are never compared. */
+export function showBests(list: HTMLElement, book: Book) {
+  const best = (isDaily: boolean) => {
+    const score = bestOf(book, isDaily);
+
+    return score > 0 ? show(score) : "None yet";
+  };
+
+  list.replaceChildren(figure("Best Endless", best(false)), figure("Best Daily", best(true)));
+}
+
+function figure(name: string, value: string) {
+  const box = element("div");
+
+  box.append(element("dt", name), element("dd", value));
+
+  return box;
+}
+
+/** SECONDS as one would say it: "4 min", or "3 h 20 min". */
+function duration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+
+  return hours > 0 ? `${show(hours)} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/** Everything the runs of BOOK add up to. */
+export function showStats(sheet: HTMLElement, book: Book) {
+  const { runs, meters, feathers, multiplier, streak, totals } = book;
+
+  showBests(sheet.querySelector(".bests")!, book);
+
+  const stats = [
+    ["Runs", show(runs)],
+    ["Time", duration(totals.seconds)],
+    ["Farthest", `${show(meters)} m`],
+    ["In All", `${show(totals.meters)} m`],
+    ["Feathers", show(feathers)],
+    ["Best Combo", `x${multiplier}`],
+    ["Close Calls", show(totals.nears)],
+    ["Smashed", show(totals.smashed)],
+    ["Bosses Beaten", show(totals.victories)],
+    ["Eggs Hatched", show(totals.hatched)],
+    ["Daily Streak", `${show(streak)} ${streak === 1 ? "day" : "days"}`],
+    ["Achievements", `${book.achievements.length} of ${achievements.length}`],
+  ] as const;
+
+  sheet
+    .querySelector(".stats")!
+    .replaceChildren(...stats.map(([name, value]) => figure(name, value)));
 }
 
 /** So many cups are painted before the next picture, so the sheet opens at once. */

@@ -1,8 +1,8 @@
 import { blend } from "./color";
 import { clamp, mix, noise } from "./math";
 import type { Layer } from "./palette";
-import { createCanvas } from "./stamp";
-import type { View } from "./view";
+import { createCanvas, type Picture, put } from "./stamp";
+import type { Easel, View } from "./view";
 
 interface Forest {
   layer: Exclude<Layer, "far">;
@@ -85,7 +85,7 @@ const IN_FRONT = [
   [1, 0.34, 1.02],
 ] as const;
 
-export function paintPalm({ unit, colors }: View, index: 0 | 1 | 2): HTMLCanvasElement {
+export function paintPalm({ unit, colors }: Easel, index: 0 | 1 | 2): HTMLCanvasElement {
   const tall = Math.round((44 + index * 9) * unit);
   const reach = 19 * unit;
   const width = Math.round(reach * 2.6);
@@ -172,7 +172,7 @@ export function paintPalm({ unit, colors }: View, index: 0 | 1 | 2): HTMLCanvasE
   return context.canvas;
 }
 
-export function drawPalms(view: View, palms: readonly HTMLCanvasElement[]) {
+export function drawPalms(view: View, palms: readonly Picture[]) {
   const { context, width, height, unit, offset } = view;
   const gap = 74 * unit;
   const shift = offset * 0.55;
@@ -182,10 +182,11 @@ export function drawPalms(view: View, palms: readonly HTMLCanvasElement[]) {
     const palm = palms[Math.floor(noise(index + 4) * palms.length)]!;
     const x = index * gap + noise(index) * gap * 0.5 - shift;
 
-    context.drawImage(
+    put(
+      context,
       palm,
-      Math.round(x - palm.width / 2),
-      Math.round(height * 0.93 - palm.height),
+      Math.round(x - palm.canvas.width / 2),
+      Math.round(height * 0.93 - palm.canvas.height),
     );
   }
 }

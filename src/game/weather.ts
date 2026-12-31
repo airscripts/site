@@ -1,7 +1,7 @@
 import { isDithered } from "../world/brush";
 import { noise } from "../world/math";
-import { createCanvas } from "../world/stamp";
-import type { View } from "../world/view";
+import { createCanvas, put } from "../world/stamp";
+import type { Shade, View } from "../world/view";
 import type { Happening } from "./happenings";
 import type { ZoneName } from "./zones";
 
@@ -74,13 +74,16 @@ function drawFlakes(view: View, flakes: Flakes, time: number, amount: number) {
 /** Fog leaves every other pixel of what is in it to be seen. */
 const THICKEST = 0.6;
 
-let fog: { key: string; picture: HTMLCanvasElement } | undefined;
+/** One for each light that was needed last. */
+const fogs = new Map<string, HTMLCanvasElement>();
+const FOGS_KEPT = 2;
 
 /** A bank that hides what is far ahead, and leaves enough time to act. */
-function fogOf({ width, height, colors }: View): HTMLCanvasElement {
-  const key = `${width} ${height} ${colors.cloud}`;
+function fogOf({ width, height }: View, { name, colors }: Shade): HTMLCanvasElement {
+  const key = `${width} ${height} ${name}`;
+  const known = fogs.get(key);
 
-  if (fog?.key === key) return fog.picture;
+  if (known) return known;
 
   const context = createCanvas(width, height);
   const from = width * 0.52;
@@ -97,24 +100,32 @@ function fogOf({ width, height, colors }: View): HTMLCanvasElement {
     }
   }
 
-  fog = { key, picture: context.canvas };
+  if (fogs.size >= FOGS_KEPT) fogs.delete(fogs.keys().next().value!);
+  fogs.set(key, context.canvas);
 
-  return fog.picture;
+  return context.canvas;
 }
 
 export function drawWeather(
   view: View,
-  zone: ZoneName,
+  zones: { before: ZoneName; now: ZoneName },
   { time, happening, strength }: { time: number; happening?: Happening; strength: number },
 ) {
-  const own = OF_ZONES[zone];
+  const { from, to, amount } = view.mood!;
+  const before = OF_ZONES[zones.before];
+  const now = OF_ZONES[zones.now];
 
-  if (own) drawFlakes(view, own, time, 1);
+  // What falls in one place thins out while that of the next one begins.
+  if (before && amount < 1) drawFlakes(view, before, time, 1 - amount);
+  if (now) drawFlakes(view, now, time, amount);
   if (happening === "storm") drawFlakes(view, DOWN, time, strength);
   if (happening === "moon") drawFlakes(view, GLIMMER, time * 3, strength);
 
   if (happening === "fog") {
     // It rolls in from the right, and out again.
-    view.context.drawImage(fogOf(view), Math.round((1 - strength) * view.width * 0.5), 0);
+    const x = Math.round((1 - strength) * view.width * 0.5);
+    const canvas = fogOf(view, amount < 1 ? from : to);
+
+    put(view.context, amount < 1 ? { canvas, over: fogOf(view, to), amount } : { canvas }, x, 0);
   }
 }

@@ -1,5 +1,7 @@
 import { oval, polygon, rounded, tube } from "../world/shapes";
 import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
+import { drawFish, drawPtero } from "../world/beasts";
+import { attackParts } from "./attacks";
 import type { Hazard } from "./bodies";
 import type { ZoneName } from "./zones";
 
@@ -232,57 +234,6 @@ function roller(turn: number, zone: ZoneName): SpritePart[] {
   return [{ material, group: "ball", shape: oval(X, y, 13, 13) }, ...marks];
 }
 
-/** A pterosaur that flies to the left. TURN moves its wings. */
-export function flyer(turn: number, material: "body" | "gold" | "fire" = "body"): SpritePart[] {
-  const beat = Math.sin(turn * Math.PI * 2);
-  const at = (across: number, up: number) => [X + across * 1.35, Y - 12 - up * 1.35] as const;
-
-  const wing = (group: string, x: number): SpritePart => ({
-    material: "wing",
-    group,
-    shape: polygon([
-      at(x - 5, 1),
-      at(x + 1, beat * 5 + 2),
-      at(x + 13, beat * 9),
-      at(x + 9, beat * 3 - 3),
-      at(x + 5, -2),
-    ]),
-  });
-
-  return [
-    wing("far", -1),
-    {
-      material,
-      group: "tail",
-      shape: tube([
-        [...at(6, 0), 2.7],
-        [...at(14, -1), 1],
-      ]),
-    },
-    { material, group: "body", shape: oval(...at(0, 0), 11.5, 6) },
-    {
-      material: material === "body" ? "gold" : "white",
-      group: "crest",
-      shape: tube([
-        [...at(-9, 4), 2.1],
-        [...at(-1, 9), 1.2],
-      ]),
-    },
-    {
-      material: material === "body" ? "gold" : "white",
-      group: "beak",
-      shape: tube([
-        [...at(-11, 2), 2.7],
-        [...at(-20, 0), 0.9],
-      ]),
-    },
-    { material, group: "head", shape: oval(...at(-9, 3), 6, 4.9) },
-    { material: "white", group: "eye", shape: oval(...at(-10, 4), 2, 2) },
-    { material: "dark", group: "pupil", shape: oval(...at(-10.4, 4), 1, 1.2) },
-    wing("near", 1),
-  ];
-}
-
 function meteor(turn: number): SpritePart[] {
   const flicker = Math.sin(turn * Math.PI * 2);
 
@@ -329,138 +280,7 @@ function meteor(turn: number): SpritePart[] {
   ];
 }
 
-/** Sharp slabs of stone that burst out of the ground, taller than a short jump. */
-function pillar(): SpritePart[] {
-  /** A slab from its foot to its broken edge, with a lit crack down its front. */
-  const slab = (
-    group: string,
-    points: readonly (readonly [number, number])[],
-    crack: readonly (readonly [number, number])[],
-  ): SpritePart[] => [
-    {
-      material: "stone",
-      group,
-      shape: polygon(points.map(([x, up]) => [X + x, Y - up] as const)),
-    },
-    {
-      material: "fire",
-      group,
-      within: true,
-      shape: tube(crack.map(([x, up]) => [X + x, Y - up, 0.8] as const)),
-    },
-  ];
-
-  return [
-    ...slab(
-      "far",
-      [
-        [1, 0],
-        [6, 30],
-        [13, 42],
-        [14, 24],
-        [17, 0],
-      ],
-      [
-        [12, 32],
-        [10, 20],
-        [13, 8],
-      ],
-    ),
-    ...slab(
-      "tall",
-      [
-        [-11, 0],
-        [-10, 24],
-        [-12, 38],
-        [-3, 55],
-        [-1, 46],
-        [4, 50],
-        [6, 28],
-        [10, 0],
-      ],
-      [
-        [-4, 45],
-        [-6, 34],
-        [0, 25],
-        [-3, 13],
-        [1, 4],
-      ],
-    ),
-    ...slab(
-      "near",
-      [
-        [-17, 0],
-        [-19, 15],
-        [-12, 23],
-        [-6, 9],
-        [-2, 0],
-      ],
-      [
-        [-14, 15],
-        [-12, 8],
-        [-13, 2],
-      ],
-    ),
-    { material: "leaf", group: "far", within: true, shape: oval(X + 13, Y - 42, 5, 5) },
-    { material: "leaf", group: "tall", within: true, shape: oval(X - 11, Y - 40, 6, 5) },
-  ];
-}
-
-/** A breaker of glowing ground that a stomp sent out. Its crest curls over towards Pyro. */
-function wave(turn: number): SpritePart[] {
-  const roll = Math.sin(turn * Math.PI * 2);
-
-  /** What it tears up on its way. */
-  const rubble = (x: number, up: number, size: number, index: number): SpritePart => ({
-    material: "stone",
-    group: `rubble ${index}`,
-    shape: polygon([
-      [X + x - size, Y - up],
-      [X + x - size * 0.4, Y - up - size * 1.5],
-      [X + x + size * 0.8, Y - up - size],
-      [X + x + size, Y - up + size * 0.4],
-    ]),
-  });
-
-  /** The curl, SIZE times as large around its foot. */
-  const curl = (size: number): SpritePart["shape"] => {
-    const at = (x: number, up: number) => [X + 2 + x * size, Y + 1 - up * size] as const;
-
-    return rounded([
-      at(20, 0),
-      at(13, 6),
-      at(7, 13),
-      at(-1, 17.5 + roll * 0.6),
-      at(-9, 16.5 + roll * 0.6),
-      at(-15, 11),
-      at(-15.5, 6.5),
-      at(-11, 9.5),
-      at(-7, 9),
-      at(-6.5, 5),
-      at(-11, 0),
-    ]);
-  };
-
-  return [
-    { material: "fire", group: "curl", shape: curl(1) },
-    { material: "gold", group: "curl", within: true, shape: curl(0.68) },
-    {
-      material: "white",
-      group: "curl",
-      within: true,
-      shape: tube([
-        [X - 12, Y - 13.5 - roll * 0.6, 1.3],
-        [X - 5, Y - 16.5 - roll * 0.6, 1.5],
-        [X + 3, Y - 15.5 - roll * 0.6, 1],
-      ]),
-    },
-    rubble(-15 - roll, 1, 2.6, 0),
-    rubble(14 + roll, 9 + roll * 2, 2.8, 1),
-    rubble(21 - roll, 3 - roll, 2.2, 2),
-  ];
-}
-
-function partsOf(hazard: Hazard, turn: number, zone: ZoneName): SpritePart[] {
+function partsOf(hazard: Thing, turn: number, zone: ZoneName): SpritePart[] {
   switch (hazard) {
     case "rock":
       return boulder("rock", X, 22, 19);
@@ -482,17 +302,10 @@ function partsOf(hazard: Hazard, turn: number, zone: ZoneName): SpritePart[] {
       return spikes("crystal", CRYSTALS);
     case "roller":
       return roller(turn, zone);
-    case "low":
-    case "high":
-      return flyer(turn);
-    case "swift":
-      return flyer(turn, "fire");
     case "meteor":
       return meteor(turn);
-    case "pillar":
-      return pillar();
-    case "wave":
-      return wave(turn);
+    default:
+      return attackParts(hazard, turn);
   }
 }
 
@@ -514,7 +327,26 @@ export const HAZARD_FRAMES: Record<Hazard, number> = {
   meteor: 4,
   pillar: 1,
   wave: 4,
+  snowball: 8,
+  frost: 6,
+  cyclone: 6,
+  bomb: 1,
+  fireball: 4,
+  geyser: 6,
+  boulder: 8,
+  spikes: 1,
+  roar: 6,
+  fissure: 4,
+  tide: 6,
+  fish: 6,
 };
+
+/** The living ones have a painter of their own. */
+type Living = "low" | "high" | "swift" | "fish";
+type Thing = Exclude<Hazard, Living>;
+
+const isLiving = (hazard: Hazard): hazard is Living =>
+  hazard === "low" || hazard === "high" || hazard === "swift" || hazard === "fish";
 
 export function paintHazard(
   context: CanvasRenderingContext2D,
@@ -524,6 +356,15 @@ export function paintHazard(
   scale: number,
   { frame, night, zone }: { frame: number; night: number; zone: ZoneName },
 ) {
+  if (isLiving(hazard)) {
+    if (hazard === "fish") drawFish(context, frame / HAZARD_FRAMES.fish, x, ground, scale, night);
+    else {
+      drawPtero(context, hazard === "swift" ? "fire" : "rose", frame, x, ground, scale, { night });
+    }
+
+    return;
+  }
+
   const parts = partsOf(hazard, frame / HAZARD_FRAMES[hazard], zone);
 
   drawSprite(context, parts, x, ground, scale, { night });

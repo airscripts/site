@@ -1,4 +1,4 @@
-import { type Book, emptyBook, parseBook } from "./records";
+import { type Book, bookIn, emptyBook } from "./records";
 
 /** What a file has to say about itself, so no other one is taken for a save. */
 const GAME = "pyro-run";
@@ -11,18 +11,23 @@ export const LARGEST = 200_000;
 export const toSave = (book: Book) =>
   JSON.stringify({ game: GAME, version: VERSION, book }, null, 2);
 
-/** The book in TEXT, or nothing when it is no save of this game. What is broken in it is left out. */
-export function readSave(text: string): Book | undefined {
+/** The book in TEXT, or why there is none: it is no save of this game, one of a later version, or one
+ * without anything to keep.
+ * What is broken in it is left out. */
+export function readSave(text: string): Book | "other" | "newer" | "empty" {
   try {
     const save = JSON.parse(text) as { game?: unknown; version?: unknown; book?: unknown } | null;
 
-    // One of a later game may hold what this one would lose.
-    if (save?.game !== GAME || save.version !== VERSION) return undefined;
-    if (typeof save.book !== "object" || save.book === null || Array.isArray(save.book)) return;
+    if (save?.game !== GAME || typeof save.version !== "number") return "other";
 
-    return parseBook(JSON.stringify(save.book));
+    // It may hold what this game would lose.
+    if (save.version > VERSION) return "newer";
+
+    const book = bookIn(save.book);
+
+    return hasProgress(book) ? book : "empty";
   } catch {
-    return undefined;
+    return "other";
   }
 }
 

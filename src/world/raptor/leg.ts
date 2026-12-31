@@ -10,6 +10,16 @@ const TOES = [-0.12, 0, 0, 0.12, 0.75, 1.15, 0.7, -0.2];
 /** How far one step reaches. The ground moves by the same way, so no foot ever slides. */
 export const STEP = 34;
 
+/** Where a foot is that takes no step, as in a jump. */
+export interface Foot {
+  /** So far before the hip, and so high above the ground, or below it once the body is up. */
+  ahead: number;
+  up: number;
+  /** How the heel and the toes turn, in radians: above 0, the heel rises and the toes point down. */
+  heel: number;
+  toe: number;
+}
+
 interface Leg {
   hip: readonly [number, number];
   /** Where in its step the leg is: on the ground in the first half, in the air in the second. */
@@ -22,9 +32,10 @@ interface Leg {
   ground: number;
   /** The leg behind the body is darker. */
   behind: boolean;
+  foot?: Foot | undefined;
 }
 
-export function hindLeg({ hip, turn, run, rise, size, ground, behind }: Leg): Part[] {
+export function hindLeg({ hip, turn, run, rise, size, ground, behind, foot: set }: Leg): Part[] {
   const darker = behind ? 2 : 0;
   const step = fraction(turn);
   const grounded = step < 0.5;
@@ -33,11 +44,14 @@ export function hindLeg({ hip, turn, run, rise, size, ground, behind }: Leg): Pa
   const running = grounded ? mix(STEP / 2, -STEP / 2, half) : mix(-STEP / 2, STEP / 2, ease(half));
 
   const standing = behind ? -3.5 : 3.5;
-  const x = hip[0] + 1 + mix(standing, running, run) * mix(0.75, 1, size);
-  const lift = grounded ? 0 : Math.sin(Math.PI * half ** 0.8) * rise * run;
+  const x = set
+    ? hip[0] + set.ahead * size
+    : hip[0] + 1 + mix(standing, running, run) * mix(0.75, 1, size);
+  const stepped = grounded ? 0 : Math.sin(Math.PI * half ** 0.8) * rise * run;
+  const lift = set ? set.up * size : stepped;
 
-  const heel = mix(-0.42, cycle(HEEL, turn), run);
-  const toe = mix(0, cycle(TOES, turn), run);
+  const heel = set?.heel ?? mix(-0.42, cycle(HEEL, turn), run);
+  const toe = set?.toe ?? mix(0, cycle(TOES, turn), run);
   const shank = 11.5 * size;
 
   const foot: [number, number] = [x, ground - 1.4 - lift];

@@ -1,5 +1,9 @@
 import { type Plumage, PLUMAGE_NAMES } from "../world/raptor/skins";
-import { earned, isUnlocked } from "./achievements";
+import { achievements, earned, isUnlocked } from "./achievements";
+import { BODIES } from "./bodies";
+import { BOSSES } from "./bosses";
+import { POWERS } from "./course";
+import { GUESTS, HAPPENINGS } from "./happenings";
 import { dayOf } from "./random";
 import type { Run } from "./run";
 import {
@@ -31,6 +35,8 @@ export interface Settings {
 
 /** What all runs together did. */
 interface Totals {
+  meters: number;
+  seconds: number;
   smashed: number;
   nears: number;
   /** How often Pyro came through all zones. */
@@ -53,9 +59,10 @@ export interface Book extends Settings, Kit {
   feathers: number;
   meters: number;
   multiplier: number;
-  /** The best scores, highest first. */
+  /** The best scores of the Endless Run, highest first. */
   scores: number[];
-  daily: { day: string; scores: number[] };
+  /** The best scores of the last day with a Daily Run, and the best one of all days. */
+  daily: { day: string; scores: number[]; best: number };
   /** Days in a row with a Daily Run, up to the last one played. */
   streak: number;
   achievements: string[];
@@ -74,11 +81,13 @@ export const emptyBook = (): Book => ({
   meters: 0,
   multiplier: 1,
   scores: [],
-  daily: { day: "", scores: [] },
+  daily: { day: "", scores: [], best: 0 },
   streak: 0,
   achievements: [],
   spent: 0,
   totals: {
+    meters: 0,
+    seconds: 0,
     smashed: 0,
     nears: 0,
     laps: 0,
@@ -102,8 +111,12 @@ const isCount = (value: unknown): value is number =>
 
 const count = (value: unknown, otherwise = 0) => (isCount(value) ? value : otherwise);
 
-const texts = (value: unknown) =>
-  Array.isArray(value) ? value.filter((item) => typeof item === "string").slice(0, 100) : [];
+/** What of VALUE is one of KNOWN, each once: anything else would only take up room. */
+const those = (value: unknown, known: readonly string[]) =>
+  Array.isArray(value) ? known.filter((item) => value.includes(item)) : [];
+
+/** ONE and MORE together, and no more than comes back from a saved book. */
+const sum = (one: number, more: number) => Math.min(LIMIT, one + more);
 
 const keepBest = (scores: number[]) => scores.sort((one, other) => other - one).slice(0, KEPT);
 
@@ -113,16 +126,18 @@ function totalsIn(value: unknown): Totals {
   const saved = isObject(value) ? value : {};
 
   return {
+    meters: count(saved.meters),
+    seconds: count(saved.seconds),
     smashed: count(saved.smashed),
     nears: count(saved.nears),
     laps: count(saved.laps),
-    ends: texts(saved.ends),
-    survived: texts(saved.survived),
-    met: texts(saved.met),
-    powers: texts(saved.powers),
+    ends: those(saved.ends, Object.keys(BODIES)),
+    survived: those(saved.survived, Object.keys(HAPPENINGS)),
+    met: those(saved.met, Object.keys(GUESTS)),
+    powers: those(saved.powers, POWERS),
     hatched: count(saved.hatched),
     gilded: count(saved.gilded),
-    beaten: texts(saved.beaten),
+    beaten: those(saved.beaten, Object.keys(BOSSES)),
     victories: count(saved.victories),
   };
 }
@@ -152,15 +167,16 @@ function suppliesIn(value: unknown): Supplies {
 /** Reads TEXT and replaces whatever is missing or broken, so an old or edited book never stops the
  * game. */
 export function parseBook(text: string | null): Book {
-  const book = emptyBook();
-
-  let saved: unknown;
-
   try {
-    saved = JSON.parse(text ?? "");
+    return bookIn(JSON.parse(text ?? ""));
   } catch {
-    return book;
+    return emptyBook();
   }
+}
+
+/** The book in SAVED, which may be anything. */
+export function bookIn(saved: unknown): Book {
+  const book = emptyBook();
 
   if (!isObject(saved)) return book;
 
@@ -178,9 +194,13 @@ export function parseBook(text: string | null): Book {
     daily: {
       day: typeof daily.day === "string" ? daily.day.slice(0, 10) : "",
       scores: scoresIn(daily.scores),
+      best: Math.max(count(daily.best), ...scoresIn(daily.scores)),
     },
     streak: count(saved.streak),
-    achievements: texts(saved.achievements),
+    achievements: those(
+      saved.achievements,
+      achievements.map(({ id }) => id),
+    ),
     spent: Math.min(count(saved.spent), count(saved.feathers)),
     totals: totalsIn(saved.totals),
     levels: levelsIn(saved.levels),
@@ -208,7 +228,7 @@ export function turnTo(book: Book, day: string): Book {
 
   const goesOn = book.daily.day === dayBefore(day);
 
-  return { ...book, daily: { day: book.daily.day, scores: [] }, streak: goesOn ? book.streak : 0 };
+  return { ...book, daily: { ...book.daily, scores: [] }, streak: goesOn ? book.streak : 0 };
 }
 
 const both = (known: string[], more: Iterable<string | undefined>) => [
@@ -217,18 +237,24 @@ const both = (known: string[], more: Iterable<string | undefined>) => [
 
 /** TOTALS with what RUN did. */
 const addUp = (totals: Totals, run: Run): Totals => ({
-  smashed: totals.smashed + run.smashed,
-  nears: totals.nears + run.nears,
-  laps: totals.laps + run.lap,
+  meters: sum(totals.meters, run.meters),
+  seconds: sum(totals.seconds, Math.round(run.seconds)),
+  smashed: sum(totals.smashed, run.smashed),
+  nears: sum(totals.nears, run.nears),
+  laps: sum(totals.laps, run.lap),
   ends: both(totals.ends, [run.endedBy]),
   survived: both(totals.survived, run.survived),
   met: both(totals.met, run.met),
   powers: both(totals.powers, run.found),
-  hatched: totals.hatched + run.hatched,
-  gilded: totals.gilded + run.gilded,
+  hatched: sum(totals.hatched, run.hatched),
+  gilded: sum(totals.gilded, run.gilded),
   beaten: both(totals.beaten, run.beaten),
-  victories: totals.victories + run.victories,
+  victories: sum(totals.victories, run.victories),
 });
+
+/** The best score of the Endless Run or, when IS_DAILY, of every Daily Run so far. */
+export const bestOf = (book: Book, isDaily: boolean) =>
+  isDaily ? book.daily.best : (book.scores[0] ?? 0);
 
 /** The feathers one can spend. */
 export const purseOf = (book: Book) => book.feathers - book.spent;
@@ -264,24 +290,30 @@ export const unpack = (book: Book): Book => ({ ...book, supplies: emptyKit().sup
 export function write(book: Book, run: Run, day?: string): Book {
   const next: Book = {
     ...book,
-    feathers: book.feathers + run.feathers,
+    feathers: sum(book.feathers, run.feathers),
     meters: Math.max(book.meters, run.meters),
     multiplier: Math.max(book.multiplier, run.bestMultiplier),
-    scores: keepBest([...book.scores, run.score]),
   };
 
-  if (day !== undefined) {
+  if (day === undefined) {
+    next.scores = keepBest([...book.scores, run.score]);
+  } else {
     const isFirst = book.daily.day !== day;
     const today = turnTo(book, day);
 
-    next.daily = { day, scores: keepBest([...today.daily.scores, run.score]) };
-    next.streak = isFirst ? today.streak + 1 : book.streak;
+    next.daily = {
+      day,
+      scores: keepBest([...today.daily.scores, run.score]),
+      best: Math.max(book.daily.best, run.score),
+    };
+
+    next.streak = isFirst ? sum(today.streak, 1) : book.streak;
   }
 
   // What this run adds to the sums is counted by the achievements themselves.
   const met = earned(run, { ...next, feathers: book.feathers });
 
-  next.runs = book.runs + 1;
+  next.runs = sum(book.runs, 1);
   next.totals = addUp(book.totals, run);
 
   next.achievements = [...book.achievements, ...met.map(({ id }) => id)];

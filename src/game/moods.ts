@@ -1,4 +1,5 @@
-import { type Colors, DAWN, mixTones, NIGHT, type Tones, withSides } from "../world/palette";
+import { DAWN, mixColors, NIGHT, type Tones, withSides } from "../world/palette";
+import type { Mood as Light, Shade } from "../world/view";
 import type { ZoneName } from "./zones";
 import { LAP, zoneAt, ZONES } from "./zones";
 
@@ -142,19 +143,38 @@ const look = (zone: ZoneName, isNight: boolean): Look =>
     ? { tones: isNight ? NIGHT : DAWN, dark: isNight, trees: 1, grass: 1, sky: 1, roof: 0 }
     : LOOKS[zone];
 
-/** The meters that one place takes to turn into the next, and in how many steps. */
+/** The meters that one place takes to turn into the next. */
 const TURN = 70;
-const STEPS = 14;
 
-interface Mood extends Omit<Look, "tones" | "dark"> {
-  key: string;
-  colors: Colors;
+/** So many meters before that, the pictures of the next place begin to be painted. */
+const SOON = 130;
+
+interface Mood extends Light, Omit<Look, "tones" | "dark"> {
   /** From 0, day, to 1, night. */
   night: number;
   toNight: boolean;
+  /** The place that Pyro came from. */
+  before: ZoneName;
 }
 
-let known: Mood | undefined;
+const shades = new Map<string, Shade>();
+
+/** The light of a place, which stays the same however often one comes back. */
+function shadeOf(zone: ZoneName, isNight: boolean): Shade {
+  const name = zone === "meadow" ? `${zone} ${isNight}` : zone;
+  const known = shades.get(name);
+
+  if (known) return known;
+
+  const { tones, dark } = look(zone, isNight);
+  const shade = { name, colors: withSides(tones, dark), night: Number(dark) };
+
+  shades.set(name, shade);
+
+  return shade;
+}
+
+let known: { key: string; mood: Mood } | undefined;
 
 /** How the land looks after so many METERS, in a run that began at night or not. */
 export function moodAt(meters: number, isNight: boolean): Mood {
@@ -163,29 +183,50 @@ export function moodAt(meters: number, isNight: boolean): Mood {
   const index = ZONES.indexOf(zone);
   const isFirst = index === 0 && meters < LAP;
   const before = ZONES[(index + ZONES.length - 1) % ZONES.length]!;
-  const part = isFirst ? 1 : Math.min(1, (into - zone.from) / TURN);
-  const amount = Math.round(part * STEPS) / STEPS;
+  const amount = isFirst ? 1 : Math.min(1, (into - zone.from) / TURN);
   const key = `${zone.name} ${isNight} ${amount}`;
 
-  if (known?.key === key) return known;
+  if (known?.key === key) return known.mood;
 
-  const from = look(before.name, isNight);
-  const to = look(zone.name, isNight);
+  const one = look(before.name, isNight);
+  const other = look(zone.name, isNight);
+  const from = shadeOf(before.name, isNight);
+  const to = shadeOf(zone.name, isNight);
+
   const mix = (name: "trees" | "grass" | "sky" | "roof") =>
-    from[name] + (to[name] - from[name]) * amount;
+    one[name] + (other[name] - one[name]) * amount;
 
-  const night = Number(from.dark) + (Number(to.dark) - Number(from.dark)) * amount;
-
-  known = {
-    key,
-    night,
-    toNight: to.dark,
-    colors: withSides(mixTones(from.tones, to.tones, amount), night > 0.5),
+  const mood = {
+    from,
+    to,
+    amount,
+    colors: mixColors(from.colors, to.colors, amount),
+    night: from.night + (to.night - from.night) * amount,
+    toNight: other.dark,
+    before: before.name,
     trees: mix("trees"),
     grass: mix("grass"),
     sky: mix("sky"),
     roof: mix("roof"),
   };
 
-  return known;
+  known = { key, mood };
+
+  return mood;
+}
+
+interface Spot {
+  zone: ZoneName;
+  shade: Shade;
+}
+
+/** The place that begins soon and the one before it, so that both can be painted ahead of time. */
+export function nextAt(meters: number, isNight: boolean): (Spot & { now: Spot }) | undefined {
+  const [now, next] = [meters, meters + SOON].map((at): Spot => {
+    const zone = zoneAt(at).name;
+
+    return { zone, shade: shadeOf(zone, isNight) };
+  });
+
+  return now!.zone === next!.zone ? undefined : { ...next!, now: now! };
 }

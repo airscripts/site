@@ -1,17 +1,18 @@
 import { Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
-import { FLIES } from "./bodies";
+import { FLIES, liftOf, tallOf, widthOf } from "./bodies";
 import { Foe } from "./foe";
 import { SPOILS } from "./bosses";
 import type { Obstacle } from "./course";
 import { METER } from "./pace";
 import { pixelFont } from "./font";
-import { moodAt } from "./moods";
+import { moodAt, nextAt } from "./moods";
 import { Lava } from "./lava";
 import type { Event, Run } from "./run";
 import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
-import { ember, EMBER_FRAMES, feather, GUEST_FRAMES, guestParts, token } from "./signs";
+import { drawSprite, type SpritePart } from "../world/sprite";
+import { drawGuest, ember, EMBER_FRAMES, feather, GUEST_FRAMES, token } from "./signs";
 import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
 import { zoneAt } from "./zones";
@@ -26,6 +27,16 @@ const LARGEST = 1.5;
 /** From how far away a stone of the volcano is seen to fall. */
 const FALL = 185;
 
+/** One picture ahead of time for so many that are shown. */
+const PREPARES = 4;
+
+type Paint = Parameters<Sprites["sign"]>[4];
+
+const drawn =
+  (parts: readonly SpritePart[]): Paint =>
+  (context, x, ground, scale) =>
+    drawSprite(context, parts, x, ground, scale);
+
 /** Draws a run in the landscape of the site. */
 export class Scene {
   readonly landscape: Landscape;
@@ -36,6 +47,7 @@ export class Scene {
   private readonly pyro = new Pyro(this.sprites);
   private readonly foe = new Foe(this.sprites);
   private scale = 1;
+  private drawn = 0;
   private shaken = 0;
   private flashes: { x: number; y: number; text: string; age: number; sum: number }[] = [];
 
@@ -264,6 +276,11 @@ export class Scene {
       if (!calm) this.foe.glow(place, particles, step);
     }
 
+    if (!posing) {
+      this.pyro.follow(run, step);
+      this.prepare(run, dark);
+    }
+
     const edge = this.foe.edge(place);
     const isFar = this.foe.isFar(place);
 
@@ -281,19 +298,24 @@ export class Scene {
         const sway = calm ? 0 : Math.sin(time * 4 + thing.x) * 1.5;
         const y = ground - (thing.above - 10 + sway) * scale;
 
-        if (thing.kind === "feather") sprites.sign(context, x, y, "feather", feather);
-        else if (thing.kind === "ember") {
+        if (thing.kind === "feather") {
+          const { isGold = false } = thing;
+
+          sprites.sign(context, x, y, `feather ${isGold}`, drawn(feather(isGold)));
+        } else if (thing.kind === "ember") {
           const turn = calm ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
 
-          sprites.sign(context, x, y, `ember ${turn}`, () => ember(turn / EMBER_FRAMES));
+          sprites.sign(context, x, y, `ember ${turn}`, drawn(ember(turn / EMBER_FRAMES)));
         } else if (thing.kind === "gift") {
-          sprites.sign(context, x, y, thing.power, () => token(thing.power));
+          sprites.sign(context, x, y, thing.power, drawn(token(thing.power)));
         } else {
           const { guest } = thing;
           const frame = Math.floor(time * 9) % GUEST_FRAMES[guest];
           const feet = guest === "chicken" ? ground + 1 : y;
 
-          sprites.sign(context, x, feet, `${guest} ${frame}`, () => guestParts(guest, frame));
+          sprites.sign(context, x, feet, `${guest} ${frame}`, (inner, middle, ground, scale) =>
+            drawGuest(inner, guest, frame, middle, ground, scale),
+          );
         }
       }
     }
@@ -313,10 +335,35 @@ export class Scene {
     landscape.drawInFront(stand, 26 * scale, time);
 
     if (!calm || happening === "fog") {
-      drawWeather(view, zone, { time, strength, ...(happening ? { happening } : {}) });
+      drawWeather(
+        view,
+        { before: mood.before, now: zone },
+        { time, strength, ...(happening ? { happening } : {}) },
+      );
     }
 
     this.drawFlashes(step);
+  }
+
+  /** What the next place shows is painted before Pyro gets there, one picture now and then. */
+  private prepare(run: Run, dark: boolean) {
+    this.drawn += 1;
+
+    const next = nextAt(run.x / METER, dark);
+
+    if (!next || this.drawn % PREPARES !== 0) return;
+
+    const { landscape, scenery, sprites } = this;
+    const { zone, shade } = next;
+
+    const { now } = next;
+    const isPainted =
+      landscape.prepare(shade) ||
+      scenery.prepare(landscape.view, [zone, now.zone], [now.shade, shade]);
+
+    if (isPainted) return;
+
+    sprites.anticipate(shade.night);
   }
 
   private place(run: Run, x: number, above: number) {
@@ -351,9 +398,35 @@ export class Scene {
       }
     }
 
-    const above = FLIES[thing.hazard] ?? 0;
+    const across = thing.x - run.x;
+    const above = (FLIES[thing.hazard] ?? 0) + liftOf(thing.hazard, across);
+    const look = { night, time, zone };
 
-    sprites.hazard(context, x, ground + 1 - above * scale, thing.hazard, { night, time, zone });
+    if (!thing.isThrown || calm) {
+      return sprites.hazard(context, x, ground + 1 - above * scale, thing.hazard, look);
+    }
+
+    const { view } = this.landscape;
+    const arrival = this.foe.arrival(thing, across, { view, scale, stand: this.stand });
+    const { above: more, part, isFlat = false } = arrival;
+
+    if (part === 0) return;
+    if (part === 1) {
+      return sprites.hazard(context, x, ground + 1 - (above + more) * scale, thing.hazard, look);
+    }
+
+    // It comes out of the ground, or the ground opens from its middle to both sides.
+    const half = (widthOf(thing.hazard) / 2 + 14) * scale * (isFlat ? part : 1);
+    const depth = isFlat ? 0 : (1 - part) * tallOf(thing.hazard) * scale;
+
+    context.save();
+    context.beginPath();
+    context.rect(Math.round(x - half), 0, Math.round(half * 2), ground + (isFlat ? 6 * scale : 2));
+    context.clip();
+    sprites.hazard(context, x, ground + 1 + depth, thing.hazard, look);
+    context.restore();
+
+    if (!isFlat && this.drawn % 5 === 0) this.landscape.particles.kick(x, ground - 1);
   }
 
   /** Where something will land: the ground glows, more and more. */

@@ -39,6 +39,18 @@ describe("the messages", () => {
     ]);
   });
 
+  it("leave the platinum trophy more time than the others", () => {
+    const seconds = (id: string) => {
+      const notices = new Notices();
+
+      notices.tell(ofAward(achievements.find((award) => award.id === id)!));
+
+      return read(notices, 9).filter((title) => title !== undefined).length;
+    };
+
+    expect([seconds("night"), seconds("everything")]).toEqual([3, 6]);
+  });
+
   it("keep what is urgent until it is done", () => {
     const notices = new Notices();
 

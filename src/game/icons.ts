@@ -7,7 +7,7 @@ import type { Boss } from "./bosses";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
 import { paintHazard } from "./hazards";
-import { ember, feather, guestParts, token } from "./signs";
+import { drawGuest, feather, token } from "./signs";
 
 /** What stands beside a message, drawn like everything on the way. */
 export type Icon =
@@ -15,7 +15,6 @@ export type Icon =
   | { kind: "spell"; spell: Happening }
   | { kind: "guest"; guest: Guest }
   | { kind: "boss"; boss: Boss }
-  | { kind: "ember" }
   | { kind: "feather" }
   | { kind: "egg" }
   /** Pyro at an AGE from 0 to 1. */
@@ -73,12 +72,17 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
     case "power":
       return draw(token(icon.power), 1.3, MIDDLE + 14);
     case "guest":
-      return draw(guestParts(icon.guest, 1), 0.9, icon.guest === "golden" ? ICON - 6 : ICON - 3);
+      return drawGuest(
+        context,
+        icon.guest,
+        1,
+        MIDDLE,
+        ICON - (icon.guest === "golden" ? 6 : 3),
+        0.9,
+      );
     case "boss":
       // Only the head fits, and it says enough.
       return drawFace(context, icon.boss, MIDDLE, MIDDLE, 0.66);
-    case "ember":
-      return draw(ember(), 1.25);
     case "pyro":
       return drawRaptor(context, MIDDLE + 2, ICON - 4, 0.3, { age: icon.age, stride: 0 });
     case "feather":
@@ -94,7 +98,7 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
         return paintHazard(context, found[0], MIDDLE, ICON - 4, found[1], look);
       }
 
-      const parts = { storm: feather, fog, moon }[icon.spell as "storm" | "fog" | "moon"];
+      const parts = { storm: () => feather(), fog, moon }[icon.spell as "storm" | "fog" | "moon"];
 
       return draw(parts(), 1.2);
     }

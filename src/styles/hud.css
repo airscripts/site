@@ -129,7 +129,10 @@
 
 /* What is left of a boss is what one looks at most. */
 .rival.fight {
-  min-width: 13rem;
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: min(13rem, 100% - 8rem);
+  min-width: 0;
 }
 
 .fight .chase {
@@ -363,9 +366,27 @@
       ". . . powers" auto / auto auto minmax(0, 1fr) auto;
   }
 
+  .rival.fight {
+    grid-column: rival;
+    width: 13rem;
+  }
+
   .toast {
     justify-self: center;
     margin: 0;
+  }
+
+  .toast[data-look="card"] {
+    align-self: start;
+  }
+
+  .toast[data-tier="platinum"] canvas {
+    width: 48px;
+    height: 48px;
+  }
+
+  .toast[data-tier="platinum"] b {
+    font-size: 1.5rem;
   }
 }
 
@@ -390,8 +411,8 @@
     display: none;
   }
 
-  .rival {
-    min-width: 0;
+  .rival.fight {
+    width: min(13rem, 100%);
     font-size: 0.75rem;
   }
 
@@ -407,6 +428,28 @@
   .toast b,
   .toast[data-look="card"] b {
     font-size: 1.25rem;
+  }
+}
+
+/* There a second row would stand before Pyro, so what is told takes the place of the boss for a
+ * moment. */
+@container game (min-width: 24rem) and (max-height: 13rem) {
+  .hud {
+    grid-template: "tally rival tools" var(--control) / auto minmax(0, 1fr) auto;
+  }
+
+  .rival.fight {
+    grid-column: rival;
+  }
+
+  .toast:not([data-look="call"]) {
+    grid-area: rival;
+    justify-self: start;
+    margin: 0;
+  }
+
+  .hud:has(.toast:not([hidden])) .rival {
+    visibility: hidden;
   }
 }
 

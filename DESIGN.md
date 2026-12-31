@@ -115,12 +115,23 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Growing:** Pyro begins as a hatchling and grows up on the way, in five steps to the Alpha
   (`growth.ts`).
 - **Bosses:** from 900 meters on, one of six comes now and then. A fight has three rounds, and each
-  brings two paths of obstacles without a rest, written out for each boss in `bosses.ts`. After a path
+  brings two paths of obstacles without a rest, written out for each boss in `bosses.ts`. Most of what
+  lies on them is thrown, breathed, or stamped out of the ground by the boss, where one sees it
+  (`foe.ts`), and each of them has two or three things that no other one has (`attacks.ts`). Some fly
+  in a bow, and one has to stay on the ground for once. After a path
   comes an opening with embers to jump for, and one more lies within the path. The first boss takes
   nine embers of eighteen, and later ones up to thirteen. A power lies on the way only between the
   rounds. The crag and the shock wave belong to bosses alone. A robot that goes for the embers must
   win every fight. Bosses are drawn like Pyro, with one curve for a limb, light, and stripes, in
   `src/world/beasts/`. Nothing covers an eye.
+- **Feathers:** pink ones show the safe way. Golden ones are worth three, and lie where only a risk
+  leads: at the top of a flap, close before or behind an obstacle, or over a ptero one could duck
+  under. Both are often there at once, so one has to choose.
+- **Jumping:** the knees bend, the legs push off and stay behind, are drawn up at the top, and reach
+  for the ground, where the knees take the weight (`moves.ts`). This is only what one sees: the jump
+  begins with the press.
+- **No stutter:** a picture is painted once, ahead of time, one in a few frames. A new light is a
+  second set of pictures that fades over the first one, never a repainting in steps.
 - **Ember:** living fire with a pink rim, which tells it from the fire that hurts.
 - **Trophies:** every achievement has a cup with a sign of its own, in bronze, silver, or gold. There
   is one platinum, for all the others together, with a sound and a card of its own. The metal is our
@@ -133,6 +144,8 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Sound:** off until the visitor turns it on. A combo adds voices to the tune.
 - **Start screen:** one key, one word, and one short line for each move. Everything else is a button.
 - **Shared picture:** the name, the score, and the address, in the pixel letters, and nothing else.
+- **Scores:** the Endless and the Daily Run are never compared. Each has its own best score, side by
+  side, and its own board. Stats adds up everything else.
 - **Kept in the browser:** records, feathers, and settings. A save goes to another browser as a file,
   which is checked before it is read, asks before it replaces anything, and leaves sound and motion as
   they are on that device. The rivals are invented, and the board

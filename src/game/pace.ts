@@ -1,4 +1,4 @@
-import { DRIFTS, type Hazard, isOverhead, widthOf } from "./bodies";
+import { DRIFTS, type Hazard, isLobbed, isOverhead, isTall, widthOf } from "./bodies";
 
 /** Lengths are in units of the stage on which Pyro is drawn: standing, Pyro is about 65 high. */
 const SLOWEST = 235;
@@ -24,10 +24,14 @@ export function speedAt(meters: number): number {
 /** The shortest time between two of them, from the first to the second, in seconds: a jump with its
  * landing takes longer than ducking, and a full jump longer than a short one. */
 export function breath(first: Hazard, next: Hazard): number {
-  if (isOverhead(first)) return next === "pillar" ? 0.64 : 0.56;
+  // Whoever has to stay down must have landed, and must not take off yet.
+  if (isLobbed(next)) return isOverhead(first) || isLobbed(first) ? 0.5 : 0.84;
+  if (isLobbed(first)) return isOverhead(next) ? 0.5 : 0.74;
+
+  if (isOverhead(first)) return isTall(next) ? 0.64 : 0.56;
   if (isOverhead(next)) return 0.7;
 
-  return first === "pillar" || next === "pillar" ? 0.86 : 0.8;
+  return isTall(first) || isTall(next) ? 0.86 : 0.8;
 }
 
 /** How far HAZARD comes towards Pyro until they meet. */

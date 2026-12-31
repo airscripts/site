@@ -61,6 +61,18 @@ export const mixTones = (one: Tones, other: Tones, amount: number) =>
     (Object.keys(DAWN) as Name[]).map((name) => [name, blend(one[name], other[name], amount)]),
   ) as Tones;
 
+/** The same for all colors of a landscape, with the lit and the dark sides. */
+export function mixColors(one: Colors, other: Colors, amount: number): Colors {
+  if (amount === 1) return other;
+
+  return Object.fromEntries(
+    (Object.keys(other) as (keyof Colors)[]).map((name) => [
+      name,
+      blend(one[name], other[name], amount),
+    ]),
+  ) as Colors;
+}
+
 /** The colors of the landscape at NIGHT, from 0 to 1. Between day and night lies the dusk. */
 export function colorsAt(night: number): Colors {
   const dark = night > 0.5;

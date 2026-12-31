@@ -1,14 +1,15 @@
 import { oval, polygon, rounded, tube } from "../world/shapes";
-import { CENTER, FEET, type SpritePart } from "../world/sprite";
+import { drawPtero } from "../world/beasts";
+import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
 import type { Power } from "./course";
 import type { Guest } from "./happenings";
-import { flyer } from "./hazards";
 
 const X = CENTER;
 const Y = FEET;
 
-/** One feather that bends in the wind, with its quill down. */
-export const feather = (): SpritePart[] => {
+/** One feather that bends in the wind, with its quill down. The golden one lies where it is not easy
+ * to get, and is worth more. */
+export const feather = (isGold = false): SpritePart[] => {
   const shaft = tube([
     [X - 7, Y, 0.8],
     [X - 3, Y - 8, 0.8],
@@ -37,8 +38,13 @@ export const feather = (): SpritePart[] => {
   });
 
   return [
-    { material: "body", group: "vane", shape: vane },
-    { material: "gold", group: "vane", within: true, shape: oval(X + 8, Y - 22, 6, 6) },
+    { material: isGold ? "gold" : "body", group: "vane", shape: vane },
+    {
+      material: isGold ? "white" : "gold",
+      group: "vane",
+      within: true,
+      shape: oval(X + 8, Y - 22, 6, 6),
+    },
     cut(X + 8, Y - 13, X + 4, Y - 13),
     cut(X - 8, Y - 13, X - 4, Y - 12),
     { material: "white", group: "vane", within: true, shape: shaft },
@@ -254,17 +260,19 @@ export function token(power: Power): SpritePart[] {
 /** How many pictures each guest has. */
 export const GUEST_FRAMES: Record<Guest, number> = { golden: 8, chicken: 4, visitor: 4 };
 
-export function guestParts(guest: Guest, frame: number): SpritePart[] {
+export function drawGuest(
+  context: CanvasRenderingContext2D,
+  guest: Guest,
+  frame: number,
+  x: number,
+  ground: number,
+  scale: number,
+) {
+  if (guest === "golden") return drawPtero(context, "gold", frame, x, ground, scale);
+
   const turn = frame / GUEST_FRAMES[guest];
 
-  switch (guest) {
-    case "golden":
-      return flyer(turn, "gold");
-    case "chicken":
-      return chicken(turn);
-    case "visitor":
-      return visitor(turn);
-  }
+  drawSprite(context, guest === "chicken" ? chicken(turn) : visitor(turn), x, ground, scale);
 }
 
 function chicken(turn: number): SpritePart[] {

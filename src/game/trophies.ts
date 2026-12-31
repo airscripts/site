@@ -8,7 +8,7 @@ import type { Guest } from "./happenings";
 import { type Emblem, EMBLEMS } from "./emblems";
 import { pixelFont } from "./font";
 import { paintHazard } from "./hazards";
-import { guestParts } from "./signs";
+import { drawGuest } from "./signs";
 
 /** The metals, from what most will win to what hardly anybody has. There is only one platinum, for all
  * the others together. */
@@ -115,7 +115,7 @@ function paintSign(context: CanvasRenderingContext2D, sign: Sign) {
     drawFace(context, sign.face, x, y, 0.5);
   } else if ("hazard" in sign) {
     paintHazard(context, sign.hazard, x, y + 9, sign.size, { frame: 1, night: 0, zone: "desert" });
-  } else drawSprite(context, guestParts(sign.guest, 1), x, y + 9, sign.size);
+  } else drawGuest(context, sign.guest, 1, x, y + 9, sign.size);
 }
 
 /** Draws TROPHY on a canvas of its size: in color when it is won, and as a shadow before that. */

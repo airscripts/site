@@ -1,7 +1,11 @@
+import type { Pose } from "../world/raptor";
 import type { Plumage } from "../world/raptor/skins";
 import type { View } from "../world/view";
-import { REX_SIZE, type Run } from "./run";
-import type { Sprites } from "./sprites";
+import { heightSeen, JUMP_FRAMES, jumpFrame, jumpPose, LOADED, LOADS, weightAt } from "./moves";
+import { type Stage, stageAt, STAGES } from "./growth";
+import { LEAP, REX_SIZE, type Run } from "./run";
+import type { Power } from "./course";
+import { MOUNT_FRAMES, type Sprites } from "./sprites";
 
 /** Pictures for one turn of the legs. A larger Pyro takes slower steps, and fewer pictures. */
 const STRIDES = 20;
@@ -21,6 +25,9 @@ const CHICKS_BEHIND = [0.36, 0.72];
 
 /** How large the picture of a young one is, compared with its body: it is stout. */
 const STOUT = 1.2;
+
+/** So many meters ahead Pyro is painted as it will look in its next stage. */
+const GROWS_IN = 110;
 
 /** One picture ahead of time for so many that are shown. */
 const PREPARES = 4;
@@ -47,23 +54,79 @@ interface Place {
 
 const stridesOf = (size: number) => (size > 1 ? LARGE_STRIDES : STRIDES);
 
-const stepOf = (frame: number, strides: number, ducking: boolean) => ({
-  name: `run ${frame} ${ducking}`,
+interface Picture {
+  name: string;
+  pose: Pose;
+}
+
+/** One picture of a turn of the legs. LOW says how far the knees give way. */
+const stepOf = (frame: number, strides: number, low: number): Picture => ({
+  name: `run ${frame} ${low}`,
   pose: {
     phase: (frame / strides) * Math.PI * 2,
     stride: 1,
-    crouch: ducking ? 1 : 0,
-    look: ducking ? 0.2 : 0,
+    crouch: low,
+    look: low === 1 ? 0.2 : 0,
   },
 });
 
-/** The step that Pyro takes where RUN is now. */
-function running(run: Run) {
-  const strides = stridesOf(run.size);
-  const frame = Math.floor(((run.x / (TURN * run.size)) % 1) * strides);
+/** All pictures of a turn of the legs. */
+const stepsOf = (size: number) => {
+  const strides = stridesOf(size);
 
-  return stepOf(frame, strides, run.ducking);
-}
+  return Array.from({ length: strides }, (_, frame) => stepOf(frame, strides, 0));
+};
+
+/** A large Pyro takes so long to paint that every second picture of a jump has to do. */
+const jumpFrameOf = (rise: number, strides: number) => {
+  const frame = jumpFrame(rise);
+
+  return strides === LARGE_STRIDES ? frame - (frame % 2) : frame;
+};
+
+const jumpOf = (frame: number): Picture => ({ name: `jump ${frame}`, pose: jumpPose(frame) });
+
+/** Crouched on the back of the ptero, with the wind in its tail. */
+const RIDING: readonly Picture[] = [0, 1, 2, 3].map((wind) => ({
+  name: `ride ${wind}`,
+  pose: { stride: 0.2, crouch: 0.8, look: 0.3, sway: (wind / 4) * Math.PI * 2 },
+}));
+
+/** What Pyro looks quite different with, so that everything has to be painted anew. */
+const isCostly = (power: Power) => power === "rex" || power === "egg" || power === "ride";
+
+const LOAD: Picture = { name: "load", pose: LOADED };
+
+/** The wings beat once: down, and up again. Meanwhile the legs hang. */
+const BEATS = [0.95, 0.6, 0.15, 0.55] as const;
+
+const beatOf = (beat: number): Picture => ({
+  name: `beat ${beat}`,
+  pose: { ...jumpPose(jumpFrame(0.1)), flap: BEATS[beat]!, jaw: 0.25 },
+});
+
+const glideOf = (beat: number): Picture => ({
+  name: `glide ${beat}`,
+  pose: { ...jumpPose(jumpFrame(-0.3)), pitch: 0, flap: 0.8 + beat * 0.2, jaw: 0.3 },
+});
+
+/** Everything that a jump shows, up to the first steps after it. */
+const JUMPING: readonly Picture[] = [
+  LOAD,
+  ...Array.from({ length: JUMP_FRAMES }, (_, frame) => jumpOf(frame)),
+  ...BEATS.map((_, beat) => beatOf(beat)),
+  glideOf(0),
+  glideOf(1),
+  ...Array.from({ length: STRIDES }, (_, frame) =>
+    stepOf(frame, STRIDES, weightAt(frame / STRIDES)),
+  ),
+];
+
+/** How fast the body goes from one way it is held to another, in jumps for each second. */
+const TURNS = 9;
+
+/** How long one beat of the wings takes, in seconds. */
+const BEAT = 0.3;
 
 /** Pyro in every state: running, riding, fallen, small, and very large. */
 export class Pyro {
@@ -71,7 +134,70 @@ export class Pyro {
   private way: { x: number; height: number }[] = [];
   private drawn = 0;
 
+  /** Where Pyro touched the ground last: its steps begin there. */
+  private landed = -Infinity;
+  private isUp = false;
+  /** The seconds since the feet left the ground, and since the last beat of the wings. */
+  private air = 0;
+  private beat = BEAT;
+  private flaps = 0;
+  /** From 1, pushing off, to -1, reaching for the ground. */
+  private rise = 1;
+
   constructor(private readonly sprites: Sprites) {}
+
+  /** Follows the jump, so that no picture leaps to the next one. */
+  follow(run: Run, step: number) {
+    const isUp = !run.grounded && !run.riding;
+
+    if (run.x < this.landed) this.landed = -Infinity;
+
+    if (isUp && !this.isUp) {
+      this.air = 0;
+      this.rise = 1;
+      this.flaps = run.flaps;
+    } else if (!isUp && this.isUp) this.landed = run.x;
+
+    this.isUp = isUp;
+    this.air += step;
+    this.beat += step;
+
+    if (run.flaps !== this.flaps) {
+      this.flaps = run.flaps;
+      this.beat = 0;
+    }
+
+    const wanted = Math.max(-1, Math.min(1, run.rise / LEAP));
+    const most = TURNS * step;
+
+    this.rise += Math.max(-most, Math.min(most, wanted - this.rise));
+  }
+
+  /** How high the feet are seen: a little less than they are, while the legs still push. */
+  private heightOf(run: Run) {
+    return this.isUp ? run.height * heightSeen(this.air) : run.height;
+  }
+
+  /** What Pyro does right now, on the ground or in the air. */
+  private moving(run: Run, time: number): Picture {
+    if (run.gliding) return glideOf(Math.floor(time * 7) % 2);
+
+    if (!run.grounded) {
+      if (this.air < LOADS) return LOAD;
+
+      if (this.beat < BEAT) return beatOf(Math.floor((this.beat / BEAT) * BEATS.length));
+
+      return jumpOf(jumpFrameOf(this.rise, stridesOf(run.size)));
+    }
+
+    const strides = stridesOf(run.size);
+    const turns = (run.x - Math.max(0, this.landed)) / (TURN * run.size);
+    const frame = Math.floor((turns % 1) * strides);
+
+    if (run.ducking) return stepOf(frame, strides, 1);
+
+    return stepOf(frame, strides, turns < 1 && this.landed > 0 ? weightAt(frame / strides) : 0);
+  }
 
   draw(run: Run, look: Look, place: Place) {
     this.place = place;
@@ -79,19 +205,24 @@ export class Pyro {
     const { time, calm, posing = false } = look;
     const { scale, stand } = this.place;
     const { context, ground, brush } = this.place.view;
-    const feet = ground + 1 - (posing ? 0 : run.height * scale);
+    const feet = ground + 1 - (posing ? 0 : this.heightOf(run) * scale);
 
     if (posing) return this.drawRaptor(run, look, feet);
     if (run.hatching) return this.drawFallen(run, time, calm);
 
     if (run.powers.has("dash")) this.drawFlames(feet, time);
-    this.follow(run, look);
+    this.lead(run, look);
     this.prepare(run, look);
 
     if (run.isSpared && !calm && (time * SIGNALS) % 1 < 0.35) return;
 
     if (run.riding) {
-      this.sprites.mount(context, stand + 6 * scale, feet + 8 * scale, Math.floor(time * 11) % 4);
+      this.sprites.mount(
+        context,
+        stand + 6 * scale,
+        feet + 8 * scale,
+        Math.floor(time * 12) % MOUNT_FRAMES,
+      );
     }
 
     this.drawRaptor(run, look, run.riding ? feet - 20 * scale : feet);
@@ -121,7 +252,7 @@ export class Pyro {
   }
 
   /** The chicks run where Pyro was a moment ago, so they jump a moment later. */
-  private follow(run: Run, { time, plumage }: Look) {
+  private lead(run: Run, { time, plumage }: Look) {
     const { scale, stand } = this.place;
     const { context, ground, night } = this.place.view;
 
@@ -156,31 +287,73 @@ export class Pyro {
     }
   }
 
-  /** A larger Pyro and a shell take long to paint, so their pictures are made while the token is
-   * still ahead: one now and then, and the first steps do not stutter. */
-  private prepare(run: Run, { plumage }: Look) {
-    const coming = run.things.find(
-      (thing) => thing.kind === "gift" && (thing.power === "rex" || thing.power === "egg"),
-    );
+  /** The size of the picture, how grown it looks, and what it wears. */
+  private dress(
+    run: Run,
+    { plumage }: Look,
+    { power, stage }: { power?: Power; stage?: Stage } = {},
+  ) {
+    const growth = stage?.age ?? run.growth;
+    const size = power === "rex" ? REX_SIZE : (stage?.size ?? run.size);
+    const shelled = power === "egg" || run.powers.has("egg");
 
-    if (coming?.kind !== "gift" || coming.x < run.x) return;
+    return {
+      worn: { age: growth, shell: shelled || growth === 0 },
+      look: {
+        night: Math.round(this.place.view.night),
+        plumage,
+        size: size * (STOUT + (1 - STOUT) * growth),
+        shelled,
+      },
+    };
+  }
 
+  /** Each picture takes long to paint, so they are made before they are needed: one now and then,
+   * and nothing stutters. First come those of a power that is just ahead, then those of a
+   * jump, and then those of the next stage. */
+  private prepare(run: Run, look: Look) {
     this.drawn += 1;
     if (this.drawn % PREPARES !== 0) return;
 
-    const { power } = coming;
-    const { growth } = run;
-    const size = (power === "rex" ? REX_SIZE : run.size) * (STOUT + (1 - STOUT) * growth);
-    const strides = stridesOf(size);
-    const frame = (this.drawn / PREPARES) % strides;
-    const { name, pose } = stepOf(frame, strides, false);
-    const shelled = power === "egg" || run.powers.has("egg");
-
-    this.sprites.prepare(
-      name,
-      { age: growth, shell: shelled || growth === 0, ...pose },
-      { night: this.place.view.night, plumage, size, shelled },
+    const coming = run.things.find(
+      (thing) => thing.kind === "gift" && thing.x > run.x && isCostly(thing.power),
     );
+
+    if (coming?.kind === "gift") {
+      const { power } = coming;
+
+      if (power === "ride" && this.sprites.prepareMount()) return;
+
+      const dress = this.dress(run, look, { power });
+      const steps = stepsOf(power === "rex" ? REX_SIZE : run.size);
+
+      if (this.paintOne(power === "ride" ? RIDING : steps, dress)) return;
+    }
+
+    // The pictures of a large one would cost more frames than they save.
+    if (run.size <= 1 && this.paintOne(JUMPING, this.dress(run, look))) return;
+
+    const { meters } = run;
+    const stage = STAGES.find(({ from }) => from > meters && from < meters + GROWS_IN);
+
+    // Whoever has just hatched is not there yet.
+    if (!stage || run.size !== stageAt(meters).size) return;
+
+    const steps = stepsOf(stage.size);
+    const pictures = stage.size > 1 ? steps : [...steps, ...JUMPING];
+
+    this.paintOne(pictures, this.dress(run, look, { stage }));
+  }
+
+  /** Paints the first of PICTURES that is not there yet, and tells whether there was one. */
+  private paintOne(pictures: readonly Picture[], { worn, look }: ReturnType<Pyro["dress"]>) {
+    const missing = pictures.find(({ name, pose }) => {
+      return !this.sprites.isReady(name, { ...worn, ...pose }, look);
+    });
+
+    if (missing) this.sprites.prepare(missing.name, { ...worn, ...missing.pose }, look);
+
+    return missing !== undefined;
   }
 
   private drawRaptor(run: Run, { time, plumage, waiting, posing }: Look, feet: number) {
@@ -210,10 +383,9 @@ export class Pyro {
 
       sprites.raptor(context, stand, feet, "pose", pose, look);
     } else if (run.riding) {
-      const wind = Math.floor(time * 6) % 4;
-      const pose = { ...worn, stride: 0.2, crouch: 0.8, look: 0.3, sway: (wind / 4) * Math.PI * 2 };
+      const { name, pose } = RIDING[Math.floor(time * 6) % RIDING.length]!;
 
-      sprites.raptor(context, stand, feet, `ride ${wind}`, pose, look);
+      sprites.raptor(context, stand, feet, name, { ...worn, ...pose }, look);
     } else if (run.over) {
       const pose = {
         ...worn,
@@ -231,24 +403,10 @@ export class Pyro {
       const pose = { stride: 0, sway: (breath / 20) * Math.PI * 2, look: 0.4, blink: breath === 3 };
 
       sprites.raptor(context, stand, feet, `rest ${breath}`, pose, look);
-    } else if (run.grounded) {
-      const { name, pose } = running(run);
+    } else {
+      const { name, pose } = this.moving(run, time);
 
       sprites.raptor(context, stand, feet, name, { ...worn, ...pose }, look);
-    } else {
-      const isRising = run.rise > 0;
-      const wing = run.gliding || isRising ? Math.floor(time * 14) % 4 : 4;
-      const pose = {
-        ...worn,
-        phase: isRising ? 0.8 : 2.2,
-        stride: 0.7,
-        flap: run.gliding ? 0.75 + (wing % 2) * 0.25 : [0.2, 0.55, 0.9, 0.55, 0.3][wing]!,
-        jaw: run.gliding ? 0.3 : 0,
-      };
-
-      const name = `air ${isRising} ${run.gliding} ${wing}`;
-
-      sprites.raptor(context, stand, feet, name, pose, look);
     }
   }
 

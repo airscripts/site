@@ -21,7 +21,7 @@ import {
 } from "../game/notices";
 import { find, say } from "../game/page";
 import { dayOf, seedOf } from "../game/random";
-import { type Book, loadBook, saveBook, turnTo, unpack, write } from "../game/records";
+import { bestOf, type Book, loadBook, saveBook, unpack, write } from "../game/records";
 import { savePicture, share, showResult } from "../game/result";
 import { type Entry, rivals, rivalsOf } from "../game/rivals";
 import { type Event, Run, TICK } from "../game/run";
@@ -42,6 +42,9 @@ const EASY = 0.8;
 
 /** How long one sees what happened before the result covers it, in seconds. */
 const FAREWELL = 0.75;
+
+/** How long the sparks of the platinum trophy fly, also beside the result, in seconds. */
+const PARTY = 3;
 
 /** The way back into a paused run, in seconds, and how many numbers it has. */
 const COUNTDOWN = 1.5;
@@ -80,6 +83,7 @@ export function startGame() {
   let sinceEnd = 0;
   let sinceCheck = 0;
   let countdown = 0;
+  let party = 0;
 
   const isCalm = () => book.calm ?? prefersCalm.matches;
 
@@ -166,20 +170,25 @@ export function startGame() {
     const isAll = awards.some(isLast);
 
     sounds.play(isAll ? "platinum" : "award");
-    if (isAll && !isCalm()) scene.celebrate();
+
+    if (!isAll || isCalm()) return;
+
+    party = PARTY;
+    scene.celebrate();
   };
+
+  /** Whoever deletes or imports records in a pause wins some of them twice in one run. */
+  const untold = (awards: readonly Achievement[]) => awards.filter((award) => !won.includes(award));
 
   const finish = () => {
     const known = book.achievements;
-    const scores = day === undefined ? book.scores : turnTo(book, day).daily.scores;
-    const best = scores[0] ?? 0;
+    const best = bestOf(book, day !== undefined);
 
     keep(write(book, run, day));
 
-    // Whoever deletes the records in a pause wins some of them twice in one run.
-    const told = new Set([...known, ...won.map(({ id }) => id)]);
-
-    const last = achievements.filter(({ id }) => book.achievements.includes(id) && !told.has(id));
+    const last = untold(
+      achievements.filter(({ id }) => book.achievements.includes(id) && !known.includes(id)),
+    );
 
     won.push(...last);
     if (last.length > 0) cheer(last);
@@ -264,11 +273,20 @@ export function startGame() {
 
     if (fresh.length === 0) return;
 
-    won.push(...fresh);
     keep({ ...book, achievements: [...book.achievements, ...fresh.map(({ id }) => id)] });
-    cheer(fresh);
 
-    for (const award of fresh) hud.notices.tell(ofAward(award));
+    const news = untold(fresh);
+
+    if (news.length === 0) return;
+
+    won.push(...news);
+    cheer(news);
+
+    // The sound of the platinum trophy and its card belong together, so it does not wait in line.
+    for (const award of news) {
+      if (isLast(award)) hud.notices.warn(ofAward(award));
+      else hud.notices.tell(ofAward(award));
+    }
   };
 
   /** The combo adds voices to the tune, and the speed of the run hurries it a little. */
@@ -327,7 +345,10 @@ export function startGame() {
     if (state === "ready") dark = currentTheme() === "night";
 
     // A picture that waits stays as it is, unless its size changes.
-    const rests = state === "paused" || state === "over" || (state === "ready" && isCalm());
+    const rests =
+      state === "paused" || (state === "over" && party <= 0) || (state === "ready" && isCalm());
+
+    party -= step;
 
     if (!rests) time += step;
 

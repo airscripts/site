@@ -104,7 +104,12 @@ function wing(shoulder: Point, lift: number, behind: boolean): Part[] {
 }
 
 /** The sky is hers, and she wears the crown to prove it. */
-export function ptera({ turn }: Moment): Part[] {
+export const ptera = (moment: Moment) => [...flyer(moment, true)];
+
+/** One of her kind that has no crown to wear yet. */
+export const ptero = (moment: Moment) => [...flyer(moment, false)];
+
+function flyer({ turn }: Moment, isQueen: boolean): Part[] {
   const beat = 0.12 + wave(turn) * 0.88;
   const bob = -wave(turn, -0.12) * 2.6;
   const y = 28 + bob;
@@ -271,8 +276,7 @@ export function ptera({ turn }: Moment): Part[] {
     trunk,
     blade,
     ...head.front,
-    gold,
-    jewel,
+    ...(isQueen ? [gold, jewel] : []),
     ...wing([40, y - 3], beat, false),
   ];
 }

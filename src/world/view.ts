@@ -19,6 +19,25 @@ interface Size {
   ground: number;
 }
 
+/** A light in which the land can be seen: a place by day, or the same one by night. */
+export interface Shade {
+  name: string;
+  colors: Colors;
+  night: number;
+}
+
+/** The colors that a place brings along, instead of those of the time of day. Between two places
+ * they are on their way, so far as AMOUNT says, from 0 to 1. */
+export interface Mood {
+  from: Shade;
+  to: Shade;
+  amount: number;
+  colors: Colors;
+}
+
+/** What a picture needs to know about the view that it is painted for. */
+export type Easel = Pick<View, "width" | "height" | "unit" | "narrow" | "colors" | "night">;
+
 /** One canvas with its size, its colors, and how far the landscape has moved. */
 export class View implements Size {
   readonly brush: Brush;
@@ -36,8 +55,7 @@ export class View implements Size {
   pace = 1;
   colors: Colors = colorsAt(0);
 
-  /** Colors that a place brings along, instead of those of the time of day. */
-  mood: { key: string; colors: Colors } | undefined;
+  mood: Mood | undefined;
 
   private painted: string | undefined;
 
@@ -83,12 +101,19 @@ export class View implements Size {
   /** Brings the colors up to date, and calls PAINT only when what it painted is out of date. */
   prepare(paint: () => void) {
     const step = Math.round(this.night * this.steps) / this.steps;
-    const key = this.mood?.key ?? String(step);
+    const key = String(step);
 
     if (key === this.painted) return;
 
     this.painted = key;
-    this.colors = this.mood?.colors ?? colorsAt(step);
+    this.colors = colorsAt(step);
     paint();
+  }
+
+  /** The same view in another light. */
+  in({ colors, night }: Shade): Easel {
+    const { width, height, unit, narrow } = this;
+
+    return { width, height, unit, narrow, colors, night };
   }
 }

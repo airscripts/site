@@ -3,8 +3,8 @@ import { blend, pack, parse } from "./color";
 import { clamp } from "./math";
 import { YELLOW } from "./palette";
 import type { Place } from "./sky";
-import { createCanvas } from "./stamp";
-import type { Fitting, View } from "./view";
+import { createCanvas, type Picture, put } from "./stamp";
+import type { Easel, Fitting, View } from "./view";
 
 /** Streams of lava: where on the rim they start, how long and wide they are, and how they drift. */
 const STREAMS = [
@@ -77,7 +77,7 @@ function shapeSlope(wide: number, high: number, unit: number): Uint8Array {
   return tones;
 }
 
-export function paintVolcano({ height, unit, colors, night, narrow }: View): HTMLCanvasElement {
+export function paintVolcano({ height, unit, colors, night, narrow }: Easel): HTMLCanvasElement {
   const high = Math.round(height * (narrow ? 0.4 : 0.57));
   const wide = Math.round(high * 2.5);
   const context = createCanvas(wide, high);
@@ -158,14 +158,14 @@ export class Volcano {
 
   constructor(private readonly across: Fitting) {}
 
-  crater(view: View, mountain: HTMLCanvasElement): Place {
+  crater(view: View, { canvas }: Picture): Place {
     return {
       x: Math.round(view.width * view.choose(this.across)),
-      y: view.height - mountain.height,
+      y: view.height - canvas.height,
     };
   }
 
-  draw(view: View, mountain: HTMLCanvasElement, moving: boolean) {
+  draw(view: View, mountain: Picture, moving: boolean) {
     const crater = this.crater(view, mountain);
     const isHot = this.heat > 0.05;
 
@@ -175,7 +175,7 @@ export class Volcano {
 
     if (isHot) this.drawGlow(view, crater);
 
-    view.context.drawImage(mountain, Math.round(crater.x - mountain.width / 2), crater.y);
+    put(view.context, mountain, Math.round(crater.x - mountain.canvas.width / 2), crater.y);
 
     if (isHot) this.drawFountain(view, crater);
   }

@@ -1,3 +1,28 @@
+/** A picture, and the same one in another light that lies over it, so far as AMOUNT says. */
+export interface Picture {
+  canvas: HTMLCanvasElement;
+  over?: HTMLCanvasElement;
+  amount?: number;
+}
+
+/** Both have the same outline, so whatever is seen through the upper one is the lower one. */
+export function put(
+  context: CanvasRenderingContext2D,
+  { canvas, over, amount = 0 }: Picture,
+  x: number,
+  y: number,
+) {
+  context.drawImage(canvas, x, y);
+
+  if (!over) return;
+
+  const before = context.globalAlpha;
+
+  context.globalAlpha = before * amount;
+  context.drawImage(over, x, y);
+  context.globalAlpha = before;
+}
+
 let stage: CanvasRenderingContext2D | undefined;
 
 export function createCanvas(width: number, height: number): CanvasRenderingContext2D {

@@ -1,4 +1,4 @@
-import type { Achievement } from "./achievements";
+import { type Achievement, isLast } from "./achievements";
 import { type Boss, SPOILS } from "./bosses";
 import type { Power } from "./course";
 import type { Stage } from "./growth";
@@ -74,13 +74,18 @@ export const ofZone = (zone: ZoneName) =>
     zone === "beyond" ? "Safe! For a moment" : undefined,
   );
 
-export const ofAward = ({ name, trophy }: Achievement): Notice => ({
-  look: "card",
-  ...(trophy.tier === "platinum" ? { seconds: 6 } : {}),
-  title: name,
-  text: TIERS[trophy.tier].title,
-  trophy,
-});
+export function ofAward(award: Achievement): Notice {
+  const { name, trophy } = award;
+  const title = TIERS[trophy.tier].title;
+
+  return {
+    look: "card",
+    ...(isLast(award) ? { seconds: 6 } : {}),
+    title: name,
+    text: title,
+    trophy,
+  };
+}
 
 /** How long one message stays, in seconds. */
 const STAYS = 2.6;

@@ -3,7 +3,8 @@ import { CENTER, FEET } from "../sprite";
 import { type Coat, paletteOf } from "../raptor/skins";
 import type { Part } from "../raptor/parts";
 import type { Moment } from "./anatomy";
-import { ptera } from "./ptera";
+import { fish } from "./fish";
+import { ptera, ptero } from "./ptera";
 import { anky, magma, trike } from "./quadrupeds";
 import { rex, spino } from "./theropods";
 
@@ -94,4 +95,67 @@ export function drawFace(
 
   // It looks to the left, so what is ahead of its middle lies on that side.
   drawBeast(context, beast, 1, x + (faceX - CENTER) * scale, y + (FEET - faceY) * scale, scale);
+}
+
+/** The small ones of the way: the usual one, the one on fire, and the one of gold. */
+export type Kin = "rose" | "fire" | "gold";
+
+const KIN: Record<Kin, Coat> = {
+  rose: {
+    pink: ["#ffd0e2", "#ff8fbd", "#f2609a", "#c83f82", "#8f2a68", "#43103f"],
+    violet: ["#e2b8ff", "#a673dd", "#7d4cc4", "#5b34a0", "#3f2380", "#1c0c42"],
+  },
+  fire: {
+    pink: ["#ffe9a0", "#ffb24a", "#f57a2c", "#c94c26", "#8c2c22", "#3d0f16"],
+    violet: ["#ffd077", "#f2683a", "#c93a34", "#962a3a", "#661c36", "#2e0a20"],
+  },
+  gold: {
+    pink: ["#ffffff", "#fff0a0", "#ffd447", "#e8a22c", "#a86a22", "#4a260c"],
+    violet: ["#ffffff", "#ffe682", "#f7bd3a", "#cf8a26", "#94581c", "#4a260c"],
+    cream: ["#ffffff", "#fffbe0", "#fff0b8", "#ecc873", "#b98a3e", "#4a260c"],
+  },
+};
+
+/** A small one is half as large as the queen, and hangs a little lower between its wings. */
+const SMALL = 0.52;
+const SINKS = 5;
+
+/** Draws a small ptero whose body is about twelve units above GROUND. It looks to the left, or AHEAD
+ * as Pyro does. */
+export function drawPtero(
+  context: CanvasRenderingContext2D,
+  kin: Kin,
+  frame: number,
+  x: number,
+  ground: number,
+  scale: number,
+  { night = 0, ahead = false }: { night?: number; ahead?: boolean } = {},
+) {
+  drawAnimal(
+    context,
+    ptero({ turn: frame / BEAST_FRAMES }),
+    x,
+    ground + SINKS * scale,
+    scale * SMALL,
+    paletteOf(KIN[kin], night),
+    !ahead,
+  );
+}
+
+const FISH: Coat = {
+  pink: ["#d8fbe0", "#7fdcc0", "#3fb3a8", "#2a8291", "#20597a", "#0e2445"],
+  violet: ["#a8e6e0", "#3d9fb0", "#2a7898", "#1f5680", "#183d66", "#0c1d3d"],
+  gold: ["#fff0b0", "#ffc05c", "#ff8f45", "#e2603f", "#a93f4a", "#3f0f2c"],
+};
+
+/** Draws a leaping fish that looks to the left. */
+export function drawFish(
+  context: CanvasRenderingContext2D,
+  turn: number,
+  x: number,
+  ground: number,
+  scale: number,
+  night = 0,
+) {
+  drawAnimal(context, fish({ turn }), x, ground, scale, paletteOf(FISH, night), true);
 }

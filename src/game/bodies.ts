@@ -14,9 +14,25 @@ export type Hazard =
   | "high"
   | "swift"
   | "meteor"
-  /** Only a boss has these two: a stone that takes a full jump, and a shock that runs along. */
+  | Attack;
+
+/** What only a boss brings: two or three things that each of them does like nobody else, and a crag
+ * and a shock that several of them have. */
+export type Attack =
   | "pillar"
-  | "wave";
+  | "wave"
+  | "snowball"
+  | "frost"
+  | "cyclone"
+  | "bomb"
+  | "fireball"
+  | "geyser"
+  | "boulder"
+  | "spikes"
+  | "roar"
+  | "fissure"
+  | "tide"
+  | "fish";
 
 /** A part of a body, around the place where it stands: from left to right, and from low to high. */
 export type Box = readonly [left: number, right: number, low: number, high: number];
@@ -49,9 +65,18 @@ export const BODIES: Record<Hazard, readonly Box[]> = {
     [-11, 11, 2, 22],
     [-7, 7, 0, 25],
   ],
-  low: [[-20, 13, 16, 29]],
-  high: [[-20, 13, 57, 70]],
-  swift: [[-20, 13, 57, 70]],
+  low: [
+    [-16, 14, 14, 28],
+    [-21, -9, 24, 37],
+  ],
+  high: [
+    [-16, 14, 56, 69],
+    [-21, -9, 65, 78],
+  ],
+  swift: [
+    [-16, 14, 56, 69],
+    [-21, -9, 65, 78],
+  ],
   meteor: [[-9, 9, 0, 17]],
   pillar: [
     [-16, 14, 0, 18],
@@ -59,15 +84,81 @@ export const BODIES: Record<Hazard, readonly Box[]> = {
     [-8, 4, 36, 50],
   ],
   wave: [[-13, 11, 0, 14]],
+  snowball: [
+    [-11, 11, 1, 32],
+    [-16, 16, 7, 26],
+  ],
+  frost: [[-52, 52, 57, 74]],
+  cyclone: [
+    [-5, 5, 0, 20],
+    [-12, 12, 18, 48],
+  ],
+  bomb: [[-10, 10, 0, 22]],
+  fireball: [[-10, 10, 2, 22]],
+  geyser: [
+    [-15, 15, 0, 7],
+    [-8, 8, 0, 48],
+  ],
+  boulder: [[-13, 13, 2, 26]],
+  spikes: [[-44, 44, 0, 15]],
+  roar: [[-26, 26, 57, 76]],
+  fissure: [[-54, 54, 0, 3]],
+  tide: [
+    [-17, 22, 0, 16],
+    [-13, 8, 14, 34],
+  ],
+  fish: [[-15, 15, 7, 21]],
 };
 
 /** How far above the ground a flying one is drawn. */
 export const FLIES: Partial<Record<Hazard, number>> = { low: 10, high: 51, swift: 51 };
 
 /** How fast some of them come towards Pyro, in units for each second. */
-export const DRIFTS: Partial<Record<Hazard, number>> = { roller: 85, swift: 130, wave: 150 };
+export const DRIFTS: Partial<Record<Hazard, number>> = {
+  roller: 85,
+  swift: 130,
+  wave: 150,
+  snowball: 110,
+  cyclone: 60,
+  fireball: 60,
+  boulder: 80,
+  roar: 120,
+  tide: 90,
+  fish: 60,
+};
 
-export const isOverhead = (hazard: Hazard) => hazard === "high" || hazard === "swift";
+/** What Pyro does about each of them, if not jump. */
+const ANSWERS: Partial<Record<Hazard, "duck" | "stay">> = {
+  high: "duck",
+  swift: "duck",
+  frost: "duck",
+  roar: "duck",
+  boulder: "stay",
+  fish: "stay",
+};
+
+/** Whether Pyro has to duck under it. */
+export const isOverhead = (hazard: Hazard) => ANSWERS[hazard] === "duck";
+
+/** Whether it flies over Pyro, who has to stay on the ground for once. */
+export const isLobbed = (hazard: Hazard) => ANSWERS[hazard] === "stay";
+
+export const tallOf = (hazard: Hazard) => Math.max(...BODIES[hazard].map(([, , , high]) => high));
+
+/** Whether only a full jump gets over it. */
+export const isTall = (hazard: Hazard) => tallOf(hazard) > 37 && !isOverhead(hazard);
+
+/** How high it is in the air, so far ACROSS from Pyro. It depends on nothing else, so whoever sees
+ * it bounce knows how it will come. */
+export function liftOf(hazard: Hazard, across: number): number {
+  // These come down well before Pyro and pass right over it.
+  if (isLobbed(hazard)) return 98 * Math.abs(Math.cos((across * Math.PI) / 440));
+
+  // This one is on the ground when they meet.
+  if (hazard === "fireball") return 56 * Math.abs(Math.sin((across * Math.PI) / 340));
+
+  return 0;
+}
 
 export const LEGS: Box = [-12, 18, 0, 36];
 
