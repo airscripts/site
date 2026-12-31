@@ -120,7 +120,7 @@ export class Foe {
   private charge: { hazard: Hazard; left: number } | undefined;
   private round = 0;
   /** How far its move has taken it towards Pyro and up, in units. */
-  private stir = { ahead: 0, up: 0 };
+  readonly stir = { ahead: 0, up: 0 };
   private last = 0;
   /** What it threw already. */
   private readonly launched = new WeakSet<Obstacle>();
@@ -150,6 +150,14 @@ export class Foe {
       this.here = 0;
       this.last = run.x;
       this.flights = [];
+      this.move = undefined;
+      this.charge = undefined;
+      this.stir.ahead = 0;
+      this.stir.up = 0;
+    }
+
+    // It waits for the egg, because the fall took away what it was about to throw.
+    if (run.hatching) {
       this.move = undefined;
       this.charge = undefined;
     }
