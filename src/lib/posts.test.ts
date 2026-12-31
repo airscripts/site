@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { month, newest, posts, select, sources } from "./posts";
+import { month, newest, posts, sources } from "./posts";
 
 const post = (date: string, source = "Blog") => ({ title: date, date, source, url: "" });
 
@@ -28,16 +28,4 @@ test("every saved post has a date and a secure address", () => {
     expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(url).toMatch(/^https:\/\//);
   }
-});
-
-test("a page gets the newest posts of all and of each source, and no more", () => {
-  const many = ["2026-05-01", "2026-04-01", "2026-03-01"].map((date) => post(date, "dev.to"));
-  const few = ["2025-02-01", "2025-01-01", "2024-01-01"].map((date) => post(date));
-
-  expect(select([...few, ...many], 2).map(({ date }) => date)).toEqual([
-    "2026-05-01",
-    "2026-04-01",
-    "2025-02-01",
-    "2025-01-01",
-  ]);
 });

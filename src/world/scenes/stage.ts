@@ -113,7 +113,7 @@ export class SmallSky {
   private sky: HTMLCanvasElement | undefined;
   private cloud: HTMLCanvasElement | undefined;
 
-  draw(view: View, time: number) {
+  draw(view: View, time: number, hasLight = true) {
     view.prepare(() => {
       this.sky = paintSky(view);
       this.cloud = paintCloud(view, 1);
@@ -124,7 +124,7 @@ export class SmallSky {
     const drift = (time * 2.4 + width * 0.3) % (width + cloud.width * 2);
 
     context.drawImage(this.sky!, 0, 0);
-    this.drawLight(view);
+    if (hasLight) this.drawLight(view);
     context.drawImage(cloud, Math.round(drift - cloud.width), Math.round(height * 0.1));
   }
 

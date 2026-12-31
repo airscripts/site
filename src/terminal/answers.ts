@@ -194,7 +194,10 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
   [/\b(home|exit|quit|bye)\b/, () => say("See you, Pyro waves.", undefined, { goTo: "/" })],
   [/\b(projects?|work|build|krabb|keela|code)\b/, listProjects],
   [/\b(blog|posts?|write|writing|read)\b/, listPosts],
-  [/\b(services?|hire|help me|freelance|price)\b/, files.services!],
+  [
+    /\b(services?|hire|help me|freelance|price|websites?|apps?|develop(er|ment)?)\b/,
+    files.services!,
+  ],
   [/\b(contact|mail|email|telegram|linkedin|reach)\b/, files.contact!],
   [/\b(values?|care|believe)\b/, files.values!],
   [/\b(whoami|who|about|you|francesco|airscript)\b/, files.about!],
@@ -207,7 +210,8 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
 /** What the terminal says to TEXT. POSTS are the ones it lists. */
 export function answer(text: string, posts: readonly Post[]): Answer {
   const words = text.trim().toLowerCase();
-  const [first = "", ...others] = words.split(/\s+/);
+  const [start = "", ...others] = words.split(/\s+/);
+  const first = start.replace(/[!?,.:;]+$/, "");
   const rest = others.join(" ");
 
   const topic = topics.find(([pattern]) => pattern.test(words))?.[1];
@@ -229,7 +233,7 @@ export function answer(text: string, posts: readonly Post[]): Answer {
   if (!isQuestion && Object.hasOwn(commands, first)) return commands[first]!(rest, posts);
 
   return (
-    secret(first, rest) ??
+    secret(first, rest, topic !== undefined) ??
     topic?.(posts) ??
     say("I do not know that one yet. Try one of these.", [
       "help",

@@ -26,7 +26,7 @@ const person = {
     jobTitle: "Chief Technology Officer",
     worksFor: { "@type": "Organization", name: "Beelzebub", url: "https://beelzebub.ai" },
     knowsAbout: services.map(({ title }) => title),
-    sameAs: links.map(({ url }) => url),
+    sameAs: links.filter(({ isShared }) => !isShared).map(({ url }) => url),
   },
 };
 

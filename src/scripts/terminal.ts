@@ -213,6 +213,8 @@ export function startTerminal() {
       }
 
       if (secret) {
+        // Another tab may have found some meanwhile.
+        for (const name of recall()) found.add(name);
         found.add(secret);
         remember(found);
         box.append(element("p", "found", `Secret ${found.size} of ${SECRET_COUNT}`));

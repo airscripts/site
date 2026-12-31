@@ -13,13 +13,13 @@ import { currentTheme, onThemeChange } from "./theme";
 
 const SCENES: Record<
   string,
-  { draw: (stage: Stage) => void; hasMeadow?: boolean; isBare?: boolean }
+  { draw: (stage: Stage) => void; hasMeadow?: boolean; isBare?: boolean; hasWords?: boolean }
 > = {
   useful: { draw: drawUseful, hasMeadow: true },
   shared: { draw: drawShared, hasMeadow: true },
   simple: { draw: drawSimple, hasMeadow: true },
   beyond: { draw: drawBeyond },
-  chase: { draw: drawChase },
+  chase: { draw: drawChase, hasWords: true },
   trap: { draw: drawTrap, isBare: true },
 };
 
@@ -32,6 +32,9 @@ const STILL: Record<string, number> = {
   chase: 2.6,
   trap: 1.4,
 };
+
+/** From this width on, words leave room for the sun and the moon beside them. */
+const BESIDE = 1000;
 
 /** Screen pixels for each pixel of a small picture, which needs finer ones than the hero. */
 const cellSize = () => (innerWidth < 700 ? 1.5 : 2);
@@ -78,7 +81,10 @@ function prepareScene(canvas: HTMLCanvasElement, name: string): Draw | undefined
       ground: height - Math.round(height * 0.17),
     });
 
-    if (!scene.isBare) sky.draw(view, time);
+    // The moon is as bright as the words, so it shines only where there is room beside them.
+    const hasLight = !scene.hasWords || innerWidth >= BESIDE;
+
+    if (!scene.isBare) sky.draw(view, time, hasLight);
 
     if (scene.hasMeadow) {
       drawHills(view);

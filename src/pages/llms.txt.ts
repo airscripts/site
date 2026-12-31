@@ -10,8 +10,13 @@ import { posts } from "../lib/posts";
 
 const LATEST = 10;
 
+/** Titles come from feeds, and must stay one line with one link. */
+const plain = (text: string) => text.replace(/\s+/g, " ").replace(/[[\]\\]/g, "\\$&");
+
 const list = (rows: readonly { name: string; url: string; text?: string }[]) =>
-  rows.map(({ name, url, text }) => `- [${name}](${url})${text ? `: ${text}` : ""}`).join("\n");
+  rows
+    .map(({ name, url, text }) => `- [${plain(name)}](${url})${text ? `: ${text}` : ""}`)
+    .join("\n");
 
 /** The whole site in plain words, for assistants that answer questions about it. */
 export const GET: APIRoute = ({ site: home }) => {

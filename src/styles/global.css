@@ -226,6 +226,11 @@ canvas {
   outline-offset: var(--pixel);
 }
 
+/* Pink is too close to these grounds by day. */
+:is(.first, .second, .play) :focus-visible {
+  outline-color: var(--on);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -737,6 +742,15 @@ canvas {
   font-weight: 700;
 }
 
+/* Forced colors take the yellow away. */
+@media (forced-colors: active) {
+  .filter button[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 .posts li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 5.25rem 9.5rem;
@@ -882,6 +896,13 @@ canvas {
   color: var(--on);
 }
 
+/* The words stand above Pyro here, and not beside. */
+@media (max-width: 62.49em) {
+  .play {
+    padding-bottom: 26rem;
+  }
+}
+
 /* The hills of the section above hang into the sky. */
 .play > .edge {
   top: 0;
@@ -974,7 +995,7 @@ canvas {
 
 .footer .logo {
   color: var(--yellow);
-  font-size: 2.25rem;
+  font-size: min(2.25rem, 8.75vw);
 }
 
 .footer .small {
