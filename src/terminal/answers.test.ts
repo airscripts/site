@@ -27,6 +27,10 @@ test("answers questions in the visitor's own words", () => {
 
 const post = posts[0]!;
 
+test("a question mark alone asks for help", () => {
+  expect(ask("?")).toEqual(ask("help"));
+});
+
 test("searches the whole site, and says when there is nothing", () => {
   expect(rows(ask("grep post"))).toContainEqual({ title: "A Post", text: "Blog", url: post.url });
   expect(rows(ask("grep RUST")).map(({ title }) => title)).toContain("Krabb");

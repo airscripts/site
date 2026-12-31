@@ -17,7 +17,7 @@
 }
 
 .console .log {
-  max-height: min(26rem, 55svh);
+  max-height: min(22rem, 45svh);
   border-top: var(--pixel) solid var(--hot);
   background: var(--terminal);
 }
@@ -25,6 +25,18 @@
 .console .log .talk {
   min-height: 0;
   padding-block: 1.25rem;
+}
+
+/* Over a page, a list needs one line for each thing. */
+.console .row {
+  padding-block: 0.625rem;
+}
+
+.console .row span {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fold {

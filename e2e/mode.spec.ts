@@ -17,7 +17,7 @@ test("the page turns into a terminal and back", async ({ page, isMobile }) => {
   await expect(terminal(page)).toBeHidden();
   await button(page).click();
   await expect(button(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(terminal(page)).toContainText("The page behind me does what you type");
+  await expect(terminal(page)).toContainText("the page follows");
   if (!isMobile) await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused();
 
   // It is still on when one comes back.

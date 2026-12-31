@@ -405,6 +405,13 @@ canvas {
   }
 }
 
+/* On the narrowest screens with large text the menu matters more, and the footer leads to the terminal too. */
+@media (max-width: 14em) {
+  .mode {
+    display: none;
+  }
+}
+
 .burger {
   display: none;
   flex-direction: column;

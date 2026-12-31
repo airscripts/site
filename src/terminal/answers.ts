@@ -51,10 +51,8 @@ export const FIRST: Answer = {
 
 /** The greeting over the page, where the terminal is a mode of it. */
 export const WELCOME: Answer = {
-  parts: [
-    "Terminal Mode. The page behind me does what you type: go on with next, open a section, or search it with grep.",
-  ],
-  next: ["next", "projects", "grep rust", "help", "exit"],
+  parts: ["Type, and the page follows."],
+  next: ["next", "projects", "help", "exit"],
 };
 
 /** The most posts that a list shows. */
@@ -276,10 +274,7 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
 
 const LEAVERS = ["exit", "quit", "logout", ":q", ":q!", ":wq"];
 
-const goTo = (place: Place, ...words: string[]): Answer => ({
-  parts: words,
-  action: { show: place },
-});
+const goTo = (place: Place): Answer => ({ parts: [], action: { show: place } });
 
 /** What only makes sense with a page around the terminal, where one looks at HERE. */
 function steer(first: string, rest: string, here: Place): Answer | undefined {
@@ -325,7 +320,7 @@ export function answer(text: string, posts: readonly Post[], here?: Place): Answ
 
   return {
     parts: [`${pathOf(place)}: here it is.`],
-    next: ["next", "ls", ...(said.next ?? [])],
+    next: ["next", "back", "ls", "exit"],
     action: { show: place },
   };
 }
@@ -333,7 +328,7 @@ export function answer(text: string, posts: readonly Post[], here?: Place): Answ
 function reply(text: string, posts: readonly Post[]): Answer {
   const words = text.trim().toLowerCase();
   const [start = "", ...others] = words.split(/\s+/);
-  const first = start.replace(/[!?,.:;]+$/, "");
+  const first = start.replace(/(?<=.)[!?,.:;]+$/, "");
   const rest = others.join(" ");
 
   const topic = topics.find(([pattern]) => pattern.test(words))?.[1];
