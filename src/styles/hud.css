@@ -112,6 +112,10 @@
   background: #4b2e78;
 }
 
+.fight .rank {
+  background: #ff85b7;
+}
+
 /* Steps like the pixels of the land. */
 .chase i {
   display: block;
@@ -119,6 +123,10 @@
   background: repeating-linear-gradient(90deg, #ff85b7 0 6px, #ff5fa0 0 12px);
   scale: 0 1;
   transform-origin: left;
+}
+
+.fight .chase i {
+  background: repeating-linear-gradient(90deg, #ffd447 0 6px, #ff8c2b 0 12px);
 }
 
 /* What works right now, and for how long. */
@@ -242,9 +250,18 @@
   box-shadow: 6px 6px 0 rgb(18 7 38 / 60%);
 }
 
+.toast[data-look="card"] canvas {
+  width: 48px;
+  height: 48px;
+}
+
 .toast[data-look="card"] b {
   font-size: 1.5rem;
   text-shadow: none;
+}
+
+.toast[data-look="card"] span {
+  padding-left: 0;
 }
 
 /* A light runs over the card once. */

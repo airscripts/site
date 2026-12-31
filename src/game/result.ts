@@ -1,9 +1,9 @@
 import type { Achievement } from "./achievements";
-import { paintIcon } from "./icons";
 import { find, say, show } from "./page";
 import { paintPostcard, toBlob } from "./postcard";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
+import { paintTrophy } from "./trophies";
 import type { Plumage } from "../world/raptor/skins";
 
 interface Result {
@@ -29,12 +29,12 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
   find("goal").textContent = goal;
   find("other").textContent = isDaily ? "Endless Run" : "Daily Run";
 
-  const lines = won.map(({ name, plumage }) => {
+  const lines = won.map(({ name, plumage, trophy }) => {
     const line = document.createElement("li");
-    const medal = document.createElement("canvas");
+    const cup = document.createElement("canvas");
 
-    paintIcon(medal, { kind: "medal" });
-    line.append(medal, plumage ? `${name}, with new feathers` : name);
+    paintTrophy(cup, trophy);
+    line.append(cup, plumage ? `${name}, with new feathers` : name);
 
     return line;
   });

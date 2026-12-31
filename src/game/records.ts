@@ -42,6 +42,9 @@ interface Totals {
   powers: string[];
   hatched: number;
   gilded: number;
+  /** Who was chased away at least once, and how often in all. */
+  beaten: string[];
+  victories: number;
 }
 
 /** Everything the game remembers. It never leaves the browser. */
@@ -85,6 +88,8 @@ export const emptyBook = (): Book => ({
     powers: [],
     hatched: 0,
     gilded: 0,
+    beaten: [],
+    victories: 0,
   },
   ...emptyKit(),
 });
@@ -117,6 +122,8 @@ function totalsIn(value: unknown): Totals {
     powers: texts(saved.powers),
     hatched: count(saved.hatched),
     gilded: count(saved.gilded),
+    beaten: texts(saved.beaten),
+    victories: count(saved.victories),
   };
 }
 
@@ -219,6 +226,8 @@ const addUp = (totals: Totals, run: Run): Totals => ({
   powers: both(totals.powers, run.found),
   hatched: totals.hatched + run.hatched,
   gilded: totals.gilded + run.gilded,
+  beaten: both(totals.beaten, run.beaten),
+  victories: totals.victories + run.victories,
 });
 
 /** The feathers one can spend. */

@@ -1,9 +1,11 @@
 import type { Plumage } from "../world/raptor/skins";
+import { drawBeast } from "../world/beasts";
 import { drawEgg } from "../world/egg";
 import { drawRaptor, type Pose } from "../world/raptor";
 import { drawSprite, type SpritePart } from "../world/sprite";
 import { createCanvas } from "../world/stamp";
 import type { Hazard } from "./bodies";
+import type { Boss } from "./bosses";
 import { HAZARD_FRAMES, paintHazard } from "./hazards";
 import { paintShell } from "./shell";
 import type { ZoneName } from "./zones";
@@ -125,6 +127,25 @@ export class Sprites {
     });
 
     this.copy(context, x, ground, mount, size);
+  }
+
+  boss(
+    context: CanvasRenderingContext2D,
+    x: number,
+    ground: number,
+    boss: Boss,
+    { frame, night }: { frame: number; night: number },
+  ) {
+    this.copy(context, x, ground, this.prepareBoss(boss, frame, night));
+  }
+
+  /** Paints one picture of BOSS that is not there yet, without showing it. */
+  prepareBoss(boss: Boss, frame: number, night: number) {
+    const step = Math.round(night * NIGHTS);
+
+    return this.picture(`${boss} ${frame} ${step}`, 1, (inner, { middle, feet }) => {
+      drawBeast(inner, boss, frame, middle, feet, this.scale, step / NIGHTS);
+    });
   }
 
   hazard(

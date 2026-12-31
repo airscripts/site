@@ -4,7 +4,6 @@ import "../styles/sheets.css";
 import "../styles/game.css";
 
 import Base from "../layouts/Base.astro";
-import { achievements } from "../game/achievements";
 import { POWER_NAMES } from "../game/powers";
 import { SUPPLIES, UPGRADES } from "../game/shop";
 
@@ -325,15 +324,7 @@ const MOVES = [
         <p class="fine" id="plumage-hint"></p>
       </fieldset>
 
-      <ul class="awards">
-        {achievements.map(({ id, name, text, secret, plumage }) => (
-          <li data-award={id}>
-            <h3>{secret ? "???" : name}</h3>
-            <p>{secret ? "A secret." : text}</p>
-            {plumage && <p class="gift">New feathers</p>}
-          </li>
-        ))}
-      </ul>
+      <div class="awards" id="award-list"></div>
     </dialog>
 
     <dialog class="sheet" id="settings" aria-labelledby="settings-title">

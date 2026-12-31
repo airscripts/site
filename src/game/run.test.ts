@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BODIES, DRIFTS, gapBetween, isOverhead, LEGS, POSES, widthOf } from "./bodies";
+import { BOSSES, HEALTH } from "./bosses";
 import { Course, METER, type Obstacle, speedAt, type Thing } from "./course";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
@@ -92,6 +93,37 @@ describe("a course", () => {
       expect(run.over, `seed ${seed}, ${run.meters} m, ${JSON.stringify(events.at(-1))}`).toBe(
         false,
       );
+    }
+  });
+
+  it("has a boss now and then, each one once before any comes again", () => {
+    const course = new Course(5);
+
+    course.until(9_000 * METER);
+
+    const { fights, spells } = course;
+    const first = fights.slice(0, Object.keys(BOSSES).length);
+
+    expect(fights[0]!.from).toBeGreaterThanOrEqual(900);
+    expect(new Set(first.map(({ boss }) => boss)).size).toBe(first.length);
+
+    for (const { from, to } of fights) {
+      expect(spells.some((spell) => spell.from < to && spell.to > from)).toBe(false);
+    }
+  });
+
+  it("always has more embers than it takes to win", () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const course = new Course(seed);
+      const things = course.until(8_000 * METER);
+
+      for (const { from, to } of course.fights.slice(0, -1)) {
+        const embers = things.filter(
+          ({ kind, x }) => kind === "ember" && x > from * METER && x < to * METER,
+        );
+
+        expect(embers.length, `seed ${seed}, ${from} m`).toBeGreaterThan(HEALTH + 1);
+      }
     }
   });
 
@@ -634,5 +666,89 @@ describe("a run", () => {
 
     expect(kinds.slice(0, 6).sort()).toEqual(Object.keys(HAPPENINGS).sort());
     expect(run.survived.size).toBe(6);
+  });
+});
+
+describe("a boss", () => {
+  /** A run in its first fight, with nothing on the way. */
+  function fight() {
+    const run = new Run(5);
+
+    run.x = 899 * METER;
+
+    while (!run.boss) {
+      run.step(REST);
+      run.things = [];
+    }
+
+    return run;
+  }
+
+  /** Lets an ember lie where Pyro reaches it. */
+  function catchEmber(run: Run) {
+    run.things = [{ kind: "ember", x: run.x + 10, above: 30 }];
+
+    return run.step(REST);
+  }
+
+  it("is chased away by enough embers", () => {
+    const run = fight();
+    const { boss, feathers } = run;
+
+    for (let thrown = 1; thrown < HEALTH; thrown += 1) catchEmber(run);
+    expect(run.boss).toBe(boss);
+    expect(run.health).toBeCloseTo(1 / HEALTH);
+
+    const events = catchEmber(run);
+
+    expect(events.map(({ kind }) => kind)).toEqual(["ember", "beaten"]);
+    expect([run.boss, run.victories, run.cleanVictories]).toEqual([undefined, 1, 1]);
+    expect([...run.beaten]).toEqual([boss]);
+    expect(run.feathers).toBeGreaterThan(feathers);
+  });
+
+  it("leaves feathers instead of what it still had", () => {
+    const run = fight();
+
+    for (let thrown = 0; thrown < HEALTH; thrown += 1) catchEmber(run);
+
+    run.things = [
+      { kind: "hazard", hazard: "rock", x: run.x + 120 },
+      { kind: "hazard", hazard: "rock", x: run.x + 9_000 },
+    ];
+    run.step(REST);
+
+    const near = run.things.filter(({ x }) => x < run.x + 200);
+
+    expect(near.map(({ kind }) => kind)).toEqual(["feather", "feather", "feather"]);
+    expect(run.things.some(({ kind }) => kind === "hazard")).toBe(true);
+  });
+
+  it("gets away when embers are missed, and comes back whole", () => {
+    const run = fight();
+    const kinds: string[] = [];
+
+    catchEmber(run);
+
+    while (run.boss) {
+      run.things = [];
+      kinds.push(...run.step(REST).map(({ kind }) => kind));
+    }
+
+    expect(kinds).toContain("escaped");
+    expect([run.victories, run.health]).toEqual([0, 1]);
+  });
+
+  it("does not count as beaten without a scratch after a hit", () => {
+    const run = fight();
+
+    run.powers.set("egg", Infinity);
+    run.things = [{ kind: "hazard", hazard: "rock", x: run.x + 20 }];
+    run.step(REST);
+    expect(run.saves).toBe(1);
+
+    for (let thrown = 0; thrown < HEALTH; thrown += 1) catchEmber(run);
+
+    expect([run.victories, run.cleanVictories]).toEqual([1, 0]);
   });
 });

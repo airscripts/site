@@ -100,8 +100,9 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Egg Shield:** a shell that follows the outline of Pyro in every pose (`shell.ts`) and a piece on
   the head. Nothing ever covers the face.
 - **Messages:** simple first. What just happened stands small in the top left corner, as a drawing and
-  a title, with a second line only when it says what to do. The score and the chase of the next rival
-  stand on the right. Nothing is said in two places. Nothing covers the middle while Pyro runs:
+  a title, with a second line only when it says what to do or what it is worth. The score stands on
+  the left, with the chase of the next rival below it, or the boss during a fight. Feathers, the egg,
+  and Pause stand on the right. Nothing is said in two places. Nothing covers the middle while Pyro runs:
   only the countdown and "Tap Or Hold!" may, because nothing moves then.
 - **Fair:** `bodies.ts` follows what is drawn, less a hair's breadth and what is thin. What looks like
   a hit is one. Change a picture and its body together. A robot in the tests must pass every course.
@@ -110,6 +111,16 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   (`zones.ts`), and tune (`tunes.ts`). A new land comes in from the right.
 - **Events:** six kinds come over the land in turn, and rarely somebody visits. A glowing spot shows
   where a meteor will land.
+- **Growing:** Pyro begins as a hatchling and grows up on the way, in five steps to the Alpha
+  (`growth.ts`).
+- **Bosses:** from 900 meters on, one of six comes now and then and throws what it has. Embers lie
+  among it, and three of them chase it away. Every fight brings more embers than it needs. They are
+  drawn like Pyro, with one curve for a limb, light, and stripes, in `src/world/beasts/`. Nothing
+  covers an eye.
+- **Trophies:** every achievement has a cup with a sign of its own, in bronze, silver, gold, or
+  platinum. The metal is our judgment of how hard it is, with a word and up to four squares beside it.
+  No number of players is claimed, because nobody is counted. Give a new achievement a new sign in
+  `emblems.ts`; a test refuses the same one twice.
 - **The Nest:** feathers buy longer powers and things for one run. Never money. The Daily Run takes
   nothing along, so it is the same for everybody.
 - **Flashing:** nothing flashes more than three times in a second.

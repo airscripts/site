@@ -17,6 +17,9 @@ export type Skin = keyof typeof SKINS;
 
 type Tones = readonly [string, string, string, string, string, string];
 
+/** What an animal wears: only what differs from Pyro. */
+export type Coat = Partial<Record<Skin, Tones>>;
+
 /** Other feathers that Pyro can wear: only what differs from its own. */
 const PLUMAGES = {
   dawn: {},
@@ -40,7 +43,7 @@ const PLUMAGES = {
     violet: ["#ffb3d3", "#ff5c9f", "#d23683", "#96246f", "#641a55", "#2f0b30"],
     gold: ["#ffffff", "#ffffff", "#ffe9f3", "#f7b8d5", "#c97fae", "#4a2410"],
   },
-} as const satisfies Record<string, Partial<Record<Skin, Tones>>>;
+} as const satisfies Record<string, Coat>;
 
 export type Plumage = keyof typeof PLUMAGES;
 
@@ -73,26 +76,30 @@ function atNight(skin: Skin, color: Color, tone: number, night: number): Color {
     : tint(color, VIOLET, night * mix(0.1, 0.16, tone));
 }
 
-const palettes = new Map<string, Uint32Array>();
+const palettes = new Map<Coat, Map<number, Uint32Array>>();
 
 /** The pixel for each ink at NIGHT, which runs from 0 to 1, in the feathers of PLUMAGE. */
-export function palette(night: number, plumage: Plumage = "dawn"): Uint32Array {
+export const palette = (night: number, plumage: Plumage = "dawn") =>
+  paletteOf(PLUMAGES[plumage], night);
+
+/** The same for any animal that wears COAT. */
+export function paletteOf(coat: Coat, night: number): Uint32Array {
   const step = Math.round(night * STEPS);
-  const key = `${plumage} ${step}`;
-  const known = palettes.get(key);
-  const worn: Partial<Record<Skin, Tones>> = PLUMAGES[plumage];
+  const steps = palettes.get(coat) ?? new Map<number, Uint32Array>();
+  const known = steps.get(step);
 
   if (known) return known;
 
   const colors = new Uint32Array(NAMES.length * 8);
 
   for (const name of NAMES) {
-    (worn[name] ?? SKINS[name]).forEach((color, tone) => {
+    (coat[name] ?? SKINS[name]).forEach((color, tone) => {
       colors[ink(name, tone)] = pack(atNight(name, parse(color), tone, step / STEPS));
     });
   }
 
-  palettes.set(key, colors);
+  steps.set(step, colors);
+  palettes.set(coat, steps);
 
   return colors;
 }

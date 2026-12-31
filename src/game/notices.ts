@@ -1,9 +1,11 @@
 import type { Achievement } from "./achievements";
+import { type Boss, BOSSES, SPOILS } from "./bosses";
 import type { Power } from "./course";
 import type { Stage } from "./growth";
 import { type Guest, GUESTS, type Happening, HAPPENINGS } from "./happenings";
 import type { Icon } from "./icons";
 import { POWER_NAMES } from "./powers";
+import { TIERS, type Trophy } from "./trophies";
 import { ZONES, type ZoneName } from "./zones";
 
 /** Something to read for a moment while Pyro runs. */
@@ -14,6 +16,7 @@ export interface Notice {
   title: string;
   text?: string;
   icon?: Icon;
+  trophy?: Trophy;
 }
 
 const sky = (title: string, icon?: Icon, text?: string): Notice => ({
@@ -52,6 +55,13 @@ export const ofSpell = (spell: Happening) =>
 export const ofGuest = (guest: Guest) =>
   sky(`${GUESTS[guest].title} +${GUESTS[guest].feathers}`, { kind: "guest", guest });
 
+export const ofBoss = (boss: Boss) =>
+  sky(BOSSES[boss].title, { kind: "boss", boss }, "Catch the embers to hit back");
+
+export const beaten = (boss: Boss) => sky(`Beaten! +${SPOILS.feathers}`, { kind: "boss", boss });
+
+export const escaped = (boss: Boss) => sky("It Got Away", { kind: "boss", boss });
+
 export const ofZone = (zone: ZoneName) =>
   sky(
     ZONES.find(({ name }) => name === zone)!.title,
@@ -59,10 +69,11 @@ export const ofZone = (zone: ZoneName) =>
     zone === "beyond" ? "Safe! For a moment" : undefined,
   );
 
-export const ofAward = ({ name }: Achievement): Notice => ({
+export const ofAward = ({ name, trophy }: Achievement): Notice => ({
   look: "card",
   title: name,
-  icon: { kind: "medal" },
+  text: TIERS[trophy.tier].title,
+  trophy,
 });
 
 /** How long one message stays, in seconds. */

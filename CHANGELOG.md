@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * feat: list the latest posts of the blog and dev.to by themselves
 * feat: show services, values and every profile
 * feat: hide something for those who look around
-* feat: run with Pyro at /game through seven lands, with a soundtrack, a shop, and a leaderboard
+* feat: run with Pyro at /game through seven lands and past six bosses, with trophies, a soundtrack, a shop, and a leaderboard
 
 **Full Changelog**: https://github.com/airscripts/site/compare/1.1.0...2.0.0
 

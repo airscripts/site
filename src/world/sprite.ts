@@ -6,6 +6,9 @@ import { stamp } from "./stamp";
 const MATERIALS = {
   body: ["#ffb3d3", "#ff7fb3", "#ff5c9f", "#e04088", "#b52a75", "#5c1350"],
   gold: ["#fff6c4", "#ffe682", "#ffd447", "#ffb52e", "#e88a22", "#7a3012"],
+  bronze: ["#ffdcb0", "#e8a468", "#c97a42", "#9e552e", "#743a24", "#35160f"],
+  silver: ["#ffffff", "#e6ecf5", "#bcc7da", "#8d99b5", "#65708f", "#262b47"],
+  platinum: ["#ffffff", "#d9fff8", "#9deee6", "#5fc3cc", "#3f8fa8", "#173f5c"],
   fire: ["#ffd077", "#ffae42", "#ff8c2b", "#e8651f", "#bd4520", "#6b2014"],
   dark: ["#3a2466", "#2b1a50", "#1d1238", "#1d1238", "#120726", "#120726"],
   white: ["#ffffff", "#ffffff", "#ffffff", "#f3e8f5", "#dccbe6", "#1d1238"],

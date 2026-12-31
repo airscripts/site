@@ -53,6 +53,26 @@ export const feather = (): SpritePart[] => {
   ];
 };
 
+/** A piece of the volcano that still glows. */
+export const ember = (): SpritePart[] => [
+  {
+    material: "gold",
+    group: "flame",
+    shape: polygon([
+      [X - 8, Y - 9],
+      [X - 6, Y - 20],
+      [X - 2, Y - 15],
+      [X + 1, Y - 25],
+      [X + 4, Y - 16],
+      [X + 7, Y - 19],
+      [X + 8, Y - 8],
+    ]),
+  },
+  { material: "fire", group: "ember", shape: oval(X, Y - 8, 8.6, 8.4) },
+  { material: "gold", group: "ember", within: true, shape: oval(X - 1, Y - 6, 4.8, 4.4) },
+  { material: "white", group: "ember", within: true, shape: oval(X - 1.4, Y - 5, 2.2, 2) },
+];
+
 /** A round token whose sign tells the power without its color. */
 export function token(power: Power): SpritePart[] {
   const y = Y - 11;

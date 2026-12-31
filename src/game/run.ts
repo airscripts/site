@@ -1,4 +1,5 @@
 import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, POSES, sized } from "./bodies";
+import { type Boss, type Fight, HEALTH, SPOILS } from "./bosses";
 import {
   Course,
   type Feather,
@@ -110,7 +111,13 @@ export type Event =
   | { kind: "smash"; x: number; above: number }
   | { kind: "power"; power: Power }
   | { kind: "grown"; stage: Stage }
+  | { kind: "boss" | "beaten" | "escaped"; boss: Boss }
+  | { kind: "ember"; x: number; above: number }
   | { kind: "end"; hazard: Hazard };
+
+/** Feathers in the place of something at X. */
+const plume = (x: number): Thing[] =>
+  [-1, 0, 1].map((step) => ({ kind: "feather", x: x + step * 24, above: 30 }));
 
 /** One run, from the first step to the first hit. It knows nothing of drawing or of the browser. */
 export class Run {
@@ -155,6 +162,10 @@ export class Run {
   readonly survived = new Set<Happening>();
   readonly met = new Set<Guest>();
   readonly zones = new Set<ZoneName>();
+  /** Who was chased away, how often that was, and how often without a scratch. */
+  readonly beaten = new Set<Boss>();
+  victories = 0;
+  cleanVictories = 0;
 
   things: Thing[] = [];
 
@@ -172,6 +183,9 @@ export class Run {
   private comboLeft = 0;
   private mercy = 0;
   private spell: Happening | undefined;
+  private fight: Fight | undefined;
+  private thrown = 0;
+  private isScratched = false;
   /** Where Pyro is. */
   zone: ZoneName | undefined;
   private air = 0;
@@ -219,6 +233,21 @@ export class Run {
   /** What comes over the land right now. */
   get happening() {
     return this.course.spellIn(this.x / METER)?.kind;
+  }
+
+  /** Who is there right now and not beaten yet. */
+  get boss() {
+    return this.thrown < HEALTH ? this.fight?.boss : undefined;
+  }
+
+  /** Who will be there in a moment. */
+  get coming() {
+    return this.boss ? undefined : this.course.fightIn((this.x + AHEAD) / METER)?.boss;
+  }
+
+  /** How much of the boss is left, from 0 to 1. */
+  get health() {
+    return 1 - this.thrown / HEALTH;
   }
 
   get grounded() {
@@ -304,6 +333,7 @@ export class Run {
     this.drift(time);
     if (this.powers.has("gold")) this.gild(events);
     this.things.push(...this.course.until(this.x + AHEAD));
+    if (this.fight && !this.boss) this.loot(this.fight);
     this.meet(events);
     this.things = this.things.filter((thing) => thing.x > this.x - BEHIND);
     this.travel(events);
@@ -417,6 +447,35 @@ export class Run {
     this.things = this.things.filter((thing) => !isNear(thing));
   }
 
+  /** What a beaten boss still had for Pyro turns into feathers. */
+  private loot({ to }: Fight) {
+    const isLeft = ({ kind, x }: Thing) =>
+      (kind === "hazard" || kind === "ember") && x > this.x && x < to * METER;
+
+    if (!this.things.some(isLeft)) return;
+
+    this.things = this.things.flatMap((thing): Thing[] =>
+      isLeft(thing) ? plume(thing.x) : [thing],
+    );
+  }
+
+  /** Throws an ember at the boss. */
+  private strike(boss: Boss, x: number, above: number, events: Event[]) {
+    this.thrown += 1;
+    this.build(3);
+    events.push({ kind: "ember", x, above });
+
+    if (this.boss) return;
+
+    this.beaten.add(boss);
+    this.victories += 1;
+    if (!this.isScratched) this.cleanVictories += 1;
+    this.feathers += SPOILS.feathers;
+    this.warming += SPOILS.feathers;
+    this.points += SPOILS.points;
+    events.push({ kind: "beaten", boss });
+  }
+
   private gild(events: Event[]) {
     const isNear = ({ kind, x }: Thing) =>
       kind === "hazard" && x > this.x - 40 && x < this.x + GILDS;
@@ -430,7 +489,7 @@ export class Run {
       this.points += 10 * this.multiplier;
       events.push({ kind: "gild", x, above: BODIES[hazard][0]![3] });
 
-      return [-1, 0, 1].map((step) => ({ kind: "feather", x: x + step * 24, above: 30 }));
+      return plume(x);
     });
   }
 
@@ -482,7 +541,9 @@ export class Run {
 
         if (thing.kind === "gift") this.take(thing.power, events);
         else if (thing.kind === "guest") this.greet(thing.guest, thing, events);
-        else this.gather(thing.x, thing.above, events);
+        else if (thing.kind === "ember") {
+          if (this.boss) this.strike(this.boss, thing.x, thing.above, events);
+        } else this.gather(thing.x, thing.above, events);
       }
 
       if (this.over || this.hatching) break;
@@ -551,7 +612,14 @@ export class Run {
       gone.add(obstacle);
       this.smash(obstacle, events);
     } else if (this.mercy > 0) return;
-    else if (this.powers.has("egg")) {
+    else this.bear(obstacle, gone, events);
+  }
+
+  /** Something hurts, and whatever still protects Pyro takes it. */
+  private bear(obstacle: Obstacle, gone: Set<Thing>, events: Event[]) {
+    this.isScratched = true;
+
+    if (this.powers.has("egg")) {
       gone.add(obstacle);
       this.powers.delete("egg");
       this.mercy = MERCY;
@@ -692,6 +760,8 @@ export class Run {
       if (this.x > METER) events.push({ kind: "zone", zone });
     }
 
+    this.meetBoss(events);
+
     const { happening } = this;
 
     if (happening === this.spell) return;
@@ -700,6 +770,19 @@ export class Run {
     else this.survived.add(this.spell!);
 
     this.spell = happening;
+  }
+
+  private meetBoss(events: Event[]) {
+    const fight = this.course.fightIn(this.x / METER);
+
+    if (fight === this.fight) return;
+
+    if (this.boss) events.push({ kind: "escaped", boss: this.boss });
+
+    this.fight = fight;
+    this.thrown = 0;
+    this.isScratched = false;
+    if (fight) events.push({ kind: "boss", boss: fight.boss });
   }
 
   /** From 0 to 1 and back to 0 while something comes over the land. */

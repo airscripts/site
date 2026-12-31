@@ -1,9 +1,11 @@
+import { type Boss, BOSSES } from "./bosses";
 import { paintIcon } from "./icons";
 import { type Notice, Notices, WARM } from "./notices";
 import { find, put, show } from "./page";
 import { POWER_NAMES } from "./powers";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
+import { paintTrophy } from "./trophies";
 
 /** What one reads while Pyro runs. */
 export class Hud {
@@ -31,6 +33,7 @@ export class Hud {
   private passedAt = 0;
   private shown: Notice | undefined;
   private isWarm = false;
+  private boss: Boss | undefined;
 
   constructor() {
     for (const canvas of document.querySelectorAll<HTMLCanvasElement>("#hud [data-icon]")) {
@@ -42,6 +45,7 @@ export class Hud {
     this.others = others;
     this.ahead = nextRival(others, 0);
     this.passedAt = 0;
+    this.boss = undefined;
     this.showRival();
     this.isWarm = false;
     this.hideNotice();
@@ -72,7 +76,14 @@ export class Hud {
     const { ahead, passedAt } = this;
     const done = ahead ? (run.score - passedAt) / (ahead.score - passedAt) : 1;
 
-    this.chase.style.scale = `${Math.min(1, done).toFixed(3)} 1`;
+    // A fight takes the place of the chase, and what is left of the boss that of its bar.
+    if (run.boss !== this.boss) {
+      this.boss = run.boss;
+      this.showRival();
+      replay(this.rival);
+    }
+
+    this.chase.style.scale = `${(run.boss ? run.health : Math.min(1, done)).toFixed(3)} 1`;
 
     // The egg fills with color from below.
     this.warmth.style.clipPath = `inset(${((1 - run.warmth) * 100).toFixed(0)}% 0 0)`;
@@ -92,8 +103,9 @@ export class Hud {
     const { ahead, others } = this;
     const rank = ahead ? others.filter(({ score }) => score > ahead.score).length + 1 : 1;
 
-    put(this.rank, `#${rank}`);
-    put(this.rivalName, ahead ? ahead.name : "All yours");
+    this.rival.classList.toggle("fight", this.boss !== undefined);
+    put(this.rank, this.boss ? "VS" : `#${rank}`);
+    put(this.rivalName, this.boss ? BOSSES[this.boss].title : ahead ? ahead.name : "All yours");
   }
 
   private showPowers(run: Run) {
@@ -143,8 +155,9 @@ export class Hud {
     put(this.title, notice.title);
     put(this.text, notice.text ?? "");
     this.text.hidden = !notice.text;
-    this.icon.hidden = !notice.icon;
+    this.icon.hidden = !notice.icon && !notice.trophy;
     if (notice.icon) paintIcon(this.icon, notice.icon);
+    if (notice.trophy) paintTrophy(this.icon, notice.trophy);
 
     replay(this.toast);
   }

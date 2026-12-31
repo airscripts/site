@@ -5,8 +5,11 @@ import { Menus } from "../game/menus";
 import { Music } from "../game/music";
 import {
   BROKEN,
+  beaten,
+  escaped,
   hatched,
   ofAward,
+  ofBoss,
   ofGuest,
   ofPower,
   ofSpell,
@@ -205,6 +208,15 @@ export function startGame() {
       case "guest":
         hud.notices.tell(ofGuest(event.guest));
         break;
+      case "boss":
+        hud.notices.warn(ofBoss(event.boss));
+        break;
+      case "beaten":
+        hud.notices.warn(beaten(event.boss));
+        break;
+      case "escaped":
+        hud.notices.tell(escaped(event.boss));
+        break;
       case "saved":
         hud.notices.tell(BROKEN);
         break;
@@ -250,8 +262,12 @@ export function startGame() {
 
     const { multiplier, zone = "meadow", speed } = run;
     const level = multiplier >= 6 ? 3 : multiplier >= 4 ? 2 : multiplier >= 2 ? 1 : 0;
+    const haste = 1 + Math.min(0.16, speed / 4_000);
 
-    music.play({ zone, level, haste: 1 + Math.min(0.16, speed / 4_000) });
+    // A fight sounds like one: all voices but the last, and quicker.
+    music.play(
+      run.boss ? { zone, level: Math.max(2, level), haste: haste + 0.1 } : { zone, level, haste },
+    );
   };
 
   const advance = (step: number) => {

@@ -66,11 +66,16 @@ function rasterize(parts: readonly Part[], scale: number): Picture {
 }
 
 /** Turns inks into colors, with the shadows, the lit edge, and the outline that need neighbors. */
-function paint(picture: Picture, parts: readonly Part[], scale: number, look: Look): ImageData {
+function paint(
+  picture: Picture,
+  parts: readonly Part[],
+  scale: number,
+  colors: Uint32Array,
+  flip: boolean,
+): ImageData {
   const { width, height, inks, tops } = picture;
   const image = new ImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
-  const colors = palette(look.night ?? 0, look.plumage);
   const shadow = Math.max(1, Math.round(scale * 0.9));
 
   const isShaded = (at: number) => {
@@ -112,11 +117,31 @@ function paint(picture: Picture, parts: readonly Part[], scale: number, look: Lo
     for (let x = 1; x < width - 1; x += 1) {
       const color = colorAt(y * width + x);
 
-      if (color) pixels[y * width + (look.flip ? width - 1 - x : x)] = color;
+      if (color) pixels[y * width + (flip ? width - 1 - x : x)] = color;
     }
   }
 
   return image;
+}
+
+/** Draws any animal made of PARTS on the stage of the raptor. */
+export function drawAnimal(
+  context: CanvasRenderingContext2D,
+  parts: readonly Part[],
+  x: number,
+  ground: number,
+  scale: number,
+  colors: Uint32Array,
+  flip = false,
+) {
+  const picture = rasterize(parts, scale);
+
+  stamp(
+    context,
+    paint(picture, parts, scale, colors, flip),
+    x - picture.width / 2,
+    ground - (FEET + ROOM) * scale,
+  );
 }
 
 /** Draws the raptor with its feet on GROUND around X, SCALE cells for each unit of its stage, and
@@ -130,14 +155,8 @@ export function drawRaptor(
   look: Look = {},
 ): Point {
   const { parts, mouth } = body(pose);
-  const picture = rasterize(parts, scale);
 
-  stamp(
-    context,
-    paint(picture, parts, scale, look),
-    x - picture.width / 2,
-    ground - (FEET + ROOM) * scale,
-  );
+  drawAnimal(context, parts, x, ground, scale, palette(look.night ?? 0, look.plumage), look.flip);
 
   const ahead = (mouth[0] - MIDDLE) * scale;
 

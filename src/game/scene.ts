@@ -1,6 +1,8 @@
 import { Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
 import { FLIES } from "./bodies";
+import { Foe } from "./foe";
+import { SPOILS } from "./bosses";
 import { METER, type Obstacle } from "./course";
 import { pixelFont } from "./font";
 import { moodAt } from "./moods";
@@ -8,7 +10,7 @@ import { Lava } from "./lava";
 import type { Event, Run } from "./run";
 import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
-import { feather, GUEST_FRAMES, guestParts, token } from "./signs";
+import { ember, feather, GUEST_FRAMES, guestParts, token } from "./signs";
 import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
 import { zoneAt } from "./zones";
@@ -31,6 +33,7 @@ export class Scene {
   private readonly scenery = new Scenery();
   private readonly lava = new Lava();
   private readonly pyro = new Pyro(this.sprites);
+  private readonly foe = new Foe(this.sprites);
   private scale = 1;
   private shaken = 0;
   private flashes: { x: number; y: number; text: string; age: number; sum: number }[] = [];
@@ -161,6 +164,20 @@ export class Scene {
       case "grown":
         particles.burst(this.stand, middle, 40);
         break;
+      case "boss":
+        if (!calm) this.shaken = 0.4;
+        break;
+      case "ember": {
+        const { x, y } = at(event.x, event.above);
+
+        particles.burst(x, y, 14);
+        this.foe.throw(event.above);
+        break;
+      }
+      case "beaten":
+        say(view.width * 0.62, view.ground - 92 * this.scale, `+${SPOILS.points}`);
+        if (!calm) this.shaken = 0.4;
+        break;
       case "crack":
         particles.burst(this.stand, middle, 6);
         break;
@@ -196,7 +213,7 @@ export class Scene {
     view.mood = mood;
     view.pace = step * 30;
     landscape.toNight = mood.toNight;
-    volcano.heat = happening === "eruption" ? strength : 0;
+    volcano.heat = happening === "eruption" ? strength : run.boss === "magma" ? 0.7 : 0;
 
     landscape.land = {
       trees,
@@ -218,10 +235,24 @@ export class Scene {
       particles.throwStone(landscape.crater);
     }
 
+    const place = { view, scale, stand };
+
+    if (!posing) {
+      this.foe.follow(run, step);
+      this.foe.prepare(run, view);
+    }
+
+    const edge = this.foe.edge(place);
+    const isFar = this.foe.isFar(place);
+
+    // A near one stands behind what it throws, so nothing is hidden on a small screen.
+    if (!posing && !isFar) this.foe.draw(place, time, calm);
+
     for (const thing of run.things) {
       const x = stand + (thing.x - run.x) * scale;
 
       if (x < -60 * scale || x > view.width + 60 * scale) continue;
+      if (thing.kind === "hazard" && x > edge) continue;
 
       if (thing.kind === "hazard") this.drawHazard(thing, x, run, { time, night, calm });
       else {
@@ -229,6 +260,7 @@ export class Scene {
         const y = ground - (thing.above - 10 + sway) * scale;
 
         if (thing.kind === "feather") sprites.sign(context, x, y, "feather", feather);
+        else if (thing.kind === "ember") sprites.sign(context, x, y, "ember", ember);
         else if (thing.kind === "gift") {
           sprites.sign(context, x, y, thing.power, () => token(thing.power));
         } else {
@@ -241,12 +273,14 @@ export class Scene {
       }
     }
 
+    if (!posing && isFar) this.foe.draw(place, time, calm);
+
     if (!waiting && !posing) {
       this.lava.follow(run, step, stand / scale);
       if (!run.over) this.lava.draw(view, scale, calm ? 0 : time);
     }
 
-    this.pyro.draw(run, { time, plumage, dark, calm, waiting, posing }, { view, scale, stand });
+    this.pyro.draw(run, { time, plumage, dark, calm, waiting, posing }, place);
 
     // At the end it flows over whoever lost.
     if (run.over && !posing) this.lava.draw(view, scale, calm ? 0 : time);

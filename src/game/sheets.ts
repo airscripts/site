@@ -3,6 +3,7 @@ import { achievements, isUnlocked, sourceOf } from "./achievements";
 import { show } from "./page";
 import { type Book, purseOf } from "./records";
 import { board, rivals, rivalsOf } from "./rivals";
+import { paintTrophy, type Tier, TIERS } from "./trophies";
 import { priceOf, SUPPLIES, type Supply, type Upgrade, UPGRADES } from "./shop";
 
 function element<Name extends keyof HTMLElementTagNameMap>(
@@ -38,21 +39,57 @@ export function showBoard(list: HTMLElement, book: Book, day?: string) {
   list.replaceChildren(...lines);
 }
 
+/** So many cups are painted before the next picture, so the sheet opens at once. */
+const PAINTED = 6;
+
+/** The achievements by their metal, the easiest first. */
 export function showAwards(sheet: HTMLElement, book: Book) {
-  for (const { id, name, text, secret } of achievements) {
-    const line = sheet.querySelector<HTMLElement>(`[data-award="${id}"]`);
+  const cups: (() => void)[] = [];
 
-    if (!line) continue;
+  const groups = (Object.keys(TIERS) as Tier[]).map((tier, index) => {
+    const group = element("section", "", tier);
+    const list = element("ul");
+    const all = achievements.filter(({ trophy }) => trophy.tier === tier);
+    const met = all.filter(({ id }) => book.achievements.includes(id)).length;
+    const { title, rarity } = TIERS[tier];
+    const head = element("h3", `${title} `);
+    const pips = element("i", "", "pips");
 
-    const isMet = book.achievements.includes(id);
-    const isHidden = secret && !isMet;
+    pips.append(
+      ...Array.from({ length: 4 }, (_, pip) => element("i", "", pip <= index ? "on" : "")),
+    );
+    head.append(pips, element("small", `${rarity}, ${met} of ${all.length}`));
 
-    line.classList.toggle("met", isMet);
-    line.querySelector("h3")!.textContent = isHidden ? "???" : name;
-    line.querySelector("p")!.textContent = isHidden ? "A secret." : text;
-    line.querySelector(".done")?.remove();
-    if (isMet) line.append(element("p", "Done", "done"));
-  }
+    list.append(
+      ...all.map(({ id, name, text, secret, plumage, trophy }) => {
+        const isMet = book.achievements.includes(id);
+        const isHidden = secret && !isMet;
+        const line = element("li", "", isMet ? "met" : "");
+        const cup = element("canvas");
+        const words = element("p", isHidden ? "A secret." : text);
+
+        if (plumage) words.append(` Gives the ${plumage} feathers.`);
+        if (isMet) words.append(element("span", " Done.", "hide"));
+        cups.push(() => paintTrophy(cup, isHidden ? { tier, sign: "unknown" } : trophy, isMet));
+        line.append(cup, element("h4", isHidden ? "???" : name), words);
+
+        return line;
+      }),
+    );
+
+    group.append(head, list);
+
+    return group;
+  });
+
+  sheet.querySelector("#award-list")!.replaceChildren(...groups);
+
+  const paint = () => {
+    for (const cup of cups.splice(0, PAINTED)) cup();
+    if (cups.length > 0) requestAnimationFrame(paint);
+  };
+
+  paint();
 
   const met = achievements.filter(({ id }) => book.achievements.includes(id)).length;
 

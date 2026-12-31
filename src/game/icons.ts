@@ -1,18 +1,21 @@
+import { type Beast, drawBeast, FACES } from "../world/beasts";
 import { drawRaptor } from "../world/raptor";
-import { oval, polygon } from "../world/shapes";
+import { oval } from "../world/shapes";
 import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
 import type { Hazard } from "./bodies";
+import type { Boss } from "./bosses";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
 import { paintHazard } from "./hazards";
-import { feather, guestParts, token } from "./signs";
+import { ember, feather, guestParts, token } from "./signs";
 
 /** What stands beside a message, drawn like everything on the way. */
 export type Icon =
   | { kind: "power"; power: Power }
   | { kind: "spell"; spell: Happening }
   | { kind: "guest"; guest: Guest }
-  | { kind: "medal" }
+  | { kind: "boss"; boss: Boss }
+  | { kind: "ember" }
   | { kind: "feather" }
   | { kind: "egg" }
   /** Pyro at an AGE from 0 to 1. */
@@ -25,46 +28,6 @@ const MIDDLE = ICON / 2;
 
 const X = CENTER;
 const Y = FEET;
-
-/** A gold medal on a ribbon, with a feather. */
-const medal = (): SpritePart[] => [
-  {
-    material: "body",
-    group: "left",
-    shape: polygon([
-      [X - 10, Y - 14],
-      [X - 2, Y - 11],
-      [X - 5, Y + 1],
-      [X - 8, Y - 2],
-      [X - 12, Y - 1],
-    ]),
-  },
-  {
-    material: "body",
-    group: "right",
-    shape: polygon([
-      [X + 10, Y - 14],
-      [X + 2, Y - 11],
-      [X + 5, Y + 1],
-      [X + 8, Y - 2],
-      [X + 12, Y - 1],
-    ]),
-  },
-  { material: "gold", group: "coin", shape: oval(X, Y - 17, 11.5, 11.5) },
-  { material: "fire", group: "coin", shape: oval(X, Y - 17, 8.4, 8.4), within: true },
-  {
-    material: "white",
-    group: "star",
-    shape: polygon(
-      Array.from({ length: 10 }, (_, point) => {
-        const angle = (point / 10) * Math.PI * 2 - Math.PI / 2;
-        const far = point % 2 === 0 ? 7 : 3;
-
-        return [X + Math.cos(angle) * far, Y - 17 + Math.sin(angle) * far] as const;
-      }),
-    ),
-  },
-];
 
 const fog = (): SpritePart[] =>
   [
@@ -98,6 +61,13 @@ const FROM_THE_WAY: Partial<Record<Happening, readonly [hazard: Hazard, scale: n
   stampede: ["roller", 1.2],
 };
 
+function drawFace(context: CanvasRenderingContext2D, beast: Beast) {
+  const [x, y] = FACES[beast];
+  const scale = 0.66;
+
+  drawBeast(context, beast, 1, MIDDLE + (x - X) * scale, MIDDLE + (Y - y) * scale, scale);
+}
+
 export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
   canvas.width = ICON;
   canvas.height = ICON;
@@ -111,8 +81,11 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
       return draw(token(icon.power), 1.3, MIDDLE + 14);
     case "guest":
       return draw(guestParts(icon.guest, 1), 0.9, icon.guest === "golden" ? ICON - 6 : ICON - 3);
-    case "medal":
-      return draw(medal(), 1.1);
+    case "boss":
+      // Only the head fits, and it says enough.
+      return drawFace(context, icon.boss);
+    case "ember":
+      return draw(ember(), 1.25);
     case "pyro":
       return drawRaptor(context, MIDDLE + 2, ICON - 4, 0.3, { age: icon.age, stride: 0 });
     case "feather":
