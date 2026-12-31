@@ -14,6 +14,11 @@ updates:
     cooldown:
       default-days: 5
 
+    # A new cut of a font changes how the site looks and where its texts break, so people choose it.
+    ignore:
+      - dependency-name: "@fontsource*"
+        update-types: ["version-update:semver-major"]
+
     commit-message:
       prefix: chore
 
