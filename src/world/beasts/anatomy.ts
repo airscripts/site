@@ -208,7 +208,7 @@ export function pillar({
   ];
 }
 
-export interface Skull {
+interface Skull {
   /** Where it sits on the neck, how large it is, and how far it nods. */
   at: Point;
   size: number;

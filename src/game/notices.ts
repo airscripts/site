@@ -1,5 +1,5 @@
 import type { Achievement } from "./achievements";
-import { type Boss, BOSSES, SPOILS } from "./bosses";
+import { type Boss, SPOILS } from "./bosses";
 import type { Power } from "./course";
 import type { Stage } from "./growth";
 import { type Guest, GUESTS, type Happening, HAPPENINGS } from "./happenings";
@@ -55,8 +55,8 @@ export const ofSpell = (spell: Happening) =>
 export const ofGuest = (guest: Guest) =>
   sky(`${GUESTS[guest].title} +${GUESTS[guest].feathers}`, { kind: "guest", guest });
 
-export const ofBoss = (boss: Boss) =>
-  sky(BOSSES[boss].title, { kind: "boss", boss }, "Catch the embers to hit back");
+/** Its name stands beside its health already, so this only tells what to do. */
+export const ofBoss = (boss: Boss) => sky("Catch The Embers!", { kind: "boss", boss });
 
 export const beaten = (boss: Boss) => sky(`Beaten! +${SPOILS.feathers}`, { kind: "boss", boss });
 

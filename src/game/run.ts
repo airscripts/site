@@ -242,7 +242,7 @@ export class Run {
 
   /** Who will be there in a moment. */
   get coming() {
-    return this.boss ? undefined : this.course.fightIn((this.x + AHEAD) / METER)?.boss;
+    return this.fight ? undefined : this.course.fightIn((this.x + AHEAD) / METER)?.boss;
   }
 
   /** How much of the boss is left, from 0 to 1. */

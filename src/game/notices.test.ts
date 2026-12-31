@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { type Notice, Notices, ofPower, START, TAP, WARM } from "./notices";
+import { achievements } from "./achievements";
+import { type Notice, Notices, ofAward, ofPower, START, TAP, WARM } from "./notices";
 
 const RIDE = ofPower("ride");
 
@@ -9,6 +10,12 @@ const read = (notices: Notices, seconds: number) =>
   Array.from({ length: seconds }, () => notices.pass(1)?.title);
 
 describe("the messages", () => {
+  it("tell the metal of a trophy", () => {
+    const apex = achievements.find(({ id }) => id === "everything")!;
+
+    expect(ofAward(apex)).toMatchObject({ title: "Apex", text: "Platinum" });
+  });
+
   it("come one after the other, and then nothing", () => {
     const notices = new Notices();
 

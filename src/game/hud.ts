@@ -70,7 +70,7 @@ export class Hud {
       this.passedAt = this.ahead.score;
       this.ahead = nextRival(this.others, run.score);
       this.showRival();
-      replay(this.rival);
+      if (!this.boss) replay(this.rival);
     }
 
     const { ahead, passedAt } = this;

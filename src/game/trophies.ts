@@ -1,4 +1,4 @@
-import { type Beast, drawBeast, FACES } from "../world/beasts";
+import { type Beast, drawFace } from "../world/beasts";
 import { drawRaptor } from "../world/raptor";
 import { oval, polygon, rounded, tube } from "../world/shapes";
 import { CENTER, drawSprite, FEET, type Material, type SpritePart } from "../world/sprite";
@@ -21,7 +21,7 @@ export const TIERS = {
 export type Tier = keyof typeof TIERS;
 
 /** What is shown in the bowl of a cup. */
-export type Sign =
+type Sign =
   | Emblem
   | { pyro: number }
   | { face: Beast }
@@ -36,7 +36,7 @@ export interface Trophy {
 }
 
 /** The size of a trophy in pixels. */
-export const TROPHY = 48;
+const TROPHY = 48;
 
 const BOWL = { x: 24, y: 19, radius: 12.4 };
 
@@ -111,18 +111,7 @@ function paintSign(context: CanvasRenderingContext2D, sign: Sign) {
       shell: sign.pyro === 0,
     });
   } else if ("face" in sign) {
-    const [faceX, faceY] = FACES[sign.face];
-    const scale = 0.5;
-
-    // It looks to the left, so what is ahead of its middle lies on that side.
-    drawBeast(
-      context,
-      sign.face,
-      1,
-      x + (faceX - CENTER) * scale,
-      y + (FEET - faceY) * scale,
-      scale,
-    );
+    drawFace(context, sign.face, x, y, 0.5);
   } else if ("hazard" in sign) {
     paintHazard(context, sign.hazard, x, y + 9, sign.size, { frame: 1, night: 0, zone: "desert" });
   } else drawSprite(context, guestParts(sign.guest, 1), x, y + 9, sign.size);

@@ -95,7 +95,7 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   the lava is there. The hatchling is small and slower, and grows in steps. It works in the Daily
   Run too, because everybody has to earn it there.
 - **Powers:** nine, and each changes how one plays: a ride on a ptero, a giant that shakes the ground,
-  chicks that run along. A new one needs its rule in `run.ts`, a sign in `hazards.ts`, and a text in
+  chicks that run along. A new one needs its rule in `run.ts`, a sign in `signs.ts`, and a text in
   `powers.ts`.
 - **Egg Shield:** a shell that follows the outline of Pyro in every pose (`shell.ts`) and a piece on
   the head. Nothing ever covers the face.

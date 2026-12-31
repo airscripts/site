@@ -18,8 +18,8 @@ const BELOW = 6;
 /** Steps between day and night. Each needs its own pictures. */
 const NIGHTS = 6;
 
-/** So many pictures stay. At the largest size they take about 36 MB, and up to twice as much while
- * most of them show a very large Pyro. */
+/** So many pictures stay. At the largest size they take about 36 MB, and up to three times as much
+ * if all of them show a very large Pyro. */
 const KEPT = 200;
 
 interface Look {

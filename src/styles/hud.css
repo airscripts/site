@@ -39,6 +39,7 @@
 
 .tools {
   grid-area: tools;
+  justify-content: flex-end;
   gap: 0.875rem;
 }
 
@@ -85,7 +86,8 @@
 .rival {
   display: grid;
   grid-area: rival;
-  grid-template-columns: auto minmax(7rem, auto);
+  grid-template-columns: auto minmax(0, 1fr);
+  min-width: 9.5rem;
   border: var(--pixel) solid #1d1238;
   background: #1d1238;
   font: 1.125rem/1 var(--font-pixel);
@@ -356,12 +358,18 @@
   }
 }
 
-/* Very large letters on a small screen: only what one needs now, so the course stays in sight. */
+/* Very large letters on a small screen: only what one needs now, so the course stays in sight. A
+ * boss is what one needs to see. */
 @container game (max-width: 14rem) or (max-height: 13rem) {
-  .rival,
+  .rival:not(.fight),
   .loot,
   .powers {
     display: none;
+  }
+
+  .rival {
+    min-width: 0;
+    font-size: 0.75rem;
   }
 
   .score {

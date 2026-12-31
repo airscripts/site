@@ -248,8 +248,11 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
     await page.goto("/game/");
     await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text);
 
-    for (const name of ["", "nest", "leaderboard", "awards", "settings"]) {
-      if (name) await page.locator(`#ready [data-open="${name}"]`).click();
+    for (const name of ["", "nest", "leaderboard", "awards", "settings", "guide"]) {
+      if (name === "guide") {
+        await page.locator('#ready [data-open="settings"]').click();
+        await page.locator('#settings [data-open="guide"]').click();
+      } else if (name) await page.locator(`#ready [data-open="${name}"]`).click();
 
       const wide = await page.evaluate((id) => {
         const box = document.getElementById(id || "ready")!;
@@ -263,7 +266,15 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
       }, name);
 
       expect(wide, `${name || "ready"} at ${width}x${height}, ${text}%`).toEqual([]);
+
+      // Words that do not fit are no part of any box, but they make the sheet scroll sideways.
+      const over = await page
+        .locator(`#${name || "ready"}`)
+        .evaluate((box) => box.scrollWidth - box.clientWidth);
+
+      expect(over, `${name || "ready"} at ${width}x${height}, ${text}%`).toBeLessThanOrEqual(0);
       if (name) await page.keyboard.press("Escape");
+      if (name === "guide") await page.locator("#settings .shut").click();
     }
 
     await page.locator('[data-start="endless"]').click();

@@ -1,4 +1,5 @@
 import { drawAnimal } from "../raptor";
+import { CENTER, FEET } from "../sprite";
 import { type Coat, paletteOf } from "../raptor/skins";
 import type { Part } from "../raptor/parts";
 import type { Moment } from "./anatomy";
@@ -9,7 +10,7 @@ import { rex, spino } from "./theropods";
 export type Beast = "trike" | "ptera" | "magma" | "anky" | "rex" | "spino";
 
 /** Where each of them has its eyes, on the stage. */
-export const FACES: Record<Beast, readonly [x: number, y: number]> = {
+const FACES: Record<Beast, readonly [x: number, y: number]> = {
   trike: [93, 15],
   ptera: [93, -2],
   magma: [103, -16],
@@ -79,4 +80,18 @@ export function drawBeast(
   const parts = BODIES[beast]({ turn: frame / BEAST_FRAMES });
 
   drawAnimal(context, parts, x, ground, scale, paletteOf(COATS[beast], night), true);
+}
+
+/** Draws BEAST so that its face is around X and Y. */
+export function drawFace(
+  context: CanvasRenderingContext2D,
+  beast: Beast,
+  x: number,
+  y: number,
+  scale: number,
+) {
+  const [faceX, faceY] = FACES[beast];
+
+  // It looks to the left, so what is ahead of its middle lies on that side.
+  drawBeast(context, beast, 1, x + (faceX - CENTER) * scale, y + (FEET - faceY) * scale, scale);
 }

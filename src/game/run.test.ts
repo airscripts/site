@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BODIES, DRIFTS, gapBetween, isOverhead, LEGS, POSES, widthOf } from "./bodies";
-import { BOSSES, HEALTH } from "./bosses";
+import { BOSSES, HEALTH, SPOILS } from "./bosses";
 import { Course, METER, type Obstacle, speedAt, type Thing } from "./course";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
@@ -104,7 +104,11 @@ describe("a course", () => {
     const { fights, spells } = course;
     const first = fights.slice(0, Object.keys(BOSSES).length);
 
-    expect(fights[0]!.from).toBeGreaterThanOrEqual(900);
+    // Written out for the same reason as the first obstacles.
+    expect(fights.slice(0, 2).map(({ boss, from }) => [boss, Math.round(from)])).toEqual([
+      ["anky", 942],
+      ["ptera", 2464],
+    ]);
     expect(new Set(first.map(({ boss }) => boss)).size).toBe(first.length);
 
     for (const { from, to } of fights) {
@@ -125,6 +129,30 @@ describe("a course", () => {
         expect(embers.length, `seed ${seed}, ${from} m`).toBeGreaterThan(HEALTH + 1);
       }
     }
+  });
+
+  it("lets a boss come in first, and puts embers where one can reach them", () => {
+    const course = new Course(5);
+    const things = course.until(9_000 * METER);
+
+    for (const { from } of course.fights) {
+      const next = things.find(({ kind, x }) => kind === "hazard" && x > from * METER)!;
+
+      expect(next.x - from * METER).toBeGreaterThan(speedAt(from));
+    }
+
+    const isUnder = things.filter(
+      (thing) =>
+        thing.kind === "ember" &&
+        things.some(({ kind, x, ...other }) => {
+          const { hazard } = other as Obstacle;
+
+          return kind === "hazard" && x === thing.x && isOverhead(hazard);
+        }),
+    );
+
+    expect(isUnder.length).toBeGreaterThan(0);
+    for (const thing of isUnder) expect(thing).toMatchObject({ above: 16 });
   });
 
   it("gets faster, and only up to a limit", () => {
@@ -693,7 +721,7 @@ describe("a boss", () => {
 
   it("is chased away by enough embers", () => {
     const run = fight();
-    const { boss, feathers } = run;
+    const { boss, feathers, warmth, points } = run;
 
     for (let thrown = 1; thrown < HEALTH; thrown += 1) catchEmber(run);
     expect(run.boss).toBe(boss);
@@ -704,7 +732,9 @@ describe("a boss", () => {
     expect(events.map(({ kind }) => kind)).toEqual(["ember", "beaten"]);
     expect([run.boss, run.victories, run.cleanVictories]).toEqual([undefined, 1, 1]);
     expect([...run.beaten]).toEqual([boss]);
-    expect(run.feathers).toBeGreaterThan(feathers);
+    expect(run.feathers).toBe(feathers + SPOILS.feathers);
+    expect(run.points).toBe(points + SPOILS.points);
+    expect(run.warmth).toBeGreaterThan(warmth);
   });
 
   it("leaves feathers instead of what it still had", () => {

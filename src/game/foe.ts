@@ -110,15 +110,12 @@ export class Foe {
 
     // It steps backwards, as fast as the ground passes. Who is beaten leaves with a jump.
     const jump = this.isBeaten ? Math.sin(here * Math.PI) * 46 : 0;
-    const shove = hurt > 0 ? 9 * (hurt / HURTS) : 0;
-    const isBlinking = hurt > 0 && !isStill && (time * 14) % 1 < 0.4;
+    const shove = 14 * (hurt / HURTS);
 
-    if (!isBlinking) {
-      this.sprites.boss(context, x + shove * scale, ground + 1 - (height + jump) * scale, boss, {
-        frame,
-        night,
-      });
-    }
+    this.sprites.boss(context, x + shove * scale, ground + 1 - (height + jump) * scale, boss, {
+      frame,
+      night,
+    });
 
     for (const { age, from } of this.flights) {
       const part = age / FLIGHT;

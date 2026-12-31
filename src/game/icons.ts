@@ -1,4 +1,4 @@
-import { type Beast, drawBeast, FACES } from "../world/beasts";
+import { drawFace } from "../world/beasts";
 import { drawRaptor } from "../world/raptor";
 import { oval } from "../world/shapes";
 import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
@@ -61,13 +61,6 @@ const FROM_THE_WAY: Partial<Record<Happening, readonly [hazard: Hazard, scale: n
   stampede: ["roller", 1.2],
 };
 
-function drawFace(context: CanvasRenderingContext2D, beast: Beast) {
-  const [x, y] = FACES[beast];
-  const scale = 0.66;
-
-  drawBeast(context, beast, 1, MIDDLE + (x - X) * scale, MIDDLE + (Y - y) * scale, scale);
-}
-
 export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
   canvas.width = ICON;
   canvas.height = ICON;
@@ -83,7 +76,7 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
       return draw(guestParts(icon.guest, 1), 0.9, icon.guest === "golden" ? ICON - 6 : ICON - 3);
     case "boss":
       // Only the head fits, and it says enough.
-      return drawFace(context, icon.boss);
+      return drawFace(context, icon.boss, MIDDLE, MIDDLE, 0.66);
     case "ember":
       return draw(ember(), 1.25);
     case "pyro":

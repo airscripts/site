@@ -10,7 +10,7 @@ describe("the trophies", () => {
     expect(looks.filter((look, index) => looks.indexOf(look) !== index)).toEqual([]);
   });
 
-  it("come in every metal, and only the last one is for everything", () => {
+  it("come in every metal, and the last one is for everything", () => {
     for (const tier of Object.keys(TIERS)) {
       expect(achievements.filter(({ trophy }) => trophy.tier === tier).length).toBeGreaterThan(5);
     }

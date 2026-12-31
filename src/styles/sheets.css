@@ -406,6 +406,30 @@
   line-height: 1.35;
 }
 
+/* Very large letters on a small screen: the pictures stand above the words. */
+@container game (max-width: 14rem) {
+  .awards ul {
+    grid-auto-rows: auto;
+  }
+
+  .awards li,
+  .legend div {
+    display: block;
+  }
+
+  .awards li,
+  .legend div,
+  .offers li {
+    overflow-wrap: anywhere;
+  }
+
+  .choice label {
+    flex-wrap: wrap;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* The colors of each plumage, as on Pyro: back, legs, and feathers. */
 #plumages label::after {
   content: "";

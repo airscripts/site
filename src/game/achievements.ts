@@ -100,7 +100,7 @@ const hasAll = (all: object, known: readonly string[], now: Iterable<string | un
 };
 
 const feats: readonly Achievement[] = [
-  reach("steps", { tier: "bronze", sign: { pyro: 0.35 }, plaque: "250" }, "First Steps", 250),
+  reach("steps", { tier: "bronze", sign: { pyro: 0.35 }, plaque: "250" }, "Off And Running", 250),
   reach("marathon", { tier: "silver", sign: "foot", plaque: "2K" }, "Marathon", 2_000),
   reach("ultra", { tier: "gold", sign: "flag", plaque: "5K" }, "Ultra Marathon", 5_000),
   reach(

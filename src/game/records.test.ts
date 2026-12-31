@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { achievements, earned, isUnlocked } from "./achievements";
+import { type Boss, BOSSES } from "./bosses";
 import {
   type Book,
   buySupply,
@@ -34,7 +35,13 @@ describe("the book", () => {
       spent: 200,
       levels: { ...emptyBook().levels, magnet: 2, slow: 1, luck: 3 },
       supplies: { egg: true, start: false, phoenix: true },
-      totals: { ...emptyBook().totals, laps: 1, ends: ["rock"] },
+      totals: {
+        ...emptyBook().totals,
+        laps: 1,
+        ends: ["rock"],
+        beaten: ["rex"],
+        victories: 4,
+      },
     };
 
     expect(parseBook(JSON.stringify(book))).toEqual(book);
@@ -176,6 +183,32 @@ describe("achievements", () => {
 
     expect(first.achievements).not.toContain("weather");
     expect(write(first, finished({ survived: new Set(all) })).achievements).toContain("weather");
+  });
+
+  it("ask for every boss, over many runs", () => {
+    const [last, ...others] = Object.keys(BOSSES) as Boss[];
+    const first = write(emptyBook(), finished({ beaten: new Set(others), victories: 5 }));
+
+    expect(first.achievements).not.toContain("slayer");
+
+    const second = write(first, finished({ beaten: new Set([last!]), victories: 1 }));
+
+    expect(second.achievements).toContain("slayer");
+    expect(second.totals.victories).toBe(6);
+  });
+
+  it("count the fiftieth boss, and tell a clean win from another", () => {
+    const at = (victories: number) => ({
+      ...emptyBook(),
+      totals: { ...emptyBook().totals, victories },
+    });
+
+    const won = finished({ victories: 1 });
+
+    expect(write(at(48), won).achievements).not.toContain("chain");
+    expect(write(at(49), won).achievements).toContain("chain");
+    expect(write(at(0), won).achievements).not.toContain("clean");
+    expect(write(at(0), finished({ cleanVictories: 1 })).achievements).toContain("clean");
   });
 
   it("unlock plumages", () => {
