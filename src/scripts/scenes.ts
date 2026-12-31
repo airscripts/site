@@ -4,7 +4,7 @@ import { drawChase } from "../world/scenes/chase";
 import { drawShared } from "../world/scenes/shared";
 import { drawSimple } from "../world/scenes/simple";
 import { drawHills, drawTurf, SmallSky, type Stage } from "../world/scenes/stage";
-import { drawTrap } from "../world/scenes/trap";
+import { drawLaunch } from "../world/scenes/launch";
 import { drawUseful } from "../world/scenes/useful";
 import { drawWander } from "../world/scenes/wander";
 import { paintSign, type Sign } from "../world/signs";
@@ -21,7 +21,7 @@ const SCENES: Record<
   simple: { draw: drawSimple, hasMeadow: true },
   beyond: { draw: drawBeyond },
   chase: { draw: drawChase, hasWords: true },
-  trap: { draw: drawTrap, isBare: true },
+  launch: { draw: drawLaunch, isBare: true },
   wander: { draw: drawWander, hasMeadow: true },
 };
 
@@ -32,7 +32,7 @@ const STILL: Record<string, number> = {
   simple: 7,
   beyond: 7.8,
   chase: 2.6,
-  trap: 1.4,
+  launch: 5.9,
   wander: 6,
 };
 

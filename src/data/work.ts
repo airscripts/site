@@ -16,7 +16,7 @@ export const roles: readonly Role[] = [
   {
     sign: "10+",
     title: "Years Of Experience",
-    text: "As a freelancer and inside companies, from the first sketch to what runs in production. What was agreed gets written down.",
+    text: "As a software engineer for clients and in companies, from the first sketch to what runs in production. What was agreed gets written down.",
   },
   {
     sign: "S-XL",

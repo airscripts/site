@@ -101,7 +101,7 @@
   background: none;
   color: inherit;
   font: 0.875rem/1.2 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .sound-toggle[aria-pressed="true"] {
@@ -193,7 +193,7 @@
 }
 
 .game .button {
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .fine {
@@ -259,7 +259,7 @@
   background: none;
   color: inherit;
   font: 0.875rem/1.3 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .tiles button:hover {

@@ -19,8 +19,8 @@ interface Result {
 function endOf(run: Run, reached: number) {
   if (run.isHome) {
     return {
-      title: "Home!",
-      goal: "The egg hatched, and the meteor missed. Pyro is not extinct.",
+      title: "Not Extinct",
+      goal: "The last egg hatched, and Pyro is not alone any more.",
       again: "Tell It Again",
     };
   }
@@ -73,7 +73,7 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
   find("won").replaceChildren(...lines);
 
   const words = [
-    isRecord ? "New best." : run.isHome ? "Home!" : "The run is over.",
+    isRecord ? "New best." : run.isHome ? "Not extinct!" : "The run is over.",
     `${show(run.score)} points, ${show(run.meters)} meters.`,
     goal,
     ...won.map(({ name }) => `Achievement: ${name}.`),

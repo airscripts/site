@@ -275,7 +275,7 @@ test("new feathers can be worn only once they are won", async ({ page }) => {
   await expect(page.getByLabel("Ember")).toBeDisabled();
   await page.getByLabel("Midnight").check();
   expect(await saved(page)).toMatchObject({ plumage: "midnight" });
-  await expect(page.locator("#awards")).toContainText("2 of 70 done.");
+  await expect(page.locator("#awards")).toContainText("2 of 77 done.");
 });
 
 test("the shop sells for feathers, and only what one can pay", async ({ page }) => {

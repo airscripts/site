@@ -8,7 +8,8 @@ import { roles } from "../data/work";
 import { values } from "../data/values";
 import SiteFooter from "../components/SiteFooter.astro";
 import Base from "../layouts/Base.astro";
-import { month, posts, sources } from "../lib/posts";
+import { month } from "../lib/month";
+import { posts, sources } from "../lib/posts";
 import { slug } from "../lib/slug";
 
 const SHOWN = 5;
@@ -26,7 +27,7 @@ const person = {
     jobTitle: "Chief Technology Officer",
     worksFor: { "@type": "Organization", name: "Beelzebub", url: "https://beelzebub.ai" },
     knowsAbout: services.map(({ title }) => title),
-    sameAs: links.filter(({ isShared }) => !isShared).map(({ url }) => url),
+    sameAs: links.map(({ url }) => url),
   },
 };
 
@@ -115,7 +116,7 @@ const command = (name: string) => `open ${slug(name)}`;
       <p class="large">{site.work}</p>
 
       <div class="scene bare" aria-hidden="true">
-        <canvas data-scene="trap"></canvas>
+        <canvas data-scene="launch"></canvas>
       </div>
     </div>
 
@@ -158,25 +159,6 @@ const command = (name: string) => `open ${slug(name)}`;
       </a>
     </p>
   </Band>
-
-  <section class="band play" id="play" aria-labelledby="play-title">
-    <div class="edge" aria-hidden="true"></div>
-
-    <div class="view" aria-hidden="true">
-      <canvas data-scene="chase"></canvas>
-    </div>
-
-    <div class="wrap">
-      <h2 id="play-title">Run, Pyro, Run</h2>
-      <p class="large">{site.game}</p>
-
-      <p class="actions">
-        <a class="button" href="/game/">
-          Play Pyro Run
-        </a>
-      </p>
-    </div>
-  </section>
 
   <Band id="writing" title="Latest Writing" tone="paper">
     <div class="filter" role="group" aria-label="Show Posts From" hidden>
@@ -222,6 +204,25 @@ const command = (name: string) => `open ${slug(name)}`;
     </script>
   </Band>
 
+  <section class="band play" id="play" aria-labelledby="play-title">
+    <div class="edge" aria-hidden="true"></div>
+
+    <div class="view" aria-hidden="true">
+      <canvas data-scene="chase"></canvas>
+    </div>
+
+    <div class="wrap">
+      <h2 id="play-title">Save Pyro From Extinction</h2>
+      <p class="large">{site.play}</p>
+
+      <p class="actions">
+        <a class="button" href="/game/">
+          Play Pyro Run
+        </a>
+      </p>
+    </div>
+  </section>
+
   <Band id="contact" title='Say "Dinosaur"' tone="second">
     <p class="large">{site.contact}</p>
 
@@ -233,6 +234,12 @@ const command = (name: string) => `open ${slug(name)}`;
           </a>
         </li>
       ))}
+
+      <li hidden>
+        <button type="button" aria-live="polite" data-mail>
+          Email
+        </button>
+      </li>
     </ul>
 
     <div class="scene ending" slot="after" aria-hidden="true">
@@ -242,9 +249,13 @@ const command = (name: string) => `open ${slug(name)}`;
 
   <script>
     import { startEdges } from "../scripts/edges";
+    import { startMail } from "../scripts/mail";
+    import { startReveal } from "../scripts/reveal";
     import { startScenes } from "../scripts/scenes";
 
     startEdges();
+    startMail();
+    startReveal();
     startScenes(document.querySelector("main")!);
   </script>
 

@@ -11,6 +11,7 @@ export const site = {
     "I'm Francesco, known as Airscript on the web: CTO at Beelzebub, freelance software engineer, and author of open source projects such as Krabb and Keela.",
   work: "I turn ideas into software that people use. My ground is security, AI agents, infrastructure, and tools for developers.",
   game: "The volcano woke up, and Pyro carries the last egg. Run through seven lands, get past six bosses, and stay ahead of the lava. One thumb is enough.",
+  play: "My first console was the very first PlayStation, and the characters of Final Fantasy never left me. Code became my way to be creative, and I always wanted to make a game. Here it is: the volcano woke up, and Pyro carries the last egg.",
   contact:
     "Write to me about freelance work, advice, or just to say hello. Put the word in your message, so I know you made it this far.",
   image: "/images/share.png",

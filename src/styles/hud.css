@@ -186,7 +186,7 @@
   border: var(--pixel) solid #ffffff;
   background: var(--deepest);
   color: #ffffff;
-  cursor: pointer;
+  cursor: var(--pointer);
   pointer-events: auto;
 }
 
@@ -463,4 +463,33 @@
   .toast[data-look="call"] {
     top: 14%;
   }
+}
+
+/* The end of the story: nothing moves by any more, so the words may stand in the middle. */
+.finale {
+  position: absolute;
+  top: 12%;
+  inset-inline: 0.75rem;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  color: #ffffff;
+  text-align: center;
+  pointer-events: none;
+}
+
+.finale b {
+  font: 400 clamp(3rem, 13vw, 6.5rem) / 0.85 var(--font-pixel);
+  text-shadow: 0 4px 0 #1d1238;
+}
+
+.finale span {
+  padding: 0.375rem 0.75rem;
+  background: rgb(18 7 38 / 78%);
+  font: 1rem/1.4 var(--font-mono);
+}
+
+.finale[data-title="Not Extinct"] b {
+  color: var(--yellow);
 }

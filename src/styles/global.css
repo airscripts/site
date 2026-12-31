@@ -336,7 +336,7 @@ canvas {
   background: none;
   color: inherit;
   font: 0.8125rem/1 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .theme:hover {
@@ -357,7 +357,7 @@ canvas {
   background: none;
   color: inherit;
   font: 0.8125rem/1 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .shell svg {
@@ -432,7 +432,7 @@ canvas {
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .burger i {
@@ -467,7 +467,7 @@ canvas {
   border: 0;
   background: none;
   color: inherit;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .close i {
@@ -608,7 +608,7 @@ canvas {
   position: absolute;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .hero > .light {
@@ -903,7 +903,7 @@ canvas {
   background: var(--panel);
   color: var(--text);
   font: 0.875rem/1 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .filter button[aria-pressed="true"] {
@@ -1098,7 +1098,7 @@ canvas {
   top: 0;
   bottom: auto;
   z-index: 1;
-  background: var(--tint);
+  background: var(--paper);
   transform: scaleY(-1);
 }
 
@@ -1121,6 +1121,13 @@ canvas {
   max-width: 44ch;
 }
 
+/* Pyro runs beside the words, and its tail needs room. */
+@media (min-width: 62.5em) {
+  .play .large {
+    max-width: 31ch;
+  }
+}
+
 .direct {
   display: flex;
   flex-wrap: wrap;
@@ -1128,8 +1135,14 @@ canvas {
   margin-top: 1.5rem;
 }
 
-.direct a {
+.direct :is(a, button) {
   display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration-line: underline;
+  cursor: var(--pointer);
   font: 400 clamp(2.75rem, 7vw, 5rem) / 1.1 var(--font-pixel);
   text-decoration-thickness: 4px;
   text-underline-offset: 0.12em;
@@ -1254,5 +1267,43 @@ canvas {
   .hello .button {
     padding: 0 0.75rem;
     font-size: 0.8125rem;
+  }
+}
+
+/* What comes into sight while one scrolls. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .below {
+    opacity: 0;
+  }
+
+  .coming {
+    animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation-delay: calc(var(--step, 0) * 80ms);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 1.75rem;
+    }
+  }
+}
+
+/* A mouse has the colors of dawn. Fields keep the cursor of the system, which shows where one writes. */
+:root {
+  --pointer: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --pointer: url("/cursors/hand.svg") 8 1, pointer;
+
+    cursor:
+      url("/cursors/arrow.svg") 1 1,
+      default;
+  }
+
+  :where(a, button, summary, label, select) {
+    cursor: var(--pointer);
   }
 }

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
-import { month, newest, posts, sources } from "./posts";
+import { month } from "./month";
+import { newest, posts, sources } from "./posts";
 
 const post = (date: string, source = "Blog") => ({ title: date, date, source, url: "" });
 

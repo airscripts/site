@@ -257,10 +257,6 @@ export class Scene {
       case "back":
         particles.burst(this.stand, middle, 70);
         break;
-      case "home":
-        this.celebrate();
-        if (!calm) this.shaken = 1.2;
-        break;
       case "gild": {
         const { x, y } = at(event.x, event.above);
 
@@ -281,7 +277,11 @@ export class Scene {
     return this.landscape.prepare(moodAt(run.x / METER, dark, run.road).to);
   }
 
-  draw(run: Run, step: number, { time, plumage, dark, calm, waiting, posing = false }: Look) {
+  draw(
+    run: Run,
+    step: number,
+    { time, plumage, dark, calm, waiting, since = 0, posing = false }: Look,
+  ) {
     this.fit();
 
     const { landscape, sprites, scale, stand } = this;
@@ -415,7 +415,7 @@ export class Scene {
       if (!run.over) this.lava.draw(view, scale, calm ? 0 : time);
     }
 
-    this.pyro.draw(run, { time, plumage, dark, calm, waiting, posing }, place);
+    this.pyro.draw(run, { time, plumage, dark, calm, waiting, since, posing }, place);
 
     // At the end it flows over whoever lost.
     if (run.over && !posing) this.lava.draw(view, scale, calm ? 0 : time);

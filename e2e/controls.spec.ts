@@ -173,3 +173,38 @@ test("signs stay visible in the colors that somebody forces", async ({ page }) =
 
   expect(sign).not.toBe(ground);
 });
+
+test("the address for email is in no page, and comes when somebody asks for it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  expect(await page.content()).not.toMatch(/mailto:|@airscript/);
+
+  // No mail app may open here.
+  await page.route("mailto:*", (route) => route.abort());
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: (text: string) => ((document.title = text), Promise.resolve()) },
+    });
+  });
+
+  await page.getByRole("button", { name: "Email" }).click();
+  await expect(page).toHaveTitle(/^\S+@airscript\.it$/);
+  await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Email" })).toBeVisible();
+});
+
+test("what is below the screen shows itself as one scrolls", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const title = page.getByRole("heading", { name: "Projects", exact: true });
+
+  await expect(title).toHaveCSS("opacity", "0");
+  await title.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
+  await expect(title).toHaveCSS("opacity", "1");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#contact-title")).toHaveCSS("opacity", "1");
+});

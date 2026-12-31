@@ -1,6 +1,6 @@
 import { feather } from "./feather";
-import { oval, polygon, type Shape, tube } from "./shapes";
-import { CENTER, drawSprite, FEET, type SpritePart } from "./sprite";
+import { oval, polygon, rounded, type Shape, tube } from "./shapes";
+import { CENTER, drawSprite, FEET, type Material, type SpritePart } from "./sprite";
 
 const X = CENTER;
 const Y = FEET;
@@ -13,16 +13,37 @@ const plate = (left: number, top: number, right: number, bottom: number): Shape 
     [X + left, Y + bottom],
   ]);
 
-/** A wheel with TEETH, whose rim is RADIUS from its middle. */
-const gear = (centerX: number, centerY: number, radius: number, teeth: number): Shape =>
-  polygon(
-    Array.from({ length: teeth * 4 }, (_, index) => {
-      const angle = ((index + 0.5) / (teeth * 4)) * Math.PI * 2;
-      const far = index % 4 < 2 ? radius : radius * 0.76;
+/** A wheel around a hole. TURN moves it on, in teeth, so that two of them fit together. */
+const gear = (
+  group: string,
+  material: Material,
+  {
+    x,
+    y,
+    radius,
+    teeth,
+    turn = 0,
+  }: Record<"x" | "y" | "radius" | "teeth", number> & { turn?: number },
+): SpritePart[] => [
+  ...Array.from({ length: teeth }, (_, tooth): SpritePart => {
+    const angle = ((tooth + turn) / teeth) * Math.PI * 2;
+    const reach = (far: number, wide: number): [number, number, number] => [
+      X + x + Math.cos(angle) * radius * far,
+      Y + y + Math.sin(angle) * radius * far,
+      radius * wide,
+    ];
 
-      return [X + centerX + Math.cos(angle) * far, Y + centerY + Math.sin(angle) * far] as const;
-    }),
-  );
+    return { material, group, shape: tube([reach(0.6, 0.26), reach(1.08, 0.23)]) };
+  }),
+  { material, group, shape: oval(X + x, Y + y, radius * 0.86, radius * 0.86) },
+  {
+    material: "white",
+    group,
+    shape: oval(X + x, Y + y, radius * 0.46, radius * 0.46),
+    within: true,
+  },
+  { material: "dark", group, shape: oval(X + x, Y + y, radius * 0.3, radius * 0.3), within: true },
+];
 
 /** What stands beside each service, and on each tile of the menu. */
 export const SIGNS = {
@@ -64,10 +85,8 @@ export const SIGNS = {
   ],
 
   gears: [
-    { material: "bronze", group: "small", shape: gear(9, -20, 8, 6) },
-    { material: "dark", group: "small", shape: oval(X + 9, Y - 20, 2.2, 2.2), within: true },
-    { material: "gold", group: "large", shape: gear(-4, -11, 11, 8) },
-    { material: "dark", group: "large", shape: oval(X - 4, Y - 11, 3.6, 3.6), within: true },
+    ...gear("small", "body", { x: 6.4, y: -22.2, radius: 5.4, teeth: 6, turn: 0.75 }),
+    ...gear("large", "gold", { x: -4.2, y: -11.6, radius: 8.6, teeth: 8, turn: 0.5 }),
   ],
 
   compass: [
@@ -155,6 +174,23 @@ export const SIGNS = {
         [X - 14, Y - 14],
       ]),
     },
+  ],
+  heart: [
+    {
+      material: "body",
+      group: "heart",
+      shape: rounded([
+        [X, Y - 18],
+        [X + 7, Y - 24],
+        [X + 14, Y - 18],
+        [X + 11, Y - 9],
+        [X, Y],
+        [X - 11, Y - 9],
+        [X - 14, Y - 18],
+        [X - 7, Y - 24],
+      ]),
+    },
+    { material: "white", group: "heart", shape: oval(X - 7, Y - 18, 2.4, 2), within: true },
   ],
 } satisfies Record<string, readonly SpritePart[]>;
 

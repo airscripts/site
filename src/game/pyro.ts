@@ -5,6 +5,7 @@ import { heightSeen, JUMP_FRAMES, jumpFrame, jumpPose, LOADED, LOADS, weightAt }
 import { type Stage, stageAt, STAGES } from "./growth";
 import { LEAP, REX_SIZE, type Run } from "./run";
 import type { Power } from "./course";
+import { drawEggHome, drawHaven, drawHearts, isHatched, laidAt } from "./finale";
 import { drawSprite } from "../world/sprite";
 import { mound, MOUND_FRAMES } from "./signs";
 import { MOUNT_FRAMES, type Sprites } from "./sprites";
@@ -43,6 +44,8 @@ export interface Look {
   calm: boolean;
   /** Whether Pyro waits for the run to begin. */
   waiting: boolean;
+  /** The seconds since the run ended. */
+  since?: number;
   /** Whether Pyro poses for a picture, whatever just happened. */
   posing?: boolean;
 }
@@ -360,7 +363,8 @@ export class Pyro {
     return missing !== undefined;
   }
 
-  private drawRaptor(run: Run, { time, plumage, waiting, posing }: Look, feet: number) {
+  private drawRaptor(run: Run, seen: Look, feet: number) {
+    const { time, plumage, waiting, posing } = seen;
     const { sprites } = this;
     const { scale, stand } = this.place;
     const { context, night } = this.place.view;
@@ -370,8 +374,10 @@ export class Pyro {
     const look = { night, plumage, size, shelled };
     const worn = { age: posing ? 1 : growth, shell: shelled || (growth === 0 && !posing) };
 
-    // It rides on the back, where the feathers keep it warm.
-    if ((run.warmth === 1 && !run.isHome) || posing) {
+    // It rides on the back once it is warm, and in the story all the way: that is what it is about.
+    const isCarried = run.warmth === 1 || run.reached !== undefined;
+
+    if ((isCarried && !run.isHome) || posing) {
       const low = run.ducking || run.riding ? 30 : 41;
 
       sprites.egg(context, stand - 8 * size * scale, feet - low * size * scale, {
@@ -391,7 +397,7 @@ export class Pyro {
 
       sprites.raptor(context, stand, feet, name, { ...worn, ...pose }, look);
     } else if (run.isHome) {
-      this.drawHome(run, time, look, feet);
+      this.drawHome(run, seen, look, feet);
     } else if (run.over) {
       const pose = {
         ...worn,
@@ -416,36 +422,46 @@ export class Pyro {
     }
   }
 
-  /** The story is over: Pyro stands in the valley, and the last egg has hatched. */
+  /** The story is over: Pyro lays the last egg into a nest in the valley, and it hatches. */
   private drawHome(
     { size, growth }: Run,
-    time: number,
+    { time, calm, since = 0 }: Look,
     look: Parameters<Sprites["raptor"]>[5],
     feet: number,
   ) {
-    const { scale, stand } = this.place;
-    const { context } = this.place.view;
+    const { place } = this;
+    const { scale, stand } = place;
+    const { context } = place.view;
     const breath = Math.floor(time * 5) % 20;
-    const hop = Math.abs(Math.sin(time * 5)) * 9 * scale;
+    const hop = calm ? 0 : Math.abs(Math.sin(time * 5)) * 9 * scale;
+    const isLaying = laidAt(since) < 1;
     const sway = (breath / 20) * Math.PI * 2;
+
+    drawHaven(this.sprites, place, since, { time, calm });
 
     this.sprites.raptor(
       context,
       stand,
       feet,
-      `home ${breath}`,
-      { age: growth, stride: 0, sway, look: 0.7, blink: breath === 3 },
+      isLaying ? "laying" : `home ${breath}`,
+      isLaying
+        ? { age: growth, stride: 0, look: 0.7, crouch: 0.35 }
+        : { age: growth, stride: 0, sway, look: 0.7, blink: breath === 3 },
       look,
     );
 
+    if (!isHatched(since)) return drawEggHome(this.sprites, place, { since, size, calm });
+
     this.sprites.raptor(
       context,
-      stand + 74 * size * scale,
-      feet - Math.round(hop),
+      stand + 74 * scale,
+      feet - Math.round(5 * scale + hop),
       `hatched ${breath}`,
       { age: 0, stride: 0, sway, jaw: 0.6, shell: true },
       { ...look, size: 0.62, shelled: false },
     );
+
+    drawHearts(place, since);
   }
 
   /** Below the ground only the crest shows, over the earth that Pyro pushes up. */

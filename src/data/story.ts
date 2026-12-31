@@ -8,57 +8,57 @@ export interface Chapter {
 export const chapters: readonly Chapter[] = [
   {
     title: "Born In Puglia",
-    text: "I grew up near Bari, in the south of Italy, with dinosaurs in my head. Jurassic Park started it. Then came every film I could find, and the books of Michael Crichton.",
+    text: "My story starts near Bari, in the south of Italy. I was a kid who loved dinosaurs. I watched every dinosaur film I could find, Jurassic Park above all, and I read the books of Michael Crichton.",
     aside: "The egg is warm. Nobody has read the manual.",
   },
   {
     title: "The First Screen",
-    text: "My first console was the very first PlayStation. There I met Tomb Raider, and Final Fantasy VIII, which I felt: Squall was as introverted as I am.",
+    text: "Then came video games, with the very first PlayStation. Final Fantasy VIII became my favorite. Its hero, Squall, is an introvert, and so am I.",
     aside: "Please insert disc 2.",
   },
   {
     title: "A Direction At Eight",
-    text: "On the computer at home I wrote small batch files and my first Hello World. I was about eight, and I knew. For a shy kid it was a happy corner, and a way to say things.",
+    text: "Next was the computer itself. At about eight I wrote small Windows scripts and my first Hello World. I was a shy kid, and programming gave me a way to express myself. I knew this was my direction.",
     aside: "First output: a crack. Exit code 0.",
   },
   {
     title: "First Steps",
-    text: "I studied computer science at school and at university. Python came first, with a race between turtles and a script that looked for the space station. Curiosity did the rest.",
+    text: "So I followed it. I studied computer science in high school and at university, and I learned Python with an online course. My first programs were small: a race between turtles, and a tracker for the space station.",
     aside: "Pyro is chasing a bug. The bug is winning.",
   },
   {
     title: "Seated In The Air",
-    text: "I trained calisthenics, and a friend said that in an L-sit on the rings I looked seated in the air. Air Sit became Airscript when I added the other thing I love: code.",
+    text: "I used to train calisthenics. In one exercise, the L-sit, you hold yourself up on two rings with your legs straight out in front of you. A friend said I looked like I was sitting in the air, so I called myself Airsit. Later I worked with JavaScript, and Airsit became Airscript.",
     aside: "No wings were needed for this name.",
   },
   {
     title: "The Leap",
-    text: "Showing my code meant showing myself, and I was afraid of being judged. In 2019 I published Archnet, a tiny network tool. Nothing bad happened, so I never stopped.",
+    text: "Now I had a name, but I was afraid to share my code and be judged for it. In 2019 I did it anyway, with my first open source project: Archnet, a small tool that shows your public IP address. Nothing bad happened, so I kept going.",
     aside: "Pyroraptors could not fly. Nobody has told this one.",
   },
   {
     title: "Then It Took Off",
-    text: "Awesome Steam Deck began as one list, and hundreds of people have starred it. It taught me that a good project also has to be found, or nobody knows it exists.",
+    text: "One of my next open source projects was Awesome Steam Deck, a list of software and resources for the Steam Deck console. Hundreds of people starred it on GitHub. It taught me that a good project also has to be made known.",
     aside: "It is called the snowball effect. Pyro prefers lava.",
   },
   {
     title: "Fully Feathered",
-    text: "Today I'm CTO at Beelzebub, where we build AI-powered deception and autonomous security platforms. I have been a freelancer for over ten years, and I still study every day.",
+    text: "While I built those projects, I also built my career: over a decade as a software engineer, for clients and in companies. Today I am CTO at Beelzebub, where we build AI-powered deception and autonomous security platforms.",
     aside: "Still a fire thief. Now with a changelog.",
   },
   {
     title: "Away From The Screen",
-    text: "I have volunteered with Plastic Free for years. I train, I love turtles, and I love my family more. The planet needs help that no code can give.",
+    text: "There is a life beside work, too. For many years I have volunteered with Plastic Free, an association that fights plastic pollution. I train, I love turtles, and I love my family even more.",
     aside: "The turtle is not late. It is on turtle time.",
   },
   {
     title: "Dreams Unlocked",
-    text: "Krabb is the kind of project I could never build alone in my free time. One day I want its lab to belong to its community. Open source is the most honest way I know to make software.",
+    text: "In my free time I could only build small projects, until AI made bigger ones possible. That is how Krabb was born, my open source project to run AI agents on your own machine. One day I want it to belong to its community.",
     aside: "Next in the queue: video games, and books.",
   },
   {
     title: "The Next Egg",
-    text: "I try to leave the world better than I found it. This egg is what comes after me.",
-    aside: "Something is moving in there.",
+    text: "From a kid who loved dinosaurs to today, one thing stayed: I want to leave the world better than I found it. This egg is what comes after me.",
+    aside: "Something is moving in there. Life finds a way.",
   },
 ];

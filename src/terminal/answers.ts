@@ -1,11 +1,14 @@
-import { links } from "../data/links";
+import { type Link, links } from "../data/links";
+import { mailAddress } from "../lib/mail";
 import { projects } from "../data/projects";
 import { services } from "../data/services";
 import { values } from "../data/values";
 import { roles } from "../data/work";
+import { month } from "../lib/month";
 import type { Post } from "../lib/posts";
 import { slug } from "../lib/slug";
 import type { Riddles } from "./riddles";
+import type { Sign } from "../world/signs";
 import { search } from "./search";
 import { nameOf, secret, SECRET_COUNT } from "./secrets";
 
@@ -15,11 +18,23 @@ export interface Row {
   text?: string;
   url?: string;
   command?: string;
+  /** A few words of their own, such as the language of a project. */
+  note?: string;
+  /** What stands before the title: a picture, or a few large letters. */
+  sign?: Sign;
+  lead?: string;
 }
+
+/** How a list is laid out: cards of one size beside each other, names with a few words each, or files.
+ * Without one it is a list of lines. */
+type Look = "cards" | "table" | "files";
 
 export type Action = "clear" | "run" | "day" | "night" | { goTo: string };
 
 export interface Answer {
+  /** What stands large above it, with its picture. */
+  head?: { title: string; sign: Sign };
+  look?: Look;
   /** Paragraphs and lists, in their order. */
   parts: readonly (string | readonly Row[])[];
   /** What to suggest next. Without it the suggestions stay. */
@@ -43,6 +58,8 @@ const LISTED = 8;
 
 const address = (url: string) => url.replace(/^https:\/\/(www\.)?/, "");
 
+const toRow = ({ name, url }: Link): Row => ({ title: name, text: address(url), url });
+
 const say = (text: string, next?: readonly string[], action?: Action): Answer => ({
   parts: [text],
   ...(next && { next }),
@@ -51,23 +68,33 @@ const say = (text: string, next?: readonly string[], action?: Action): Answer =>
 
 const files: Record<string, () => Answer> = {
   about: () => ({
+    head: { title: "Airscript", sign: "egg" },
+    look: "table",
     parts: [
       "I'm Francesco, known as Airscript on the web.",
-      "I'm CTO at Beelzebub, where we build AI-powered deception and autonomous security platforms, and I work as a freelance software engineer.",
-      "The rest is open source, Plastic Free, and dinosaurs.",
+      [
+        { title: "By day", text: "CTO at Beelzebub, AI-powered deception and autonomous security" },
+        { title: "Also", text: "Freelance software engineer" },
+        { title: "In the open", text: projects.map(({ name }) => name).join(", ") },
+        { title: "Outside", text: "Plastic Free, video games, and dinosaurs" },
+      ],
     ],
     next: ["values", "projects", "services", "contact"],
   }),
 
   values: () => ({
+    head: { title: "What I Care About", sign: "heart" },
+    look: "cards",
     parts: [values.map(({ title, text }) => ({ title, text }))],
     next: ["projects", "contact"],
   }),
 
   work: () => ({
+    head: { title: "Work", sign: "gears" },
     parts: [
       roles.map(({ sign, title, text, link }) => ({
-        title: `${sign} ${title}`,
+        lead: sign,
+        title,
         text,
         ...(link && { url: link.url }),
       })),
@@ -76,27 +103,43 @@ const files: Record<string, () => Answer> = {
   }),
 
   services: () => ({
+    head: { title: "How I Can Help", sign: "compass" },
+    look: "cards",
     parts: [
       "This is what I can help with. If it lives on a screen, tell me the idea.",
-      services.map(({ title, text }) => ({ title, text })),
+      services.map(({ title, text, sign }) => ({ title, text, sign })),
     ],
     next: ["contact", "projects"],
   }),
 
   contact: () => ({
+    head: { title: "Contact", sign: "letter" },
+    look: "table",
     parts: [
       'Write to me, and put the word "dinosaur" in your message, so I know you made it this far.',
-      links.map(({ name, url }) => ({ title: name, text: address(url), url })),
+      [
+        ...links.filter(({ isDirect }) => isDirect).map(toRow),
+        { title: "Email", text: "Show me the address", command: "email" },
+      ],
     ],
-    next: ["services", "projects", "home"],
+    next: ["email", "social", "services"],
+  }),
+
+  social: () => ({
+    head: { title: "Social", sign: "browser" },
+    look: "table",
+    parts: ["You can follow me here. To write to me, ask for contact.", links.map(toRow)],
+    next: ["contact", "blog", "projects"],
   }),
 };
 
 function listProjects(): Answer {
   return {
+    head: { title: "Projects", sign: "terminal" },
+    look: "cards",
     parts: [
       "These are the ones I would show first. Open one to see it on GitHub.",
-      projects.map(({ name, text, url }) => ({ title: name, text, url })),
+      projects.map(({ name, text, note, url }) => ({ title: name, text, note, url })),
     ],
     next: ["blog", "services", "contact", "raptor"],
   };
@@ -104,9 +147,12 @@ function listProjects(): Answer {
 
 function listPosts(posts: readonly Post[]): Answer {
   return {
+    head: { title: "Latest Writing", sign: "feather" },
     parts: [
       "The latest from dev.to and from my blog, newest first.",
-      posts.slice(0, LISTED).map(({ title, source, url }) => ({ title, text: source, url })),
+      posts
+        .slice(0, LISTED)
+        .map(({ title, source, date, url }) => ({ title, text: month(date), note: source, url })),
     ],
     next: ["projects", "whoami", "contact"],
   };
@@ -116,6 +162,7 @@ function listFiles(withHidden: boolean): Answer {
   const nest: Row = { title: ".nest", text: "Hidden, and warm.", command: "open .nest" };
 
   return {
+    look: "files",
     parts: [
       [
         ...(withHidden ? [nest] : []),
@@ -130,6 +177,8 @@ function listFiles(withHidden: boolean): Answer {
 
 function help(): Answer {
   return {
+    head: { title: "Commands", sign: "pad" },
+    look: "table",
     parts: [
       "You can ask in your own words. These also work:",
       [
@@ -155,10 +204,11 @@ function open(name: string, posts: readonly Post[]): Answer | undefined {
   const project = projects.find((project) => slug(project.name) === wanted);
 
   if (project) {
-    const { text, url } = project;
+    const { name, text, note, url } = project;
 
     return {
-      parts: [text, [{ title: project.name, text: address(url), url }]],
+      head: { title: name, sign: "terminal" },
+      parts: [text, [{ title: "Open On GitHub", text: address(url), note, url }]],
       next: ["projects", "blog", "contact"],
     };
   }
@@ -198,7 +248,13 @@ const commands: Record<string, (rest: string, posts: readonly Post[]) => Answer>
   ls: (rest) => listFiles(/(^|\s)-\w*a/.test(rest)),
   clear: () => ({ parts: [], next: ["whoami", "projects", "blog", "contact"], action: "clear" }),
   pwd: () => say("/home/airscript, in the Cretaceous."),
-  sudo: (rest) => say(rest.includes("sandwich") ? "Okay." : "Only the raptor has root here."),
+  sudo: (rest) => {
+    if (rest.includes("sandwich")) return say("Okay.");
+    if (/\bplease\b/.test(rest))
+      return say("Access granted. Hold on to your feathers.", ["raptor"], "run");
+
+    return say("Ah ah ah! You did not say the magic word.", ["sudo please", "help"]);
+  },
   rm: () => say("Extinction is not available in this version."),
   vi: () => say("You would never get out."),
   vim: () => say("You would never get out."),
@@ -234,7 +290,18 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
     /\b(services?|hire|help me|freelance|price|websites?|apps?|develop(er|ment)?)\b/,
     files.services!,
   ],
-  [/\b(contact|mail|email|telegram|linkedin|reach)\b/, files.contact!],
+  [
+    /\b(e-?mail|mail)\b/,
+    () => ({
+      parts: [
+        "Here it is. Programs that send spam do not ask, so they do not get it.",
+        [{ title: mailAddress(), text: "Opens your mail app", url: `mailto:${mailAddress()}` }],
+      ],
+      next: ["contact", "social", "home"],
+    }),
+  ],
+  [/\b(socials?|profiles?|links|follow)\b/, files.social!],
+  [/\b(contact|telegram|linkedin|reach)\b/, files.contact!],
   [/\b(values?|care|believe)\b/, files.values!],
   [/\b(whoami|who|about|you|francesco|airscript)\b/, files.about!],
   [

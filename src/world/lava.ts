@@ -29,8 +29,12 @@ export function drawLava({ context, ground }: View, reach: number, scale: number
   const floor = ground + Math.round(FLOOR * scale);
 
   for (let x = 0; x < tip; x += 1) {
+    // Two columns move as one, so that no single one stands out as a notch.
+    const at = x - (x % 2);
+
     const wave =
-      Math.sin(x / (9 * scale) - time * 5) * 2.2 + Math.sin(x / (4 * scale) + time * 3.4) * 1.1;
+      Math.sin(at / (9 * scale) - time * 5) * 2.2 + Math.sin(at / (4 * scale) + time * 3.4) * 1.1;
+
     const near = clamp((tip - x) / (NOSE * scale));
     const high = (HIGH + wave * near) * Math.sqrt(1 - (1 - near) ** 2);
     const bottom = floor - Math.round((1 - near) ** 3 * FLOOR * scale);
@@ -49,16 +53,6 @@ export function drawLava({ context, ground }: View, reach: number, scale: number
 
     context.fillStyle = LAYERS[0][0];
     context.fillRect(x, bottom, 1, Math.max(1, Math.round(0.8 * scale)));
-  }
-
-  // Darker crusts drift along on it.
-  context.fillStyle = "#8a2433";
-
-  for (let crust = 0; crust * 34 < reach - 16; crust += 1) {
-    const x = Math.round((crust * 34 + 6 + Math.sin(time * 1.3 + crust) * 3) * scale);
-    const y = Math.round(ground - (5 + ((crust * 5) % 8)) * scale);
-
-    context.fillRect(x, y, Math.round(9 * scale), Math.max(1, Math.round(1.6 * scale)));
   }
 }
 

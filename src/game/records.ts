@@ -408,7 +408,12 @@ export function write(book: Book, run: Run, day?: string): Book {
   }
 
   // What this run adds to the sums is counted by the achievements themselves.
-  const met = earned(run, { ...next, feathers: book.feathers, seen: book.seen });
+  const met = earned(run, {
+    ...next,
+    feathers: book.feathers,
+    legends: book.legends,
+    seen: book.seen,
+  });
 
   next.runs = sum(book.runs, 1);
   next.totals = addUp(book.totals, run);

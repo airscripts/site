@@ -107,9 +107,14 @@ test("a secret command answers, and counts what somebody found", async ({ page }
 test("a riddle leads to a secret, and a hint to the riddle", async ({ page }) => {
   await page.goto("/terminal/");
   await ask(page, "riddle");
-  await expect(log(page)).toContainText("The answer to life");
-  await ask(page, "hint");
-  await expect(log(page)).toContainText("2 characters long");
+  await expect(log(page)).toContainText("Riddle");
+
+  for (const hint of [1, 2, 3]) {
+    await ask(page, "hint");
+    await expect(log(page)).toContainText(`Hint ${hint} Of 3`);
+  }
+
+  await expect(log(page)).toContainText("characters long");
   await ask(page, "42");
   await expect(log(page)).toContainText(/Secret 1 of \d+/);
 
@@ -126,7 +131,9 @@ test("an answer can be read above the keyboard of a small phone", async ({ page 
     await page.setViewportSize({ width, height });
     await page.goto("/terminal/");
     await ask(page, "riddle");
-    await expect(log(page).getByText("The answer to life")).toBeInViewport({ ratio: 1 });
+    await expect(log(page).locator(".reply").last().locator("p").last()).toBeInViewport({
+      ratio: 1,
+    });
   }
 });
 

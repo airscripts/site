@@ -95,5 +95,5 @@ export const luckOf = (levels: Levels) => levels.luck * 0.12;
 export const priceOf = (upgrade: Upgrade, levels: Levels): number | undefined =>
   UPGRADES[upgrade].prices[levels[upgrade]];
 
-export const isComplete = (levels: Levels) =>
-  (Object.keys(UPGRADES) as Upgrade[]).every((name) => priceOf(name, levels) === undefined);
+export const hasComplete = (levels: Levels) =>
+  (Object.keys(UPGRADES) as Upgrade[]).some((name) => priceOf(name, levels) === undefined);

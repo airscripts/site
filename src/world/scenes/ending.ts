@@ -2,19 +2,20 @@ import { drawEgg, drawNest, wobble } from "../egg";
 import { clamp, ease, mix } from "../math";
 import { drawBlades, drawForest, paintPalm } from "../plants";
 import { drawRaptor } from "../raptor";
-import { STEP } from "../raptor/leg";
 import type { View } from "../view";
+import { Walk } from "../walk";
 import { drawTurf } from "./stage";
 
 /** Where the three palms stand, as parts of the width. */
 const PALMS = [0.1, 0.34, 0.86] as const;
 
+/** Out of the picture on the left, in units. */
+const START = -60;
+
 /** The last picture: Pyro comes home while the page ends. */
 export class Ending {
   private palms: HTMLCanvasElement[] = [];
-  private walked = 0;
-  private phase = 0;
-  private x: number | undefined;
+  private walk = new Walk(START);
 
   /** SEEN says how much of the picture is on the screen, from 0 to 1. */
   draw(view: View, time: number, seen: number, still: boolean) {
@@ -32,13 +33,13 @@ export class Ending {
       view.unit = unit;
     });
 
-    this.walked = still ? goal : mix(this.walked, goal, 0.12);
+    const place = mix(START, home / scale - 74, ease(goal * 1.05));
 
-    const isGoing = Math.abs(goal - this.walked) > 0.004;
-    const x = mix(-60 * scale, home - 74 * scale, ease(this.walked * 1.05));
+    if (still) this.walk = new Walk(place);
+    else this.walk.to(place, time);
 
-    this.phase += (((x - (this.x ?? x)) / scale) * Math.PI) / STEP;
-    this.x = x;
+    const { at, phase } = this.walk;
+    const stride = Math.abs(this.walk.stride);
 
     context.clearRect(0, 0, width, height);
     this.drawLand(view);
@@ -51,15 +52,15 @@ export class Ending {
     });
 
     const pose = {
-      phase: this.phase,
-      stride: isGoing ? 1 : 0,
+      phase,
+      stride,
       sway: time * 1.6,
       blink: time % 3.3 < 0.12,
-      look: isGoing ? 0 : 0.5,
-      jaw: this.walked > 0.97 && time % 5 < 0.9 ? 0.5 : 0,
+      look: (1 - stride) * 0.5,
+      jaw: goal > 0.97 && stride === 0 && time % 5 < 0.9 ? 0.5 : 0,
     };
 
-    drawRaptor(context, Math.round(x), ground + 1, scale, pose, { night });
+    drawRaptor(context, Math.round(at * scale), ground + 1, scale, pose, { night });
     drawBlades(view, width / 2, width / 2);
   }
 

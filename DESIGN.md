@@ -66,6 +66,7 @@ small scenes beside the values, and `src/story/` what grows in the story.
 ## Motion
 
 - Motion shows a change or gives life, and never blocks a click.
+- What is below the screen fades in once somebody scrolls to it. Without scripts it simply stands there.
 - The sun and the moon trade places over the landscape. On the rest of the site the theme changes at
   once.
 - Pages change behind a curtain of falling pixels, and the menu of small screens falls the same way.
@@ -90,11 +91,18 @@ small scenes beside the values, and `src/story/` what grows in the story.
 - **Terminal**, at `/terminal/`, fills the screen with nothing but a terminal, and is a conversation:
   one asks or types, and it prints. A sign in the bar beside the light opens and leaves it, and so do
   Ctrl with the backquote key and ten clicks on Pyro. Whatever it lists can be tapped, so it needs no
-  knowledge of a terminal. Some commands are on no list (`secrets.ts`). `riddle` asks for one of them
-  after the other and `hint` helps (`riddles.ts`), so they can be found without luck. The game has no
-  way to it, because nothing interrupts a run.
+  knowledge of a terminal. Some commands are on no list (`secrets.ts`). `riddle` asks for them in a
+  mixed order, and `hint` says more each time (`riddles.ts`), so they can be found without luck. An
+  answer has a head with a drawing, and its list is lines, cards of one size, a table, or files. A long
+  one is read from its start, and Pyro steps aside meanwhile. The game has no way to it, because
+  nothing interrupts a run.
+- **Home** begins with who this is, and ends with the game and the ways to write. Contact is LinkedIn,
+  Telegram, and email; the profiles are something else, and stand in the footer. The address for email
+  is in no page: a script puts it together after a click (`src/lib/mail.ts`).
 - **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
   `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
+- **Cursor:** a mouse gets an arrow and a hand in the colors of dawn (`public/cursors/`). Fields and
+  touch screens keep what the system has.
 - **For machines**: `sitemap-index.xml`, `robots.txt`, facts in the words of schema.org, and
   `llms.txt`, which says the whole site in plain words. All of them come from `src/data/`.
 
@@ -105,6 +113,9 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 
 - **Story:** the volcano woke up. Pyro takes the last egg on its back and runs, and the lava comes
   after it. In Beyond one is safe for a moment, then it begins again.
+- **The end** (`finale.ts`): Pyro lays the egg into a nest, it moves, and it hatches, each with a few
+  words. From the first step of the story on one sees the egg on its back, so everybody knows whose it
+  is.
 - **Story mode:** The Last Egg has six chapters (`saga.ts`), each a land of its own with one boss at its
   end that is always the same. Nobody passes a boss that got away: it comes back. Behind the last one
   lies a valley without obstacles, where the egg hatches and the meteor misses. Everybody runs the same
@@ -171,7 +182,8 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Trophies:** every achievement has a cup with a sign of its own, in bronze, silver, or gold. There
   is one platinum, for all the others together, with a sound and a card of its own. The metal is our
   judgment of how hard it is, with a word and up to four squares beside it. No number of players is
-  claimed, because nobody is counted. Give a new achievement a new sign in `emblems.ts`; a test
+  claimed, because nobody is counted. All of them can be won in some hours of play, and none asks to
+  come back on another day. Give a new achievement a new sign in `emblems.ts`; a test
   refuses the same one twice.
 - **The Nest:** feathers buy longer powers and things for one run. Never money. The Daily Run takes
   nothing along, so it is the same for everybody.

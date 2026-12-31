@@ -28,7 +28,7 @@
   height: var(--control);
   border: var(--pixel) solid var(--line);
   background: var(--panel);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .shut i {
@@ -65,7 +65,7 @@
   padding: 0 0.875rem;
   border: var(--pixel) solid var(--line);
   font: 0.875rem/1.2 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .choice label:has(:checked) {
@@ -145,7 +145,7 @@
   background: none;
   color: inherit;
   text-align: start;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .chapters button:enabled:hover {
@@ -215,7 +215,7 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 @media (forced-colors: active) {
@@ -405,7 +405,7 @@
   background: var(--yellow);
   color: var(--ink);
   font: 700 0.875rem/1.2 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .price[aria-disabled="true"] {
@@ -540,7 +540,7 @@
   flex: 1 1 8rem;
   min-width: 0;
   overflow-wrap: anywhere;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 /* The whole row can be pressed. */
@@ -568,7 +568,7 @@
   border: 2px solid var(--line);
   background: none;
   appearance: none;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .switches input::before {

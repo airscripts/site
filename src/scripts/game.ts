@@ -1,4 +1,5 @@
 import { type Achievement, achievements, earned, isLast } from "../game/achievements";
+import { captionAt, ENDS, HATCHES, STIRS } from "../game/finale";
 import { Hud } from "../game/hud";
 import { Controls } from "../game/input";
 import { Menus } from "../game/menus";
@@ -10,7 +11,6 @@ import {
   enraged,
   escaped,
   hatched,
-  HOME,
   LEGEND,
   ofAward,
   ofBoss,
@@ -26,7 +26,7 @@ import {
   TAP,
   VALLEY,
 } from "../game/notices";
-import { find, say } from "../game/page";
+import { find, put, say } from "../game/page";
 import { dayOf, seedOf } from "../game/random";
 import {
   bestOf,
@@ -67,8 +67,8 @@ const EASY = 0.8;
 /** How long one sees what happened before the result covers it, in seconds. */
 const FAREWELL = 0.75;
 
-/** The end of the story takes a little longer. */
-const HOMECOMING = 3.4;
+/** So soon one may skip the end of the story, in seconds. Whoever still jumps does not mean it. */
+const SKIPPABLE = 1.5;
 
 /** Nothing in the story is left to chance, so everybody runs the same one. */
 const STORY = 71;
@@ -190,6 +190,7 @@ export function startGame() {
     for (const name of ["ready", "paused", "over"] as const) find(name).hidden = name !== next;
 
     find("hud").hidden = next !== "running";
+    find("finale").hidden = true;
     controls.release();
   };
 
@@ -401,8 +402,8 @@ export function startGame() {
         break;
       case "home":
         hud.notices.clear();
-        hud.notices.tell(HOME);
-        say("Home! The egg hatched.");
+        find("hud").hidden = true;
+        sounds.play("grown");
         break;
       case "end":
         hud.notices.insist();
@@ -454,6 +455,32 @@ export function startGame() {
     );
   };
 
+  /** Pyro lays the egg down, it moves, and it hatches. */
+  const tellEnd = (step: number) => {
+    const { title, text } = captionAt(sinceEnd);
+    const caption = find("finale");
+    const isNow = (moment: number) => sinceEnd >= moment && sinceEnd - step < moment;
+
+    if (caption.hidden || caption.dataset.title !== title) {
+      caption.hidden = false;
+      caption.dataset.title = title;
+      put(caption.querySelector("b")!, title);
+      put(caption.querySelector("span")!, text);
+      say(`${title}. ${text}`);
+    }
+
+    if (isNow(STIRS)) sounds.play("crack");
+
+    if (isNow(HATCHES)) {
+      sounds.play("rescued");
+      scene.celebrate();
+    }
+
+    const { jump } = controls.read();
+
+    if (sinceEnd > ENDS || (jump && sinceEnd > SKIPPABLE)) finish();
+  };
+
   const advance = (step: number) => {
     if (countdown > 0) {
       countdown -= step;
@@ -464,8 +491,8 @@ export function startGame() {
 
     if (run.over) {
       sinceEnd += step;
-      if (run.isHome) hud.show(run, step);
-      if (sinceEnd > (run.isHome ? HOMECOMING : FAREWELL)) finish();
+      if (run.isHome) tellEnd(step);
+      else if (sinceEnd > FAREWELL) finish();
 
       return;
     }
@@ -512,6 +539,7 @@ export function startGame() {
       dark,
       calm: isCalm(),
       waiting: state === "ready",
+      since: sinceEnd,
     });
   };
 

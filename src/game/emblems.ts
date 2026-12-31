@@ -330,12 +330,61 @@ export const EMBLEMS = {
     ...feather(7, 2, "feather"),
   ],
   calendar,
-  month: () => [
-    part("shell", "full", dot(0, 0, 6)),
-    part("gold", "left", dot(-8.6, 0, 3)),
-    part("gold", "right", dot(8.6, 0, 3)),
-    part("gold", "high", dot(0, -9, 2.4)),
-    part("gold", "low", dot(0, 9, 2.4)),
+  jar: () => [
+    part("ice", "jar", mass([-7, -6], [7, -6], [9, 0], [8, 9], [-8, 9], [-9, 0])),
+    on("body", "jar", line([-4, 7, 1.4], [-6, 1, 1.4])),
+    on("gold", "jar", line([0, 7, 1.4], [1, -1, 1.4])),
+    on("leaf", "jar", line([4, 7, 1.4], [6, 2, 1.4])),
+    part("twig", "lid", edge([-7, -10], [7, -10], [7, -6.6], [-7, -6.6])),
+  ],
+  chest: () => [
+    part("twig", "lid", mass([-10, -1], [-9, -7], [0, -9], [9, -7], [10, -1])),
+    part("twig", "box", edge([-10, 0], [10, 0], [10, 9], [-10, 9])),
+    on("gold", "box", line([-10, 1, 1], [10, 1, 1])),
+    on("gold", "lid", line([0, -9, 1.2], [0, 0, 1.2])),
+    part("gold", "lock", dot(0, 2, 2.6)),
+    on("dark", "lock", dot(0, 2.4, 0.9)),
+  ],
+  picture: () => [
+    part("gold", "frame", edge([-11, -9], [11, -9], [11, 9], [-11, 9])),
+    on("ice", "frame", edge([-8, -6], [8, -6], [8, 6], [-8, 6])),
+    on("white", "frame", dot(4, -2.6, 1.9)),
+    on("leaf", "frame", edge([-8, 6], [-8, 3], [-3, -2], [1, 3], [4, 1], [8, 4], [8, 6])),
+  ],
+  peak: () => [
+    part("wing", "far", edge([-11, 9], [-4, -4], [3, 9])),
+    part("ice", "near", edge([-4, 9], [4, -10], [11, 9])),
+    on("white", "near", edge([0, -1], [4, -10], [7.6, -1], [5, -3], [3, 0])),
+    on("white", "far", edge([-7, 1.4], [-4, -4], [-1, 1.4], [-4, 0])),
+  ],
+  heart: () => [
+    part(
+      "fire",
+      "heart",
+      mass([0, -5], [5, -9], [10, -5], [8, 2], [0, 10], [-8, 2], [-10, -5], [-5, -9]),
+    ),
+    on("white", "heart", line([-6, -4, 1.2], [-4, -6, 1.2])),
+  ],
+  hanger: () => [
+    part("twig", "hook", line([2, -10, 1], [-1, -10, 1], [-1, -8, 1], [0, -5, 1])),
+    part(
+      "wing",
+      "coat",
+      mass([-3, -4], [3, -4], [10, 1], [8, 4], [6, 10], [-6, 10], [-8, 4], [-10, 1]),
+    ),
+    on("gold", "coat", line([0, -4, 0.8], [0, 10, 0.8])),
+    on("gold", "coat", line([-6, 9, 0.8], [6, 9, 0.8])),
+  ],
+  quills: () => [
+    ...feather(-5, -4, "left", "platinum"),
+    ...feather(5, 4, "right", "platinum"),
+    ...feather(0, 0, "middle", "gold"),
+  ],
+  crystal: () => [
+    part("crystal", "left", edge([-9, 9], [-8, 0], [-5, -4], [-2, 1], [-2, 9])),
+    part("crystal", "right", edge([2, 9], [3, 2], [6, -2], [9, 2], [9, 9])),
+    part("ice", "middle", edge([-4, 9], [-4, -4], [0, -11], [4, -4], [4, 9])),
+    on("white", "middle", line([-1.6, -4, 0.7], [-1.6, 6, 0.7])),
   ],
   again: () => [
     part(

@@ -3,7 +3,9 @@ import "../styles/terminal.css";
 import { posts } from "../lib/posts";
 import { FIRST } from "../terminal/answers";
 
-const listed = JSON.stringify(posts.map(({ title, source, url }) => ({ title, source, url })));
+const listed = JSON.stringify(
+  posts.map(({ title, date, source, url }) => ({ title, date, source, url })),
+);
 ---
 
 <div class="terminal" id="terminal" data-posts={listed}>

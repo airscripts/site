@@ -22,6 +22,7 @@ import {
   withKeepsake,
   write,
 } from "./records";
+import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
 import { board, LINES, nextRival, rivals, rivalsOf } from "./rivals";
 import { Run } from "./run";
 
@@ -286,7 +287,7 @@ describe("the book", () => {
     }
 
     expect(book.streak).toBe(3);
-    expect(book.achievements).toContain("habit");
+    expect(book.achievements).toContain("today");
     expect(turnTo(book, "2027-01-02").streak).toBe(3);
     expect(turnTo(book, "2027-01-03")).toMatchObject({ streak: 0, daily: { scores: [] } });
     expect(write(book, finished({}), "2027-01-05").streak).toBe(1);
@@ -338,18 +339,34 @@ describe("achievements", () => {
     expect(write(before, finished({ feathers: 100 })).achievements).toContain("pillow");
   });
 
-  it("give the fiftieth run its due", () => {
+  it("give the twenty-fifth run its due", () => {
     const at = (runs: number) => write({ ...emptyBook(), runs }, finished({})).achievements;
 
-    expect(at(48)).not.toContain("again");
-    expect(at(49)).toContain("again");
+    expect(at(23)).not.toContain("again");
+    expect(at(24)).toContain("again");
   });
 
   it("tell nothing before its time, when the run is already in the book", () => {
-    const before = { ...emptyBook(), runs: 48, feathers: 850 };
-    const run = finished({ feathers: 90, bareMeters: 10, x: 2_000 });
+    const before = { ...emptyBook(), runs: 23, feathers: 850, legends: 8 };
+    const run = finished({ feathers: 90, legends: 1, bareMeters: 10, x: 2_000 });
 
-    expect(write(before, run).achievements).toEqual([]);
+    expect(write(before, run).achievements).toEqual(["quill"]);
+  });
+
+  it("count what was kept, bought, and found, over many runs", () => {
+    const names = Object.keys(KEEPSAKES) as KeepsakeName[];
+    const wins = (book: Partial<Book>, run: Parameters<typeof finished>[0] = {}) =>
+      write({ ...emptyBook(), ...book }, finished(run)).achievements;
+
+    expect(wins({ keepsakes: names.slice(1) })).toContain("keeper");
+    expect(wins({ keepsakes: names.slice(1) })).not.toContain("museum");
+    expect(wins({ keepsakes: names })).toContain("museum");
+    expect(wins({ legends: 8 }, { legends: 1 })).not.toContain("quills");
+    expect(wins({ legends: 8 }, { legends: 2 })).toContain("quills");
+    expect(wins({ feathers: 1_500, spent: 600 }, { feathers: 90 })).not.toContain("saver");
+    expect(wins({ feathers: 1_500, spent: 600 }, { feathers: 100 })).toContain("saver");
+    expect(wins({ owned: ["obsidian"] })).toContain("dressed");
+    expect(wins({}, { revived: 1 })).toContain("comeback");
   });
 
   it("ask in the end for all the others", () => {
@@ -383,7 +400,7 @@ describe("achievements", () => {
     expect(second.totals.victories).toBe(6);
   });
 
-  it("count the twenty-fifth boss, and tell a clean win from another", () => {
+  it("count the fifteenth boss, and tell a clean win from another", () => {
     const at = (victories: number) => ({
       ...emptyBook(),
       totals: { ...emptyBook().totals, victories },
@@ -391,8 +408,8 @@ describe("achievements", () => {
 
     const won = finished({ victories: 1 });
 
-    expect(write(at(23), won).achievements).not.toContain("chain");
-    expect(write(at(24), won).achievements).toContain("chain");
+    expect(write(at(13), won).achievements).not.toContain("chain");
+    expect(write(at(14), won).achievements).toContain("chain");
     expect(write(at(0), won).achievements).not.toContain("clean");
     expect(write(at(0), finished({ cleanVictories: 1 })).achievements).toContain("clean");
   });

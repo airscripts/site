@@ -8,15 +8,9 @@ export interface Post {
   url: string;
 }
 
-const MONTH = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
-
 /** Newest first, whatever the order they were saved in. */
 export function newest(posts: readonly Post[]): Post[] {
   return posts.toSorted((one, other) => other.date.localeCompare(one.date));
-}
-
-export function month(date: string): string {
-  return MONTH.format(new Date(`${date}T00:00:00Z`));
 }
 
 /** Where posts come from, in the order of their newest post. */

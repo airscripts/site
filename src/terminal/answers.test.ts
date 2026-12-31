@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { projects } from "../data/projects";
 import { type Answer, answer, complete, type Row } from "./answers";
 import { Riddles } from "./riddles";
-import { isSecret, SECRET_COUNT, SECRET_NAMES } from "./secrets";
+import { hintsOf, riddleOf, isSecret, SECRET_COUNT, SECRET_NAMES } from "./secrets";
 
 const posts = [
   { title: "A Post", date: "2026-12-30", source: "Blog", url: "https://blog.airscript.it/a/" },
@@ -22,7 +22,9 @@ test("answers questions in the visitor's own words", () => {
   expect(ask("can I play a game?").action).toEqual({ goTo: "/game/" });
   expect(ask("open story").action).toEqual({ goTo: "/story/" });
   expect(ask("help me with an app").parts[0]).toContain("what I can help with");
-  expect(rows(ask("blog"))).toEqual([{ title: "A Post", text: "Blog", url: posts[0]!.url }]);
+  expect(rows(ask("blog"))).toEqual([
+    { title: "A Post", text: "December 2026", note: "Blog", url: posts[0]!.url },
+  ]);
 });
 
 const post = posts[0]!;
@@ -54,28 +56,47 @@ describe("the riddles", () => {
     }
   });
 
-  test("another one is never the same, and never one that was found", () => {
+  test("come in a mixed order, and none twice before all the others came", () => {
     const { say } = playWith(["42"]);
-    const first = say("riddle").parts[0];
+    const left = SECRET_NAMES.length - 1;
+    const asked = Array.from({ length: left }, () => say("riddle").parts[0]);
 
-    expect(first).not.toBe(playWith().say("riddle").parts[0]);
-    expect(say("another").parts[0]).not.toBe(first);
+    expect(new Set(asked).size).toBe(left);
+    expect(asked).not.toContain(riddleOf("42"));
+    expect(asked).not.toEqual(SECRET_NAMES.slice(1).map(riddleOf));
+    expect(say("another").parts[0]).not.toBe(asked.at(-1));
   });
 
-  test("a hint says how the answer begins, and needs a riddle", () => {
-    const { say } = playWith();
+  test("the last one that is left comes back until it is found", () => {
+    const { say } = playWith(SECRET_NAMES.slice(1));
+    const only = riddleOf(SECRET_NAMES[0]!);
+
+    expect([say("riddle"), say("another"), say("riddle")].map(({ parts }) => parts[0])).toEqual([
+      only,
+      only,
+      only,
+    ]);
+  });
+
+  test("a hint says more each time, and needs a riddle", () => {
+    const { say } = playWith(SECRET_NAMES.slice(1));
 
     expect(say("hint").parts[0]).toBe("Ask me a riddle first.");
     say("riddle");
-    expect(say("Hint!").parts[0]).toBe('It starts with "4" and is 2 characters long.');
+
+    const hints = Array.from({ length: 4 }, () => say("Hint!").parts[0]);
+
+    expect(hints.slice(0, 2)).toEqual(hintsOf("42"));
+    expect(hints[2]).toBe('It starts with "4" and is 2 characters long.');
+    expect(hints[3]).toBe(hints[2]);
   });
 
   test("are asked for in one's own words, too", () => {
     const { say } = playWith();
     const first = say("give me a riddle").parts[0];
 
-    expect(first).toBe(playWith().say("riddle").parts[0]);
-    expect(say("hint please").parts[0]).toMatch(/^It starts with/);
+    expect(SECRET_NAMES.map(riddleOf)).toContain(first);
+    expect(SECRET_NAMES.flatMap(hintsOf)).toContain(say("hint please").parts[0]);
     expect(say("another riddle").parts[0]).not.toBe(first);
   });
 
@@ -225,4 +246,19 @@ test("only the name of a secret is one", () => {
   }
 
   expect(isSecret("42")).toBe(true);
+});
+
+test("tells the ways to write from the profiles, and shows the address only when asked", () => {
+  const ways = rows(ask("contact")).map(({ title }) => title);
+
+  expect(ways).toEqual(["LinkedIn", "Telegram", "Email"]);
+  expect(JSON.stringify(ask("contact"))).not.toContain("@");
+  expect(rows(ask("email"))[0]!.url).toMatch(/^mailto:.+@airscript\.it$/);
+  expect(rows(ask("show me your socials")).map(({ title }) => title)).toContain("GitHub");
+  expect(rows(ask("social")).map(({ title }) => title)).not.toContain("Krabb Lab");
+});
+
+test("asks for the magic word", () => {
+  expect(ask("sudo rm").parts[0]).toContain("magic word");
+  expect(ask("sudo please").action).toBe("run");
 });

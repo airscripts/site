@@ -125,7 +125,7 @@
   height: var(--control);
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .steps li button::before {
@@ -153,7 +153,7 @@
   background: #ffffff;
   color: #1d1238;
   font: 700 0.9375rem/1 var(--font-mono);
-  cursor: pointer;
+  cursor: var(--pointer);
 }
 
 .steps .next {
@@ -232,4 +232,8 @@
     opacity: 0;
     translate: 0 1.75rem;
   }
+}
+
+.told .actions {
+  justify-content: center;
 }

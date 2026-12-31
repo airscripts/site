@@ -54,8 +54,6 @@ export const LEGEND = sky("Legendary Feather!", { kind: "legend" });
 export const ofKeepsake = (keepsake: KeepsakeName) =>
   sky(KEEPSAKES[keepsake].name, { kind: "keepsake", keepsake }, "Its story is in the Field Guide");
 
-export const HOME = sky("Home!", { kind: "egg" });
-
 export const ofWorth = ({ name, worth, material }: Worth) =>
   sky(`${name} Feathers`, { kind: "feather", material }, `Each is worth ${worth}`);
 

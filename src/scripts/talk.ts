@@ -1,9 +1,10 @@
 import type { Post } from "../lib/posts";
 import { type Action, type Answer, answer, complete, type Row } from "../terminal/answers";
 import { Riddles } from "../terminal/riddles";
-import { isSecret } from "../terminal/secrets";
+import { isSecret, SECRET_COUNT } from "../terminal/secrets";
 import { clamp } from "../world/math";
 import { drawRaptor } from "../world/raptor";
+import { paintSign, type Sign } from "../world/signs";
 import { View } from "../world/view";
 import { type Frame, isCalm, startClock } from "./clock";
 import { chooseTheme, currentTheme, onThemeChange } from "./theme";
@@ -44,6 +45,9 @@ function remember(found: Set<string>) {
     // Private windows may refuse, and the count still works on this page.
   }
 }
+
+/** In less than this, in pixels, an answer needs all the room, and its question gives way. */
+const ROOM = 240;
 
 /** Pyro walks on the edge of the text field, and runs across the screen on command. */
 class Runner {
@@ -132,16 +136,45 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
   let at = 0;
   let queue: Promise<unknown> = Promise.resolve();
 
+  /** The end of what was said, or where the last answer begins, when all of it has no room. */
   const scrollDown = () => {
-    log.scrollTo({ top: log.scrollHeight, behavior: isCalm() ? "instant" : "smooth" });
+    const questions = talk.querySelectorAll(".ask");
+    const question = questions.item(questions.length - 1);
+    const hasRoom = log.clientHeight > ROOM;
+    const first = hasRoom ? question : (question?.nextElementSibling ?? question);
+    const end = log.scrollHeight - log.clientHeight;
+
+    const start = first
+      ? log.scrollTop + first.getBoundingClientRect().top - log.getBoundingClientRect().top - 12
+      : end;
+
+    log.scrollTo({ top: Math.min(end, start), behavior: isCalm() ? "instant" : "smooth" });
   };
 
-  const makeRow = ({ title, text, url, command }: Row) => {
+  const light = (picture: HTMLCanvasElement) => {
+    paintSign(picture, picture.dataset.sign as Sign, currentTheme() === "night" ? 1 : 0);
+  };
+
+  const makeSign = (sign: Sign) => {
+    const picture = element("canvas", "sign");
+
+    picture.setAttribute("aria-hidden", "true");
+    picture.dataset.sign = sign;
+    light(picture);
+
+    return picture;
+  };
+
+  const makeRow = ({ title, text, url, command, note, sign, lead }: Row) => {
     const row = element(url ? "a" : command ? "button" : "div", "row");
+
+    if (sign) row.append(makeSign(sign));
+    if (lead) row.append(element("i", "lead", lead), " ");
 
     row.append(element("b", "", title));
 
-    if (text) row.append(element("span", "", text));
+    if (text) row.append(" ", element("span", "", text));
+    if (note) row.append(" ", element("small", "", note));
     if (row instanceof HTMLAnchorElement) row.href = url!;
 
     if (row instanceof HTMLButtonElement) {
@@ -156,10 +189,10 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
     return item;
   };
 
-  const makePart = (part: string | readonly Row[]) => {
+  const makePart = (part: string | readonly Row[], look = "lines") => {
     if (typeof part === "string") return element("p", "", part);
 
-    const list = element("ul", "rows");
+    const list = element("ul", `rows ${look}`);
 
     list.append(...part.map(makeRow));
 
@@ -198,7 +231,7 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
   };
 
   /** Three dots for a moment, and then each part of the answer, one after the other. */
-  const reply = async ({ parts, next, action, secret }: Answer) => {
+  const reply = async ({ head, look, parts, next, action, secret }: Answer) => {
     if (action === "clear") await act(action);
 
     if (parts.length > 0) {
@@ -212,8 +245,15 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
       await wait(420);
       dots.replaceWith(box);
 
+      if (head) {
+        const title = element("p", "title", head.title);
+
+        title.prepend(makeSign(head.sign));
+        box.append(title);
+      }
+
       for (const part of parts) {
-        box.append(makePart(part));
+        box.append(makePart(part, look));
         scrollDown();
         await wait(130);
       }
@@ -225,7 +265,16 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
         remember(found);
         riddles.solve(secret);
 
-        for (const line of riddles.progress) box.append(element("p", "found", line));
+        const track = element("div", "track");
+
+        track.setAttribute("aria-hidden", "true");
+        track.append(
+          ...Array.from({ length: SECRET_COUNT }, (_, index) =>
+            element("i", index < found.size ? "full" : ""),
+          ),
+        );
+
+        box.append(track, ...riddles.progress.map((line) => element("p", "found", line)));
 
         scrollDown();
       }
@@ -236,6 +285,19 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
 
     if (action && action !== "clear") await act(action);
   };
+
+  onThemeChange(() => talk.querySelectorAll<HTMLCanvasElement>(".sign").forEach(light));
+
+  // Pyro stands where the end of the talk leaves room, and steps aside while one reads above it.
+  log.addEventListener(
+    "scroll",
+    () => {
+      const rest = log.scrollHeight - log.clientHeight - log.scrollTop;
+
+      canvas.toggleAttribute("data-aside", rest > 40);
+    },
+    { passive: true },
+  );
 
   const enqueue = (answer: Answer) => {
     // One answer that fails must not silence those after it.
