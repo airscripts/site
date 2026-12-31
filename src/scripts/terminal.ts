@@ -1,7 +1,7 @@
 import { FIRST } from "../terminal/answers";
 import { startTalk } from "./talk";
 
-/** The terminal on a page of its own, for whoever comes by its address. */
+/** The terminal fills its page, and shrinks with the room that a keyboard leaves. */
 export function startTerminal() {
   const terminal = document.querySelector<HTMLElement>("#terminal");
   const log = terminal?.querySelector<HTMLElement>(".log");
@@ -23,6 +23,6 @@ export function startTerminal() {
 
   view?.addEventListener("resize", fit);
   fit();
-  talk.say(FIRST);
+  talk.suggest(FIRST.next);
   talk.focus();
 }

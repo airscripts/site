@@ -1,7 +1,7 @@
 import type { Post } from "../lib/posts";
 import { type Action, type Answer, answer, complete, type Row } from "../terminal/answers";
-import type { Place } from "../terminal/places";
-import { isSecret, SECRET_COUNT } from "../terminal/secrets";
+import { Riddles } from "../terminal/riddles";
+import { isSecret } from "../terminal/secrets";
 import { clamp } from "../world/math";
 import { drawRaptor } from "../world/raptor";
 import { View } from "../world/view";
@@ -53,26 +53,16 @@ class Runner {
   private isRunning = false;
   private cameBack = false;
 
-  /** Where words stand behind Pyro, it only IS_PASSING, and never rests. */
-  constructor(
-    canvas: HTMLCanvasElement,
-    private readonly isPassing: boolean,
-  ) {
+  constructor(canvas: HTMLCanvasElement) {
     this.view = new View(canvas, 1);
   }
 
   run() {
-    if (isCalm() || this.isRunning) return;
-
-    this.isRunning = true;
-    if (this.isPassing) this.x = -60;
+    if (!isCalm()) this.isRunning = true;
   }
 
   draw({ time, step }: Frame) {
-    const { view, isPassing, isRunning } = this;
-
-    if (isPassing && !isRunning) return;
-
+    const { view } = this;
     const cell = innerWidth < 700 ? 1.5 : 2;
     const width = Math.ceil(document.documentElement.clientWidth / cell);
     const rest = Math.max(62, width / 2 - 340 / cell);
@@ -104,8 +94,7 @@ class Runner {
 
     if (this.x > width + 60) {
       this.x = -60;
-      this.cameBack = !this.isPassing;
-      this.isRunning = this.cameBack;
+      this.cameBack = true;
     }
 
     if (this.cameBack && this.x >= rest) {
@@ -115,24 +104,14 @@ class Runner {
   }
 }
 
-/** The page around a terminal that is a mode of it. */
-export interface Page {
-  /** The section that one looks at. */
-  here: () => Place;
-  /** Whatever the terminal cannot do by itself. */
-  act: (action: Exclude<Action, string> | "leave") => void;
-  /** Called before each question. */
-  onAsk: () => void;
-}
-
 export interface Talk {
-  say: (answer: Answer) => void;
+  suggest: (names: readonly string[]) => void;
   focus: () => void;
 }
 
 /** A conversation: you ask or type a command, and the site answers. Lists are rows to tap, so it
  * works with one thumb as well as with a keyboard. */
-export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined {
+export function startTalk(terminal: HTMLElement): Talk | undefined {
   const find = <T extends HTMLElement>(query: string) => terminal.querySelector<T>(query);
 
   const log = find(".log");
@@ -145,19 +124,16 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
   if (!log || !talk || !suggestions || !form || !input || !canvas) return undefined;
 
   const posts = JSON.parse(terminal.dataset.posts ?? "[]") as Post[];
-  const runner = new Runner(canvas, page !== undefined);
+  const runner = new Runner(canvas);
   const past: string[] = [];
   const found = recall();
+  const riddles = new Riddles(found);
 
   let at = 0;
   let queue: Promise<unknown> = Promise.resolve();
 
-  /** To the end, or over a page, where the room is small, to the question. */
   const scrollDown = () => {
-    const question = page && [...talk.querySelectorAll<HTMLElement>(".ask")].at(-1);
-    const top = question ? question.offsetTop - talk.offsetTop - 12 : log.scrollHeight;
-
-    log.scrollTo({ top, behavior: isCalm() ? "instant" : "smooth" });
+    log.scrollTo({ top: log.scrollHeight, behavior: isCalm() ? "instant" : "smooth" });
   };
 
   const makeRow = ({ title, text, url, command }: Row) => {
@@ -215,8 +191,7 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
       talk.replaceChildren();
     } else if (action === "run") runner.run();
     else if (action === "day" || action === "night") chooseTheme(action);
-    else if (page) page.act(action);
-    else if (typeof action !== "string" && "goTo" in action) {
+    else {
       await wait(900);
       location.assign(action.goTo);
     }
@@ -248,12 +223,17 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
         for (const name of recall()) found.add(name);
         found.add(secret);
         remember(found);
-        box.append(element("p", "found", `Secret ${found.size} of ${SECRET_COUNT}`));
+        riddles.solve(secret);
+
+        for (const line of riddles.progress) box.append(element("p", "found", line));
+
         scrollDown();
       }
     }
 
-    if (next) suggest(next);
+    if (secret) suggest(["riddle", "help", "projects"]);
+    else if (next) suggest(next);
+
     if (action && action !== "clear") await act(action);
   };
 
@@ -267,12 +247,11 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
 
     if (!text) return;
 
-    page?.onAsk();
     past.push(text);
     at = past.length;
     talk!.append(element("p", "ask", text));
     scrollDown();
-    enqueue(answer(text, posts, page?.here()));
+    enqueue(answer(text, posts, riddles));
   }
 
   form.addEventListener("submit", (event) => {
@@ -292,8 +271,7 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
     }
 
     // Tab completes when it can, and otherwise moves on as everywhere else.
-    const completed =
-      event.key === "Tab" && !event.shiftKey && complete(input.value, page !== undefined);
+    const completed = event.key === "Tab" && !event.shiftKey && complete(input.value);
 
     if (completed && completed !== input.value) {
       event.preventDefault();
@@ -304,7 +282,7 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
   onThemeChange(startClock((frame) => runner.draw(frame)));
 
   return {
-    say: enqueue,
+    suggest,
 
     focus: () => {
       // A phone would open its keyboard over the greeting.

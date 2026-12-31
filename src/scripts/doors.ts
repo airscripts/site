@@ -4,16 +4,11 @@ const HOLD = 900;
 /** So many clicks open the terminal. */
 const CLICKS = 10;
 
-/** The home page has a mode for it, and the others lead to its own page. A run is not left for it. */
+/** A run is not left for it. */
 function enterTerminal() {
   const { pathname } = location;
 
-  // Terminal Mode answers this event where the page has it.
-  const isFree = dispatchEvent(new Event("terminal", { cancelable: true }));
-
-  if (!isFree || pathname === "/terminal/" || pathname === "/game/") return;
-
-  location.assign("/terminal/");
+  if (pathname !== "/terminal/" && pathname !== "/game/") location.assign("/terminal/");
 }
 
 /** The same keys that open a terminal in an editor work here. */

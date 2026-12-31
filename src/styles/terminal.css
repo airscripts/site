@@ -36,13 +36,14 @@
 }
 
 .ask {
-  align-self: flex-end;
-  max-width: 85%;
-  padding: 0.6875rem 0.9375rem;
-  background: var(--pink);
-  color: var(--ink);
-  font: 700 0.9375rem/1.45 var(--font-mono);
+  color: var(--row);
+  font: 700 1rem/1.45 var(--font-mono);
   overflow-wrap: anywhere;
+}
+
+.ask::before {
+  content: "$ " / "";
+  color: var(--aside);
 }
 
 .reply {
@@ -211,7 +212,7 @@ button.row:hover {
 
 @media (prefers-reduced-motion: no-preference) {
   .ask,
-  .reply > * {
+  .reply:not(:first-child) > * {
     animation: arrive 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 

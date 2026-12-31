@@ -104,6 +104,33 @@ test("a secret command answers, and counts what somebody found", async ({ page }
   await expect(log(page)).toContainText(/Secret 2 of \d+/);
 });
 
+test("a riddle leads to a secret, and a hint to the riddle", async ({ page }) => {
+  await page.goto("/terminal/");
+  await ask(page, "riddle");
+  await expect(log(page)).toContainText("The answer to life");
+  await ask(page, "hint");
+  await expect(log(page)).toContainText("2 characters long");
+  await ask(page, "42");
+  await expect(log(page)).toContainText(/Secret 1 of \d+/);
+
+  await expect(
+    page.getByRole("group", { name: "Suggestions" }).getByRole("button", { name: "riddle" }),
+  ).toBeVisible();
+});
+
+test("the terminal fills the screen, with nothing behind it", async ({ page }) => {
+  await page.goto("/terminal/");
+
+  const [terminal, bar] = await Promise.all(
+    [".terminal", ".bar"].map((part) => page.locator(part).boundingBox()),
+  );
+
+  const { width, height } = page.viewportSize()!;
+
+  expect(terminal!.width).toBeCloseTo(width, 0);
+  expect(terminal!.height + bar!.height).toBeCloseTo(height, 0);
+});
+
 test("a suggestion that was used hands the focus on", async ({ page }) => {
   await page.goto("/terminal/");
 

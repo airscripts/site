@@ -2,14 +2,14 @@ import { describe, expect, test } from "vitest";
 
 import { projects } from "../data/projects";
 import { type Answer, answer, complete, type Row } from "./answers";
-import type { Place } from "./places";
-import { isSecret, SECRET_COUNT } from "./secrets";
+import { Riddles } from "./riddles";
+import { isSecret, SECRET_COUNT, SECRET_NAMES } from "./secrets";
 
 const posts = [
   { title: "A Post", date: "2026-12-30", source: "Blog", url: "https://blog.airscript.it/a/" },
 ];
 
-const ask = (text: string) => answer(text, posts);
+const ask = (text: string) => answer(text, posts, new Riddles(new Set()));
 const rows = ({ parts }: Answer) =>
   parts.filter((part): part is Row[] => typeof part !== "string").flat();
 
@@ -34,51 +34,56 @@ test("a question mark alone asks for help", () => {
 test("searches the whole site, and says when there is nothing", () => {
   expect(rows(ask("grep post"))).toContainEqual({ title: "A Post", text: "Blog", url: post.url });
   expect(rows(ask("grep RUST")).map(({ title }) => title)).toContain("Krabb");
-  expect(ask("grep rust").action).toEqual({ mark: "rust" });
   expect(ask("grep zzz").parts[0]).toBe("Nothing on this site mentions zzz.");
   expect(ask("grep").action).toBeUndefined();
 });
 
-describe("as a mode of the home page", () => {
-  const at = (here: Place, text: string) => answer(text, posts, here);
+describe("the riddles", () => {
+  const playWith = (found: string[] = []) => {
+    const riddles = new Riddles(new Set(found));
 
-  test("shows a section instead of a list of it", () => {
-    expect(at("home", "projects")).toMatchObject({
-      parts: ["~/projects: here it is."],
-      action: { show: "projects" },
-    });
+    return { riddles, say: (text: string) => answer(text, posts, riddles) };
+  };
 
-    expect(at("home", "can I hire you?").action).toEqual({ show: "services" });
-    expect(at("home", "open work").action).toEqual({ show: "work" });
-    expect(at("home", "cd blog/").action).toEqual({ show: "blog" });
-    expect(at("blog", "cd ..").action).toEqual({ show: "home" });
+  test("each one leads to its own secret, with or without an article", () => {
+    for (const name of SECRET_NAMES) {
+      const { say } = playWith(SECRET_NAMES.filter((other) => other !== name));
+
+      expect(say("riddle").parts[0]).toBeTypeOf("string");
+      expect(say(`the ${name}`).secret, name).toBe(name);
+    }
   });
 
-  test("lists the section in sight", () => {
-    expect(rows(at("projects", "ls"))).toHaveLength(projects.length);
-    expect(at("projects", "ls").action).toBeUndefined();
-    expect(rows(at("home", "ls")).map(({ title }) => title)).toContain("projects/");
-    expect(at("game", "ls").action).toBeUndefined();
-    expect(at("contact", "pwd").parts[0]).toBe("/home/airscript/contact");
+  test("another one is never the same, and never one that was found", () => {
+    const { say } = playWith(["42"]);
+    const first = say("riddle").parts[0];
+
+    expect(first).not.toBe(playWith().say("riddle").parts[0]);
+    expect(say("another").parts[0]).not.toBe(first);
   });
 
-  test("goes on, goes back, and stops at both ends", () => {
-    expect(at("home", "next").action).toEqual({ show: "values" });
-    expect(at("values", "back").action).toEqual({ show: "home" });
-    expect(at("contact", "next").action).toBeUndefined();
-    expect(at("home", "back").action).toBeUndefined();
+  test("a hint says how the answer begins, and needs a riddle", () => {
+    const { say } = playWith();
+
+    expect(say("hint").parts[0]).toBe("Ask me a riddle first.");
+    say("riddle");
+    expect(say("Hint!").parts[0]).toBe('It starts with "4" and is 2 characters long.');
   });
 
-  test("leaves on every word for it, and keeps its secrets", () => {
-    for (const word of ["exit", "quit", ":q"]) expect(at("work", word).action).toBe("leave");
+  test("a wrong guess and a question are answered as ever", () => {
+    const { say } = playWith();
 
-    expect(at("home", "marmot").secret).toBe("marmot");
-    expect(at("home", "play").action).toEqual({ goTo: "/game/" });
+    say("riddle");
+    expect(say("projects")).toEqual(ask("projects"));
+    expect(say("lorem").parts[0]).toMatch(/do not know/);
+    expect(say("do you know a marmot in the alps").secret).toBeUndefined();
   });
 
-  test("completes what moves the page, which means nothing elsewhere", () => {
-    expect(complete("ne", true)).toBe("next");
-    expect(complete("ne")).toBeUndefined();
+  test("end when everything is found", () => {
+    const { riddles, say } = playWith(SECRET_NAMES);
+
+    expect(say("riddle").parts[0]).toMatch(/No riddle is left/);
+    expect(riddles.progress).toHaveLength(2);
   });
 });
 
