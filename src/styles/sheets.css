@@ -137,10 +137,10 @@
 .chapters button {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: min(0.875rem, 3vw);
   width: 100%;
   min-height: 4rem;
-  padding: 0.25rem 0.875rem 0.25rem 0.5rem;
+  padding: 0.25rem min(0.875rem, 3vw) 0.25rem min(0.5rem, 2vw);
   border: 2px solid var(--line);
   background: none;
   color: inherit;
