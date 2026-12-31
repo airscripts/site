@@ -1,0 +1,26 @@
+import { expect, test } from "vitest";
+
+import { newest, posts, sources } from "./posts";
+
+const post = (date: string, source = "Blog") => ({ title: date, date, source, url: "" });
+
+test("lists the newest post first without touching the saved list", () => {
+  const saved = [post("2023-07-17"), post("2026-12-30"), post("2025-06-03")];
+
+  expect(newest(saved).map(({ date }) => date)).toEqual(["2026-12-30", "2025-06-03", "2023-07-17"]);
+  expect(saved[0]?.date).toBe("2023-07-17");
+});
+
+test("names each source once", () => {
+  expect(sources([post("2025-01-01"), post("2026-01-01", "dev.to"), post("2024-01-01")])).toEqual([
+    "dev.to",
+    "Blog",
+  ]);
+});
+
+test("every saved post has a date and a secure address", () => {
+  for (const { date, url } of posts) {
+    expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(url).toMatch(/^https:\/\//);
+  }
+});

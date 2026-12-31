@@ -1,0 +1,1360 @@
+/* Roles, not values: the night only changes what these names mean. */
+:root {
+  color-scheme: light;
+
+  --ink: #1d1238;
+  --deepest: #120726;
+  --pink: #ff85b7;
+  --hot: #ff5c9f;
+  --yellow: #ffd447;
+
+  --paper: #ffffff;
+  --text: var(--ink);
+  --panel: #ffffff;
+  --line: var(--ink);
+  --first: var(--pink);
+  --second: var(--yellow);
+  --tint: #ffe3ee;
+  --deep: var(--ink);
+  --on: var(--ink);
+  --chip: #ffb8d5;
+  --aside: #a81f63;
+  --lift: var(--ink);
+
+  --terminal: #fff6f2;
+  --dock: #ffe3ee;
+  --soft: #54406a;
+  --row: #a3195f;
+  --rule: #f0bfd3;
+  --field: #b0668f;
+  --hint: #7a5f8c;
+
+  --bar: 3.75rem;
+  --control: 2.75rem;
+  --pixel: 3px;
+  --turn: 0.35s;
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+
+  --paper: var(--ink);
+  --text: #ffffff;
+  --panel: var(--deepest);
+  --line: var(--pink);
+  --first: #341576;
+  --second: #3d1c80;
+  --tint: #2b1263;
+  --deep: var(--deepest);
+  --on: #ffffff;
+  --chip: var(--yellow);
+  --aside: var(--pink);
+  --lift: var(--hot);
+
+  --terminal: var(--ink);
+  --dock: var(--deepest);
+  --soft: #e6daf5;
+  --row: var(--yellow);
+  --rule: #3a2466;
+  --field: #6d4bb0;
+  --hint: #a99bc9;
+}
+
+/* Without scripts nobody sets the theme, so the system decides. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --paper: var(--ink);
+    --text: #ffffff;
+    --panel: var(--deepest);
+    --line: var(--pink);
+    --first: #341576;
+    --second: #3d1c80;
+    --tint: #2b1263;
+    --deep: var(--deepest);
+    --on: #ffffff;
+    --chip: var(--yellow);
+    --aside: var(--pink);
+    --lift: var(--hot);
+
+    --terminal: var(--ink);
+    --dock: var(--deepest);
+    --soft: #e6daf5;
+    --row: var(--yellow);
+    --rule: #3a2466;
+    --field: #6d4bb0;
+    --hint: #a99bc9;
+  }
+}
+
+/* Pages change behind a curtain of falling pixels: the old one drops away, and then the new one
+ * comes. The mask holds 13 frames one below the other, drawn by scripts/curtain.ts, and repeats from
+ * side to side. It is part of the page, because a mask that still loads would flash. */
+:root {
+  --curtain: url("../assets/curtain.png?inline");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition {
+    background: linear-gradient(#ff5c9f 0 30%, #ff85b7 0 55%, #ffd447 0 80%, #1d1238 0);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mask: var(--curtain) 0 0 / auto 1300%;
+    animation: curtain 0.32s steps(12) both;
+    image-rendering: pixelated;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    mask:
+      var(--curtain) 0 0 / auto 1300%,
+      linear-gradient(#000000 0 0);
+    mask-composite: exclude;
+  }
+
+  ::view-transition-new(root) {
+    animation-delay: 0.3s;
+  }
+
+  .menu[open] {
+    mask: var(--curtain) 0 100% / auto 1300%;
+    animation: curtain 0.36s steps(12);
+    image-rendering: pixelated;
+  }
+}
+
+@keyframes curtain {
+  from {
+    mask-position:
+      0 0,
+      0 0;
+  }
+
+  to {
+    mask-position:
+      0 100%,
+      0 0;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--bar) + 0.75rem);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* No narrower than the width at which everything still fits. In pixels, because with larger text a floor
+ * in rem would be wider than a phone. */
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: 1.125rem/1.55 var(--font-text);
+  overflow-x: clip;
+  transition: background var(--turn);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+.logo {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+}
+
+h2 {
+  margin-bottom: 2.125rem;
+  font-size: clamp(3.125rem, 6vw, 5rem);
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+/* Only for text so large that a single word is wider than its box. */
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin-bottom: 0.5rem;
+  font: 700 1.125rem/1.3 var(--font-mono);
+  letter-spacing: -0.03em;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+:focus-visible {
+  outline: var(--pixel) solid var(--hot);
+  outline-offset: var(--pixel);
+}
+
+/* Pink is too close to these grounds by day. */
+:is(.first, .second, .play, .menu) :focus-visible {
+  outline-color: var(--on);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.wrap {
+  max-width: 77.5rem;
+  margin-inline: auto;
+  padding-inline: clamp(min(1.125rem, 5.625vw), 5vw, 3rem);
+}
+
+.hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.skip {
+  position: fixed;
+  top: -6rem;
+  left: 0.75rem;
+  z-index: 60;
+  padding: 0.75rem 1.125rem;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+@media print {
+  .skip {
+    display: none;
+  }
+}
+
+.skip:focus {
+  top: 0.5rem;
+}
+
+.mono {
+  font: 0.8125rem/1.55 var(--font-mono);
+}
+
+.large {
+  max-width: 60ch;
+  font-size: clamp(1.1875rem, 2vw, 1.5rem);
+  line-height: 1.45;
+}
+
+/* The bar and the menu. */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--deepest);
+  color: #ffffff;
+  font: 0.875rem/1.55 var(--font-mono);
+}
+
+/* Glass once the page moves below it. */
+@media not (prefers-reduced-transparency: reduce) {
+  :root[data-moved] .bar {
+    background: color-mix(in srgb, var(--deepest) 80%, transparent);
+    backdrop-filter: blur(14px) saturate(1.6);
+  }
+}
+
+/* A line that runs along the top while a page arrives, in steps as everything here. */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #ff5c9f 0 34%, #ff9a5c 0 67%, #ffd447 0);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar::before {
+    animation: load 1.1s steps(24) forwards;
+  }
+}
+
+@keyframes load {
+  55% {
+    transform: scaleX(0.82);
+  }
+
+  85% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.bar .wrap {
+  display: flex;
+  align-items: center;
+  gap: 0 min(1.625rem, 3.2vw);
+  min-height: var(--bar);
+}
+
+.bar a {
+  line-height: var(--control);
+  text-decoration: none;
+}
+
+.bar nav {
+  display: flex;
+  gap: 0 1.5rem;
+  margin-left: auto;
+}
+
+.bar nav a {
+  min-width: var(--control);
+  text-align: center;
+}
+
+.bar nav a:hover,
+.bar nav a[aria-current] {
+  color: var(--yellow);
+}
+
+.bar .logo {
+  flex: none;
+  color: var(--yellow);
+  font-size: min(1.75rem, 8.75vw);
+}
+
+.logo::after {
+  content: "_";
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.theme {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: min(var(--control), 14vw);
+  gap: 0.5rem;
+  min-height: var(--control);
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 0.8125rem/1 var(--font-mono);
+}
+
+.theme:hover {
+  color: var(--yellow);
+}
+
+/* The way into the terminal, and out of it, stands beside the switch of the light. */
+.shell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: min(var(--control), 14vw);
+  gap: 0.5rem;
+  min-height: var(--control);
+  padding: 0 0.625rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 0.8125rem/1 var(--font-mono);
+}
+
+.shell svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: currentcolor;
+  shape-rendering: crispEdges;
+}
+
+.shell:hover {
+  color: var(--yellow);
+}
+
+.shell.on {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.theme svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: #fff3dc;
+  shape-rendering: crispEdges;
+}
+
+.theme svg[data-brings="day"] {
+  fill: var(--yellow);
+}
+
+:root[data-theme="day"] .theme [data-brings="day"],
+:root[data-theme="night"] .theme [data-brings="night"] {
+  display: none;
+}
+
+/* As wide as the longer word, so the bar never moves. */
+.theme span {
+  min-width: 5ch;
+  text-align: left;
+}
+
+:root[data-theme="day"] .theme span::after {
+  content: "Night";
+}
+
+:root[data-theme="night"] .theme span::after {
+  content: "Day";
+}
+
+/* The picture is enough where the bar has no room for the word. */
+@media (max-width: 25.9em) {
+  .theme span {
+    display: none;
+  }
+}
+
+/* On the narrowest screens with large text the menu matters more, and the footer leads to the terminal too. */
+@media (max-width: 14em) {
+  .shell {
+    display: none;
+  }
+}
+
+.burger {
+  display: none;
+  flex-direction: column;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: min(var(--control), 14vw);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.burger i {
+  width: min(1.75rem, 9vw);
+  height: 4px;
+  background: #ffffff;
+}
+
+.menu {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--bar) + 1.5rem) 1.5rem 1.5rem;
+  border: 0;
+  background: var(--first);
+  color: var(--on);
+}
+
+.menu::backdrop {
+  background: none;
+}
+
+.close {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  right: 1rem;
+  width: var(--control);
+  height: var(--control);
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.close i {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: calc(50% - 0.875rem);
+  width: 1.75rem;
+  height: 4px;
+  background: currentcolor;
+  rotate: 45deg;
+}
+
+.close i + i {
+  rotate: -45deg;
+}
+
+.menu .view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.menu nav {
+  position: relative;
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.menu ul {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.menu a {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  height: 100%;
+  min-height: min(6.75rem, 15svh);
+  padding: 0.5rem;
+  border: var(--pixel) solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: 400 1.75rem/1 var(--font-pixel);
+  text-decoration: none;
+  transition: translate 0.12s steps(3);
+}
+
+.menu a canvas {
+  width: 48px;
+  height: 48px;
+}
+
+.menu a:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.menu a:is(:hover, :focus-visible) {
+  translate: 0 -4px;
+}
+
+@media (min-width: 36em) {
+  .menu ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 36em) and (min-height: 40em) {
+  .menu a {
+    min-height: 9.5rem;
+  }
+
+  .menu a canvas {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@media (max-width: 14em) {
+  .menu ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu li {
+    animation: arrive 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    animation-delay: calc(sibling-index() * 0.03s);
+  }
+}
+
+/* Without scripts the menu cannot open, so the links stay in the bar and scroll sideways. */
+@media (max-width: 68.74em) {
+  :root:not([data-theme]) .bar nav {
+    overflow-x: auto;
+  }
+
+  :root:not([data-theme]) .bar nav a {
+    flex: none;
+  }
+
+  :root[data-theme] .bar nav {
+    display: none;
+  }
+
+  :root[data-theme] .burger {
+    display: flex;
+  }
+
+  .bar .logo {
+    margin-right: auto;
+  }
+
+  .shell span {
+    display: none;
+  }
+}
+
+/* The first screen. */
+
+.hero {
+  position: relative;
+  /* Larger text makes it higher, and never cuts a word off. */
+  min-height: clamp(37.5rem, 100svh - var(--bar), 61.25rem);
+  padding-bottom: 1.5rem;
+  overflow: hidden;
+  background: var(--first);
+  color: var(--on);
+}
+
+.landscape {
+  position: absolute;
+  inset: 0 auto auto 0;
+  image-rendering: pixelated;
+}
+
+.hero > button {
+  position: absolute;
+  border: 0;
+  background: none;
+}
+
+.hero > .light {
+  border-radius: 50%;
+}
+
+/* It hangs above its place, and grows from there. */
+.bubble {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: 78vw;
+  padding: 0.4375rem 0.75rem;
+  border: var(--pixel) solid #1d1238;
+  background: #ffffff;
+  color: #1d1238;
+  font: 400 1.5rem/1.1 var(--font-pixel);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -100%) scale(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.18s steps(4);
+}
+
+.bubble.on {
+  transform: translate(-50%, -100%);
+}
+
+.hello {
+  position: relative;
+  z-index: 1;
+  padding-top: clamp(1.75rem, 7vh, 5rem);
+}
+
+.hello > * {
+  max-width: 45rem;
+}
+
+/* The words lie over the landscape, but only what is a word or a link keeps a click. */
+.hello,
+.hello .actions {
+  pointer-events: none;
+}
+
+.hello h1,
+.hello p:not(.actions),
+.hello a {
+  pointer-events: auto;
+}
+
+.big,
+.sub {
+  display: block;
+}
+
+.big {
+  font-size: clamp(min(5.75rem, 24vw), 14.4vw, 11.875rem);
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+.sub {
+  margin-top: 1.125rem;
+  font-size: clamp(1.875rem, 3.3vw, 2.75rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.hello p {
+  max-width: 46ch;
+  margin-top: 0.875rem;
+  font-size: 1.1875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hello .actions,
+.band .actions {
+  margin-top: 1.5rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border: var(--pixel) solid var(--ink);
+  background: var(--ink);
+  box-shadow: 5px 5px 0 var(--hot);
+  color: #ffffff;
+  font: 700 0.9375rem/1.2 var(--font-mono);
+  text-decoration: none;
+  transition:
+    transform 0.12s steps(2),
+    box-shadow 0.12s steps(2);
+}
+
+.button.plain {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.button:hover {
+  box-shadow: 0 0 0 var(--hot);
+  transform: translate(5px, 5px);
+}
+
+:root[data-theme="night"] .button {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+:root[data-theme="night"] .button.plain {
+  background: var(--deepest);
+  color: #ffffff;
+}
+
+/* Sections, and boxes that share one size whatever their text. */
+
+.band {
+  --surface: var(--paper);
+
+  position: relative;
+  padding: clamp(4rem, 9vw, 7rem) 0;
+  background: var(--surface);
+  transition: background var(--turn);
+}
+
+/* The hills lie on the section above, which is why the first pixel overlaps. */
+.edge {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  background: var(--surface);
+  pointer-events: none;
+  transition: background var(--turn);
+}
+
+/* The picture that closes the page reaches its lower edge. */
+.band:has(> .ending) {
+  padding-bottom: 0;
+}
+
+.first {
+  --surface: var(--first);
+
+  color: var(--on);
+}
+
+.second {
+  --surface: var(--second);
+
+  color: var(--on);
+}
+
+.tint {
+  --surface: var(--tint);
+}
+
+.deep {
+  --surface: var(--deep);
+
+  color: #ffffff;
+}
+
+.grid {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 1.375rem;
+}
+
+.four {
+  gap: 2.25rem;
+}
+
+/* The columns are counted, so that no row is left with a hole on one side. */
+@media (min-width: 40em) {
+  .four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two in a row, and the last one in the middle. */
+  .five {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .five li {
+    grid-column: span 2;
+  }
+
+  .five li:last-child {
+    grid-column: 2 / span 2;
+  }
+}
+
+/* Narrow boxes: a short title leaves room for its second line, so the texts begin together. */
+@media (40em <= width < 48em) or (width >= 68.75em) {
+  .four h3 {
+    min-height: 2lh;
+  }
+}
+
+/* Here each title fits its line. */
+@media (48em <= width < 68.75em) {
+  .four h3 {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (min-width: 68.75em) {
+  .four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Three above two. */
+  .five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .five li:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .five li:last-child {
+    grid-column: 4 / span 2;
+  }
+}
+
+.pane {
+  border: var(--pixel) solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  transition:
+    transform 0.12s steps(3),
+    box-shadow 0.12s steps(3);
+}
+
+.pane:hover,
+.pane:focus-within {
+  box-shadow: 9px 9px 0 var(--lift);
+  transform: translate(-6px, -6px);
+}
+
+.scene {
+  height: 11rem;
+  overflow: hidden;
+  border-bottom: var(--pixel) solid var(--line);
+}
+
+.scene canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.scene.ending {
+  height: 18.125rem;
+  margin-top: 2.5rem;
+  border: 0;
+}
+
+.tab {
+  padding: 0.5625rem 1rem;
+  border-bottom: var(--pixel) solid var(--line);
+  font: 0.8125rem/1.55 var(--font-mono);
+}
+
+.inside {
+  padding: 1.25rem;
+}
+
+.inside .mono {
+  margin-top: 0.875rem;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-bottom: 1.5rem;
+}
+
+.filter button {
+  min-height: var(--control);
+  padding: 0 1.125rem;
+  border: var(--pixel) solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: 0.875rem/1 var(--font-mono);
+}
+
+.filter button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Forced colors take the yellow away. */
+/* Signs are drawn with grounds and fills, which such a color scheme takes away. */
+@media (forced-colors: active) {
+  :root button i {
+    background: ButtonText;
+  }
+
+  :root button svg {
+    fill: ButtonText;
+  }
+
+  .close {
+    background: ButtonFace;
+  }
+}
+
+@media (forced-colors: active) {
+  .filter button[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+.posts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.25rem 9.5rem;
+  align-items: center;
+  gap: 0.375rem 1.375rem;
+  padding: 0.875rem 0;
+  border-top: var(--pixel) solid var(--line);
+}
+
+.posts .title {
+  overflow-wrap: anywhere;
+  padding-block: 0.375rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Without scripts there is no filter, so nothing stays behind it. */
+:root:not([data-theme]) .posts li[hidden] {
+  display: grid !important;
+}
+
+.posts time {
+  text-align: right;
+}
+
+.chip {
+  padding: 0.3125rem 0.625rem;
+  background: var(--chip);
+  color: var(--ink);
+  font: 0.8125rem/1.55 var(--font-mono);
+  text-align: center;
+}
+
+@media (max-width: 43.75em) {
+  .posts li {
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+  }
+
+  .posts .title {
+    grid-column: 1 / -1;
+    font-size: 1.1875rem;
+  }
+}
+
+/* A small screen with very large text: the source and the date stand below each other. */
+@media (max-width: 15em) {
+  .posts li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .posts .chip {
+    justify-self: start;
+  }
+
+  .posts time {
+    text-align: left;
+  }
+}
+
+/* Work: words beside a picture without a frame, and then the parts of it in a row. */
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: center;
+  gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
+}
+
+.scene.bare {
+  height: 15rem;
+  border: 0;
+}
+
+.roles {
+  display: grid;
+  gap: 2.5rem clamp(1.5rem, 5vw, 4rem);
+  margin-top: 3rem;
+}
+
+@media (min-width: 56.25em) {
+  .roles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.roles p + p {
+  margin-top: 0.75rem;
+  color: var(--yellow);
+}
+
+.sign {
+  display: block;
+  color: var(--yellow);
+  font: 400 clamp(4rem, 9vw, 6.5rem) / 0.85 var(--font-pixel);
+  letter-spacing: 0;
+}
+
+/* Services: a drawing and its words, without a box. */
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2.5rem clamp(1.5rem, 6vw, 5rem);
+  margin-bottom: 3rem;
+}
+
+.services li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.services canvas {
+  width: 96px;
+  height: 96px;
+}
+
+.services li:hover canvas {
+  animation: hop 0.5s steps(4);
+}
+
+.services h3 {
+  font: 400 clamp(1.75rem, 3vw, 2.25rem) / 1 var(--font-pixel);
+  letter-spacing: 0;
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-12px);
+  }
+}
+
+@media (max-width: 24em) {
+  .services li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The game: a picture from edge to edge, with the words in its sky. */
+
+.play {
+  min-height: 40rem;
+  padding-block: clamp(5rem, 9vw, 7rem) 21rem;
+  overflow: hidden;
+  background: var(--first);
+  color: var(--on);
+}
+
+/* The words stand above Pyro here, and not beside. */
+@media (max-width: 62.49em) {
+  .play {
+    padding-bottom: 26rem;
+  }
+}
+
+/* The hills of the section above hang into the sky. */
+.play > .edge {
+  top: 0;
+  bottom: auto;
+  z-index: 1;
+  background: var(--tint);
+  transform: scaleY(-1);
+}
+
+.play .view {
+  position: absolute;
+  inset: 0;
+}
+
+.play .wrap {
+  position: relative;
+}
+
+.play h2 {
+  margin-bottom: 1.25rem;
+}
+
+/* Pyro runs beside the words, and its tail needs room. */
+.play .large {
+  max-width: 34ch;
+}
+
+/* Questions, of which one is open at a time. All of them are one size while they are closed. */
+.faq {
+  border-top: var(--pixel) solid var(--line);
+}
+
+.faq details {
+  border-bottom: var(--pixel) solid var(--line);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.5rem;
+  padding-block: 0.75rem;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq h3 {
+  margin: 0;
+}
+
+/* A plus in pixels, which loses its upright bar once the answer is there. */
+.faq summary::after {
+  forced-color-adjust: none;
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor 0 0) center / 100% 4px no-repeat,
+    linear-gradient(currentColor 0 0) center / 4px 100% no-repeat;
+}
+
+@media (forced-colors: active) {
+  .faq summary::after {
+    color: CanvasText;
+  }
+}
+
+.faq [open] summary::after {
+  background-size:
+    100% 4px,
+    0 0;
+}
+
+.faq summary:hover h3 {
+  text-decoration: underline;
+}
+
+.faq p {
+  max-width: 60ch;
+  padding-bottom: 1.5rem;
+}
+
+/* Who answers, beside the ways to write. */
+.meet {
+  display: grid;
+  gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
+}
+
+.meet > img {
+  width: 160px;
+  height: auto;
+  border: var(--pixel) solid var(--ink);
+  box-shadow: 6px 6px 0 #ff5c9f;
+  box-sizing: content-box;
+}
+
+@media (min-width: 48em) {
+  .meet {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .meet > img {
+    width: 320px;
+    image-rendering: pixelated;
+  }
+}
+
+.direct {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem clamp(1.5rem, 5vw, 3.5rem);
+  margin-top: 1.5rem;
+}
+
+.direct :is(a, button) {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration-line: underline;
+  font: 400 clamp(2.75rem, 7vw, 5rem) / 1.1 var(--font-pixel);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 0.12em;
+}
+
+.direct a:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* Used by more than one page. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+}
+
+@media (max-width: 43.75rem) {
+  .hello .actions {
+    gap: 0.625rem;
+  }
+
+  .hello .button {
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* What comes into sight while one scrolls. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .below {
+    opacity: 0;
+  }
+
+  .below:focus-within {
+    opacity: 1;
+  }
+
+  .coming {
+    animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation-delay: calc(var(--step, 0) * 80ms);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 1.75rem;
+    }
+  }
+}
+
+/* A mouse has the colors of dawn. Fields keep the cursor of the system, which shows where one writes. */
+:root {
+  --pointer: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --pointer: url("/cursors/hand.svg") 5 1, pointer;
+
+    cursor:
+      url("/cursors/arrow.svg") 1 1,
+      default;
+  }
+}
+
+:where(a, button, summary, label, select) {
+  cursor: var(--pointer);
+}

@@ -1,0 +1,36 @@
+name: Check
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: site-web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+        with:
+          persist-credentials: false
+
+      - name: Set Up The Site
+        uses: ./.github/actions/setup
+
+      - name: Check Formatting
+        run: pnpm format:check
+
+      - name: Lint And Check Types
+        run: pnpm lint
+
+      - name: Run Unit Tests
+        run: pnpm test

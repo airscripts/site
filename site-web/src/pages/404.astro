@@ -1,0 +1,29 @@
+---
+import SiteFooter from "../components/SiteFooter.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Page Not Found" hidden>
+  <section class="hero lost">
+    <div class="wrap hello">
+      <h1>
+        <span class="big">Extinct.</span>
+        <span class="sub">Life finds a way. This page did not.</span>
+      </h1>
+
+      <p class="actions">
+        <a class="button" href="/">
+          Back Home
+        </a>
+        <a class="button plain" href="/story/">
+          Read My Story
+        </a>
+        <a class="button plain" href="/game/">
+          Run With Pyro
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <SiteFooter slot="footer" />
+</Base>

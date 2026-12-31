@@ -1,0 +1,93 @@
+---
+import { navigation } from "../data/site";
+import ThemeSwitch from "./ThemeSwitch.astro";
+
+const here = Astro.url.pathname;
+const isTerminal = here === "/terminal/";
+
+/** Eight tiles, so that no row of the menu has a gap. */
+const tiles = [
+  { name: "Home", href: "/", sign: "house" },
+  ...navigation,
+  { name: "Terminal", href: "/terminal/", sign: "terminal" },
+];
+---
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="/">
+      ~/airscript
+    </a>
+
+    <nav class="wide" aria-label="Main">
+      {navigation.map(({ name, href }) => (
+        <a href={href} aria-current={href === here ? "page" : undefined}>
+          {name}
+        </a>
+      ))}
+    </nav>
+
+    {/* The game fills its page, and has no use for a prompt. */}
+    {here !== "/game/" && (
+      <a
+        class:list={["shell", isTerminal && "on"]}
+        href={isTerminal ? "/" : "/terminal/"}
+        aria-label={isTerminal ? "Exit The Terminal" : "Terminal"}
+      >
+        <svg viewBox="0 0 11 11" aria-hidden="true">
+          <path d="M0 1h2v2h-2zM2 3h2v2h-2zM4 5h2v1h-2zM2 6h2v2h-2zM0 8h2v2h-2zM6 8h5v2h-5z" />
+        </svg>
+        <span aria-hidden="true">{isTerminal ? "Exit" : "Terminal"}</span>
+      </a>
+    )}
+
+    <ThemeSwitch />
+
+    <button
+      class="burger"
+      id="burger"
+      type="button"
+      aria-label="Menu"
+      aria-haspopup="dialog"
+      aria-controls="menu"
+    >
+      <i></i>
+      <i></i>
+      <i></i>
+    </button>
+  </div>
+</header>
+
+<dialog id="menu" class="menu" aria-label="Menu">
+  <button class="close" id="close" type="button" aria-label="Close Menu">
+    <i></i>
+    <i></i>
+  </button>
+
+  <div class="view" aria-hidden="true">
+    <canvas data-scene="wander"></canvas>
+  </div>
+
+  <nav aria-label="Menu">
+    <ul>
+      {tiles.map(({ name, href, sign }) => (
+        <li>
+          <a href={href} aria-current={href === here ? "page" : undefined}>
+            <canvas data-sign={sign} width="48" height="48" aria-hidden="true"></canvas>
+            {name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</dialog>
+
+<script>
+  import { startMenu } from "../scripts/menu";
+  import { startScroll } from "../scripts/scroll";
+  import { startTheme } from "../scripts/theme";
+
+  startMenu();
+  startScroll();
+  startTheme();
+</script>
