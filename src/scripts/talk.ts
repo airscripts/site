@@ -258,7 +258,8 @@ export function startTalk(terminal: HTMLElement, page?: Page): Talk | undefined 
   };
 
   const enqueue = (answer: Answer) => {
-    queue = queue.then(() => reply(answer));
+    // One answer that fails must not silence those after it.
+    queue = queue.then(() => reply(answer)).catch(reportError);
   };
 
   function ask(raw: string) {

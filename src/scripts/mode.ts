@@ -4,6 +4,10 @@ import { isCalm } from "./clock";
 import { type Page, startTalk, type Talk } from "./talk";
 
 const KEY = "mode";
+
+/** No way across the page takes longer than this, in milliseconds. Not every browser says when it ends. */
+const LONGEST = 1_500;
+
 const root = document.documentElement;
 
 const isOn = () => root.dataset.mode === "terminal";
@@ -32,6 +36,9 @@ function mark(words: string) {
   while (texts.nextNode()) {
     const { currentNode: node } = texts;
     const text = node.textContent!.toLowerCase();
+
+    // A few letters grow in lower case, and then the places do not fit any more.
+    if (text.length !== node.textContent!.length) continue;
 
     // What the terminal itself says is no find.
     if (node.parentElement?.closest("#console, script")) continue;
@@ -70,11 +77,42 @@ export function startMode() {
   link.replaceWith(button);
 
   let here: Place = "home";
+
+  /** The section at the line where one reads, and the one a command leads to until the page is there. */
+  let line: Place = "home";
+  let aim: Place | undefined;
+  let arrival = 0;
+
+  /** Whether somebody scrolled since. Until then a command knows better than the line where one is. */
+  let isByHand = true;
   let talk: Talk | undefined;
 
   const find = (place: Place) => document.getElementById(IDS[place])!;
 
+  const settleOn = (place: Place) => {
+    here = place;
+    prompt.textContent = `${pathOf(place)} $`;
+  };
+
+  /** Tells where somebody is who scrolls. On a tall screen the first and the last section miss the line. */
+  const look = () => {
+    const isAtEnd = scrollY + innerHeight >= root.scrollHeight - 2;
+
+    settleOn(scrollY < 2 ? "home" : isAtEnd ? "contact" : line);
+  };
+
+  const arrive = () => {
+    clearTimeout(arrival);
+    aim = undefined;
+  };
+
   const show = (place: Place, behavior: ScrollBehavior = "auto") => {
+    arrive();
+    aim = place;
+    isByHand = false;
+    arrival = window.setTimeout(arrive, LONGEST);
+    settleOn(place);
+
     if (place === "home") scrollTo({ top: 0, behavior });
     else find(place).scrollIntoView({ behavior });
   };
@@ -89,6 +127,9 @@ export function startMode() {
     here: () => here,
 
     act: (action) => {
+      // Somebody may have left while the answer was still being typed.
+      if (!isOn()) return;
+
       if (action === "leave") set(false);
       else if ("mark" in action) mark(action.mark);
       else if ("show" in action) {
@@ -162,14 +203,28 @@ export function startMode() {
 
         if (!place) continue;
 
-        here = place;
-        prompt.textContent = `${pathOf(place)} $`;
+        line = place;
       }
+
+      if (isByHand) look();
     },
     { rootMargin: "-35% 0px -64% 0px" },
   );
 
   for (const id of Object.values(IDS)) watcher.observe(document.getElementById(id)!);
+
+  addEventListener(
+    "scroll",
+    () => {
+      if (aim) return;
+
+      isByHand = true;
+      look();
+    },
+    { passive: true },
+  );
+
+  addEventListener("scrollend", arrive);
 
   // The keyboard of some phones lies over the page, and the prompt has to stand on top of it.
   const view = window.visualViewport;
@@ -182,7 +237,7 @@ export function startMode() {
 
   addEventListener("keydown", ({ key }) => {
     if (key === "Escape" && isOn() && !log.hidden && !document.querySelector("dialog[open]")) {
-      open(false);
+      fold.click();
     }
   });
 
