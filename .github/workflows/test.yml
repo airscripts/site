@@ -3,6 +3,12 @@ name: Test
 # The browsers test the exact files that Build made in the same run, the ones that Deploy publishes.
 on:
   workflow_call:
+    inputs:
+      ref:
+        description: "The commit to work on instead of the one that started the run"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -22,6 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Set Up The Site

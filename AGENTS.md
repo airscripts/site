@@ -33,7 +33,7 @@ game. [PRODUCT.md](PRODUCT.md) holds the principles, [DESIGN.md](DESIGN.md) the 
   the exports of the logo.
 - Do not add a dependency for what a few lines do.
 - Do not use vague `utils`, `helpers`, `common`, `misc`, or `manager` modules.
-- Do not merge or tag unless explicitly asked: a push to `main` puts the site online.
+- Do not merge or tag unless explicitly asked: a version tag puts the site online.
 
 ## Engineering Principles
 
