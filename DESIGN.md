@@ -78,20 +78,21 @@ small scenes beside the values, and `src/story/` what grows in the story.
 - **Home** introduces, and leads to everything else. No two bands that follow each other have the same
   shape: cards for values and projects, a picture and large signs for the work, drawings without a box
   for services, the game from edge to edge, a list for the writing, and plain links to say hello.
+- **Rows** are counted, never left to chance: four values in 4, 2 or 1 columns, and at most five
+  projects as three above two, with the last row in the middle. Boxes that repeat have one size,
+  whatever they hold, here and in the game.
+- **Menu** of small screens: eight tiles of one size, each with its drawing, over the hills where Pyro
+  walks by. Its pictures load when somebody opens it.
 - **Footer**: every page and every profile, on the ground that Pyro stands on. The story, the terminal,
   and the game fill the screen and have none.
 - **Story** shows one chapter at a time, by wheel, swipe, key, or button. Where a card does not fit
   the screen, it is a list that scrolls.
-- **Terminal Mode** is a switch in the bar beside the light. The home page turns into what a terminal
-  would print (`mode.css`), and a prompt stays at the lower edge (`mode.ts`). It moves the page instead
-  of repeating it: `next`, `cd projects`, and a question about work all scroll there, `ls` lists the
-  section in sight, `grep` searches the whole site and marks the words, and the prompt shows the
-  section one reads. Answers fold away, so the page is never covered for long. It lasts as long as the
-  tab. Ten clicks on Pyro and Ctrl with the backquote key switch it, too.
-- **Terminal**, at `/terminal/`, is the same conversation on a page of its own, for the other pages and
-  for whoever has the address. Whatever it lists can be tapped, so it needs no knowledge of a terminal.
-  Some commands are on no list (`secrets.ts`), and whoever finds one learns how many there are. The
-  game has no way to it, because nothing interrupts a run.
+- **Terminal**, at `/terminal/`, fills the screen with nothing but a terminal, and is a conversation:
+  one asks or types, and it prints. A sign in the bar beside the light opens and leaves it, and so do
+  Ctrl with the backquote key and ten clicks on Pyro. Whatever it lists can be tapped, so it needs no
+  knowledge of a terminal. Eighteen commands are on no list (`secrets.ts`). `riddle` asks for one of
+  them after the other and `hint` helps (`riddles.ts`), so they can be found without luck. The game
+  has no way to it, because nothing interrupts a run.
 - **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
   `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 - **For machines**: `sitemap-index.xml`, `robots.txt`, facts in the words of schema.org, and
@@ -146,15 +147,20 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Feathers:** pink ones show the safe way. Golden ones are worth three, and lie where only a risk
   leads: at the top of a flap, close before or behind an obstacle, or over a ptero one could duck
   under. Both are often there at once, so one has to choose.
-- **Worth:** the longer a run, the more a feather is worth and the more of them lie there, in five kinds
+- **Worth:** only the way really run counts, also in the story, so the last chapter is no shortcut and
+  the chapters played in a row are worth most. The longer a run, the more a feather is worth and the more of them lie there, in five kinds
   from Dawn to Ember (`worth.ts`). A kind has a color and its own sound. They lie in eight figures
   (`figures.ts`), always the same distance apart along the line, and a test measures it.
 - **Legendary Feather:** large, blue as ice, and rare: one in 1,000 to 1,900 meters, where a jump
   reaches it. It buys two plumages, or brings Pyro back into the run that just ended. The price of that
   doubles each time. Both halves count as one run. It never works in the Daily Run, and never costs
   money.
-- **Field Guide:** every animal with one true sentence, once Pyro met it, and its outline before. The
-  powers stand on its second page.
+- **Field Guide:** every animal with one true sentence, once Pyro met it. Before that it has the same
+  parts at the same size: an outline, a question mark, and a rumor. It opens before and after a run.
+- **Keepsakes:** six things from the life behind this site, one in each land, with a piece of its story
+  that is told nowhere else (`keepsakes.ts`). One of those still missing lies high over the way in each
+  run, and it is kept at once. None lies in the Daily Run. Never add one with a fact that its owner did
+  not tell.
 - **Jumping:** the knees bend, the legs push off and stay behind, are drawn up at the top, and reach
   for the ground, where the knees take the weight (`moves.ts`). This is only what one sees: the jump
   begins with the press.
@@ -180,6 +186,10 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   says so.
 
 ## Accessibility
+
+Lighthouse gives 100 in every category on every page, on a phone and on a desktop. The page for lost
+visitors is the exception: it answers 404 and stays out of search results, which costs it points. To
+keep that, a page paints its pictures one task at a time, and small ones only when they come near.
 
 The goal is WCAG 2.2 AA, and the tests check every page by day and by night. Drawings are hidden from
 screen readers, because the words beside them say the same. What Pyro says is announced politely.
