@@ -336,6 +336,38 @@ canvas {
   color: var(--yellow);
 }
 
+/* The switch of Terminal Mode stands beside the one of the light. */
+.mode {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--control);
+  padding: 0 0.625rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 0.8125rem/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.mode svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: currentcolor;
+  shape-rendering: crispEdges;
+}
+
+.mode:hover,
+.mode[aria-current] {
+  color: var(--yellow);
+}
+
+.mode[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
 .theme svg {
   width: 1.375rem;
   height: 1.375rem;
@@ -366,9 +398,16 @@ canvas {
   content: "Day";
 }
 
-/* The picture is enough where large text leaves no room for the word. */
-@media (max-width: 19.9em) {
+/* The picture is enough where the bar has no room for the word. */
+@media (max-width: 25.9em) {
   .theme span {
+    display: none;
+  }
+}
+
+/* On the narrowest screens with large text the menu matters more, and the footer leads to the terminal too. */
+@media (max-width: 14em) {
+  .mode {
     display: none;
   }
 }
@@ -459,8 +498,12 @@ canvas {
     display: flex;
   }
 
-  .theme {
-    margin-left: auto;
+  .bar .logo {
+    margin-right: auto;
+  }
+
+  .mode span {
+    display: none;
   }
 }
 

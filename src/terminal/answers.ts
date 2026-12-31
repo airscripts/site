@@ -2,8 +2,11 @@ import { links } from "../data/links";
 import { projects } from "../data/projects";
 import { services } from "../data/services";
 import { values } from "../data/values";
+import { roles } from "../data/work";
 import type { Post } from "../lib/posts";
 import { slug } from "../lib/slug";
+import { besides, isPlace, pathOf, type Place, PLACES } from "./places";
+import { search } from "./search";
 import { secret } from "./secrets";
 
 /** A line of a list. With an address or a command it can be opened. */
@@ -14,7 +17,17 @@ export interface Row {
   command?: string;
 }
 
-export type Action = "clear" | "run" | "day" | "night" | { goTo: string };
+export type Action =
+  | "clear"
+  | "run"
+  | "day"
+  | "night"
+  | "leave"
+  | { goTo: string }
+  /** Scrolls to a section of the page around the terminal. */
+  | { show: Place }
+  /** Marks a word wherever the page has it. */
+  | { mark: string };
 
 export interface Answer {
   /** Paragraphs and lists, in their order. */
@@ -22,6 +35,8 @@ export interface Answer {
   /** What to suggest next. Without it the suggestions stay. */
   next?: readonly string[];
   action?: Action;
+  /** The section of the home page that says the same. */
+  place?: Place;
   /** The name of a command that is on no list. */
   secret?: string;
 }
@@ -33,6 +48,15 @@ export const FIRST: Answer = {
   ],
   next: ["whoami", "projects", "blog", "contact", "raptor"],
 };
+
+/** The greeting over the page, where the terminal is a mode of it. */
+export const WELCOME: Answer = {
+  parts: ["Type, and the page follows."],
+  next: ["next", "projects", "help", "exit"],
+};
+
+/** The most posts that a list shows. */
+const LISTED = 8;
 
 const address = (url: string) => url.replace(/^https:\/\/(www\.)?/, "");
 
@@ -53,11 +77,25 @@ const files: Record<string, () => Answer> = {
   }),
 
   values: () => ({
+    place: "values",
     parts: [values.map(({ title, text }) => ({ title, text }))],
     next: ["projects", "contact"],
   }),
 
+  work: () => ({
+    place: "work",
+    parts: [
+      roles.map(({ sign, title, text, link }) => ({
+        title: `${sign} ${title}`,
+        text,
+        ...(link && { url: link.url }),
+      })),
+    ],
+    next: ["services", "projects", "contact"],
+  }),
+
   services: () => ({
+    place: "services",
     parts: [
       "This is what I can help with. If it lives on a screen, tell me the idea.",
       services.map(({ title, text }) => ({ title, text })),
@@ -66,6 +104,7 @@ const files: Record<string, () => Answer> = {
   }),
 
   contact: () => ({
+    place: "contact",
     parts: [
       'Write to me, and put the word "dinosaur" in your message, so I know you made it this far.',
       links.map(({ name, url }) => ({ title: name, text: address(url), url })),
@@ -76,6 +115,7 @@ const files: Record<string, () => Answer> = {
 
 function listProjects(): Answer {
   return {
+    place: "projects",
     parts: [
       "These are the ones I would show first. Open one to see it on GitHub.",
       projects.map(({ name, text, url }) => ({ title: name, text, url })),
@@ -86,9 +126,10 @@ function listProjects(): Answer {
 
 function listPosts(posts: readonly Post[]): Answer {
   return {
+    place: "blog",
     parts: [
       "The latest from dev.to and from my blog, newest first.",
-      posts.map(({ title, source, url }) => ({ title, text: source, url })),
+      posts.slice(0, LISTED).map(({ title, source, url }) => ({ title, text: source, url })),
     ],
     next: ["projects", "whoami", "contact"],
   };
@@ -110,12 +151,21 @@ function listFiles(withHidden: boolean): Answer {
   };
 }
 
-function help(): Answer {
+/** What moves the page around, where there is one. */
+const steering: readonly Row[] = [
+  { title: "next, back", text: "Go to the section after or before this one", command: "next" },
+  { title: "cd projects", text: "Go to a section", command: "cd projects" },
+  { title: "exit", text: "Leave Terminal Mode", command: "exit" },
+];
+
+function help(here?: Place): Answer {
   return {
     parts: [
       "You can ask in your own words. These also work:",
       [
         { title: "ls", text: "Look at what is here", command: "ls" },
+        ...(here ? steering : []),
+        { title: "grep rust", text: "Search the whole site", command: "grep rust" },
         { title: "open krabb", text: "Open a project or a file", command: "open krabb" },
         { title: "raptor", text: "Let the raptor run", command: "raptor" },
         { title: "play", text: "Run with Pyro yourself", command: "play" },
@@ -156,10 +206,25 @@ function open(name: string, posts: readonly Post[]): Answer | undefined {
   return Object.hasOwn(files, wanted) ? files[wanted]!() : undefined;
 }
 
+function grep(words: string, posts: readonly Post[]): Answer {
+  if (!words) return say("What shall I look for? Try grep rust.", ["grep rust", "grep agent"]);
+
+  const rows = search(words, posts);
+
+  if (rows.length === 0) {
+    return say(`Nothing on this site mentions ${words}.`, ["ls", "projects", "blog"]);
+  }
+
+  return { parts: [`This mentions ${words}:`, rows], action: { mark: words } };
+}
+
 /** Commands, which count only as the first word. */
 const commands: Record<string, (rest: string, posts: readonly Post[]) => Answer> = {
-  help,
-  "?": help,
+  help: () => help(),
+  "?": () => help(),
+  grep,
+  find: grep,
+  search: grep,
   ls: (rest) => listFiles(/(^|\s)-\w*a/.test(rest)),
   clear: () => ({ parts: [], next: ["whoami", "projects", "blog", "contact"], action: "clear" }),
   pwd: () => say("/home/airscript, in the Cretaceous."),
@@ -207,11 +272,63 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
   ],
 ];
 
-/** What the terminal says to TEXT. POSTS are the ones it lists. */
-export function answer(text: string, posts: readonly Post[]): Answer {
+const LEAVERS = ["exit", "quit", "logout", ":q", ":q!", ":wq"];
+
+const goTo = (place: Place): Answer => ({ parts: [], action: { show: place } });
+
+/** What only makes sense with a page around the terminal, where one looks at HERE. */
+function steer(first: string, rest: string, here: Place): Answer | undefined {
+  const isAlone = rest === "";
+
+  if (LEAVERS.includes(first)) {
+    return say("Back to the pretty version. I stay up there in the bar.", undefined, "leave");
+  }
+
+  if (first === "help" && isAlone) return help(here);
+  if (first === "pwd") return say(`/home/airscript${pathOf(here).slice(1)}`);
+
+  if (isAlone && (first === "next" || first === "back")) {
+    const place = besides(here, first === "next" ? 1 : -1);
+
+    return place ? goTo(place) : say(first === "next" ? "This is the end." : "This is the top.");
+  }
+
+  if (first === "cd") {
+    if (isAlone || rest === "~" || rest === "/" || rest === "..") return goTo("home");
+    if (isPlace(rest)) return goTo(rest);
+  }
+
+  if (first === "home" && isAlone) return goTo("home");
+
+  return undefined;
+}
+
+/** What the terminal says to TEXT. POSTS are all there are. When it is a mode of the home page, one
+ * looks at the section HERE, and the page itself shows what would be a list. */
+export function answer(text: string, posts: readonly Post[], here?: Place): Answer {
+  const words = text.trim().toLowerCase();
+  const [first = "", ...rest] = words.split(/\s+/);
+  const steered = here && steer(first, rest.join(" ").replace(/\/$/, ""), here);
+
+  if (steered) return steered;
+
+  // "ls" lists the section in sight, as it would a folder.
+  const isList = here && here !== "home" && here !== "game" && words === "ls";
+  const { place, ...said } = isList ? reply(`open ${here}`, posts) : reply(text, posts);
+
+  if (!here || !place || isList) return said;
+
+  return {
+    parts: [`${pathOf(place)}: here it is.`],
+    next: ["next", "back", "ls", "exit"],
+    action: { show: place },
+  };
+}
+
+function reply(text: string, posts: readonly Post[]): Answer {
   const words = text.trim().toLowerCase();
   const [start = "", ...others] = words.split(/\s+/);
-  const first = start.replace(/[!?,.:;]+$/, "");
+  const first = start.replace(/(?<=.)[!?,.:;]+$/, "");
   const rest = others.join(" ");
 
   const topic = topics.find(([pattern]) => pattern.test(words))?.[1];
@@ -262,12 +379,18 @@ const COMPLETIONS = [
   "story",
   "home",
   "clear",
+  "grep ",
+  "work",
   ...projects.map(({ name }) => `open ${slug(name)}`),
 ];
 
-/** The one command that starts with TEXT, if there is exactly one. */
-export function complete(text: string): string | undefined {
-  const matches = COMPLETIONS.filter((command) => command.startsWith(text.toLowerCase()));
+const STEERING = ["next", "back", "exit", ...PLACES.map((place) => `cd ${place}`)];
+
+/** The one command that starts with TEXT, if there is exactly one. Some of them need a page around
+ * the terminal, as it IS_MODE has. */
+export function complete(text: string, isMode = false): string | undefined {
+  const known = isMode ? [...COMPLETIONS, ...STEERING] : COMPLETIONS;
+  const matches = known.filter((command) => command.startsWith(text.toLowerCase()));
 
   return text && matches.length === 1 ? matches[0] : undefined;
 }

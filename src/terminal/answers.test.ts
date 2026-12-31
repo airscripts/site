@@ -1,6 +1,8 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+
 import { projects } from "../data/projects";
 import { type Answer, answer, complete, type Row } from "./answers";
+import type { Place } from "./places";
 import { isSecret, SECRET_COUNT } from "./secrets";
 
 const posts = [
@@ -21,6 +23,63 @@ test("answers questions in the visitor's own words", () => {
   expect(ask("open story").action).toEqual({ goTo: "/story/" });
   expect(ask("help me with an app").parts[0]).toContain("what I can help with");
   expect(rows(ask("blog"))).toEqual([{ title: "A Post", text: "Blog", url: posts[0]!.url }]);
+});
+
+const post = posts[0]!;
+
+test("a question mark alone asks for help", () => {
+  expect(ask("?")).toEqual(ask("help"));
+});
+
+test("searches the whole site, and says when there is nothing", () => {
+  expect(rows(ask("grep post"))).toContainEqual({ title: "A Post", text: "Blog", url: post.url });
+  expect(rows(ask("grep RUST")).map(({ title }) => title)).toContain("Krabb");
+  expect(ask("grep rust").action).toEqual({ mark: "rust" });
+  expect(ask("grep zzz").parts[0]).toBe("Nothing on this site mentions zzz.");
+  expect(ask("grep").action).toBeUndefined();
+});
+
+describe("as a mode of the home page", () => {
+  const at = (here: Place, text: string) => answer(text, posts, here);
+
+  test("shows a section instead of a list of it", () => {
+    expect(at("home", "projects")).toMatchObject({
+      parts: ["~/projects: here it is."],
+      action: { show: "projects" },
+    });
+
+    expect(at("home", "can I hire you?").action).toEqual({ show: "services" });
+    expect(at("home", "open work").action).toEqual({ show: "work" });
+    expect(at("home", "cd blog/").action).toEqual({ show: "blog" });
+    expect(at("blog", "cd ..").action).toEqual({ show: "home" });
+  });
+
+  test("lists the section in sight", () => {
+    expect(rows(at("projects", "ls"))).toHaveLength(projects.length);
+    expect(at("projects", "ls").action).toBeUndefined();
+    expect(rows(at("home", "ls")).map(({ title }) => title)).toContain("projects/");
+    expect(at("game", "ls").action).toBeUndefined();
+    expect(at("contact", "pwd").parts[0]).toBe("/home/airscript/contact");
+  });
+
+  test("goes on, goes back, and stops at both ends", () => {
+    expect(at("home", "next").action).toEqual({ show: "values" });
+    expect(at("values", "back").action).toEqual({ show: "home" });
+    expect(at("contact", "next").action).toBeUndefined();
+    expect(at("home", "back").action).toBeUndefined();
+  });
+
+  test("leaves on every word for it, and keeps its secrets", () => {
+    for (const word of ["exit", "quit", ":q"]) expect(at("work", word).action).toBe("leave");
+
+    expect(at("home", "marmot").secret).toBe("marmot");
+    expect(at("home", "play").action).toEqual({ goTo: "/game/" });
+  });
+
+  test("completes what moves the page, which means nothing elsewhere", () => {
+    expect(complete("ne", true)).toBe("next");
+    expect(complete("ne")).toBeUndefined();
+  });
 });
 
 test("opens every file that it lists", () => {

@@ -34,7 +34,9 @@ const STILL: Record<string, number> = {
 };
 
 /** From this width on, words leave room for the sun and the moon beside them. */
-const BESIDE = 1000;
+const BESIDE = 62.5;
+
+const textSize = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /** Screen pixels for each pixel of a small picture, which needs finer ones than the hero. */
 const cellSize = () => (innerWidth < 700 ? 1.5 : 2);
@@ -82,7 +84,7 @@ function prepareScene(canvas: HTMLCanvasElement, name: string): Draw | undefined
     });
 
     // The moon is as bright as the words, so it shines only where there is room beside them.
-    const hasLight = !scene.hasWords || innerWidth >= BESIDE;
+    const hasLight = !scene.hasWords || innerWidth >= BESIDE * textSize();
 
     if (!scene.isBare) sky.draw(view, time, hasLight);
 

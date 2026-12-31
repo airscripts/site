@@ -19,6 +19,22 @@ const here = Astro.url.pathname;
       ))}
     </nav>
 
+    {/* The game fills its page, and has no use for a prompt. */}
+    {here !== "/game/" && (
+      <a
+        class="mode"
+        id="mode"
+        href="/terminal/"
+        aria-label="Terminal"
+        aria-current={here === "/terminal/" ? "page" : undefined}
+      >
+        <svg viewBox="0 0 11 11" aria-hidden="true">
+          <path d="M0 1h2v2h-2zM2 3h2v2h-2zM4 5h2v1h-2zM2 6h2v2h-2zM0 8h2v2h-2zM6 8h5v2h-5z" />
+        </svg>
+        <span aria-hidden="true">Terminal</span>
+      </a>
+    )}
+
     <ThemeSwitch />
 
     <button

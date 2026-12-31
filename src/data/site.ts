@@ -24,5 +24,4 @@ export const navigation = [
   { name: "Writing", href: "/#writing" },
   { name: "Contact", href: "/#contact" },
   { name: "Game", href: "/game/" },
-  { name: "Terminal", href: "/terminal/" },
 ] as const;

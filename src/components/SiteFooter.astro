@@ -2,7 +2,11 @@
 import { links } from "../data/links";
 import { navigation, site } from "../data/site";
 
-const pages = [{ name: "Home", href: "/" }, ...navigation];
+const pages = [
+  { name: "Home", href: "/" },
+  ...navigation,
+  { name: "Terminal", href: "/terminal/" },
+];
 const year = new Date().getFullYear();
 ---
 
