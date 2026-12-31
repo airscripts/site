@@ -77,7 +77,7 @@ const CEILING = 128;
  * and where they come to rest. */
 const RAIN = { every: 0.15, above: 190, speed: 120, near: 90, far: 430, low: 14 };
 
-const TINY = 0.55;
+export const TINY = 0.55;
 
 const MAGNET_REACH = 150;
 const DASH_SPEED = 1.55;
@@ -401,6 +401,16 @@ export class Run {
     return this.powers.has("tiny") ? grown * TINY : grown;
   }
 
+  /** How Pyro looks in the next step while it grows again, or once the egg is open. */
+  get regrown(): Pick<Stage, "age" | "size"> | undefined {
+    if (!this.hatching && this.recovery === 1) return undefined;
+
+    const { age, size } = stageAt(this.place);
+    const part = this.hatching ? 0 : Math.min(1, this.recovery + 1 / YOUTH.steps);
+
+    return { age: age * part, size: YOUTH.size + (size - YOUTH.size) * part };
+  }
+
   /** How warm the egg is that waits for a fall, from 0 to 1. */
   get warmth() {
     return this.isPacked ? 1 : Math.min(1, this.warming / feathersFor(this.warmed));
@@ -450,6 +460,30 @@ export class Run {
     this.travel(events);
 
     return events;
+  }
+
+  /** Lets LOOK see the run as it will be in so many SECONDS, which are less than one tick, and leaves
+   * it as it was. No screen shows its pictures in time with the ticks, and what moves by would
+   * seem to stumble. */
+  glimpse(seconds: number, look: () => void) {
+    if (this.over || this.hatching) return look();
+
+    const time = this.powers.has("slow") ? seconds * SLOWNESS : seconds;
+    const { x, height, things } = this;
+    const before = things.map((thing) => ({ ...thing }));
+
+    this.x += this.speed * time;
+    this.drift(time);
+    this.fallDown(time);
+    if (!this.grounded) this.height = Math.max(0, height + this.rise * time);
+
+    try {
+      look();
+    } finally {
+      this.x = x;
+      this.height = height;
+      things.forEach((thing, index) => Object.assign(thing, before[index]));
+    }
   }
 
   /** What is far behind is forgotten, but not that Pyro met it. */

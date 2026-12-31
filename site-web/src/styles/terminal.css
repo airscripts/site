@@ -202,6 +202,12 @@ button.row:hover {
   padding-block: 0.4375rem;
 }
 
+/* Here the answer stands beside its name, so it is read first and not in passing. */
+.table .row span {
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
 /* What lies in the folder, as many beside each other as there is room for. */
 .files {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));

@@ -74,10 +74,10 @@ const files: Record<string, () => Answer> = {
     parts: [
       "I'm Francesco, known as Airscript on the web.",
       [
-        { title: "By day", text: "AI engineer and CTO at Beelzebub" },
-        { title: "There", text: "AI-powered deception and autonomous security" },
-        { title: "In the open", text: projects.map(({ name }) => name).join(", ") },
-        { title: "Outside", text: "Plastic Free, video games, and dinosaurs" },
+        { title: "Work", text: "AI engineer and CTO at Beelzebub" },
+        { title: "Focus", text: "AI-powered deception and autonomous security" },
+        { title: "Projects", text: projects.map(({ name }) => name).join(", ") },
+        { title: "Free Time", text: "Volunteering, video games, and dinosaurs" },
       ],
     ],
     next: ["values", "projects", "services", "contact"],

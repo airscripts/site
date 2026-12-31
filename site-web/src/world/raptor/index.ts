@@ -30,6 +30,15 @@ interface Picture {
   inks: Int8Array;
   /** The number of the part that is on top, from 1, or 0 for nothing. */
   tops: Uint8Array;
+  /** The first and the last column and row that hold something. */
+  area: Area;
+}
+
+interface Area {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
 }
 
 /** Fills one cell for each pixel, SCALE cells for each unit of the stage. */
@@ -38,8 +47,12 @@ function rasterize(parts: readonly Part[], scale: number): Picture {
   const height = Math.ceil((HEIGHT + ROOM) * scale);
   const inks = new Int8Array(width * height).fill(EMPTY);
   const tops = new Uint8Array(width * height);
+  const area: Area = { left: width, top: height, right: 0, bottom: 0 };
 
-  parts.forEach((part, index) => {
+  // From the front to the back, so that nobody reads what is hidden anyway.
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index]!;
+
     const [left, top, right, bottom] = part.box.map((side) => (side + ROOM) * scale) as [
       number,
       number,
@@ -50,8 +63,18 @@ function rasterize(parts: readonly Part[], scale: number): Picture {
     const lastX = Math.min(width - 2, Math.ceil(right));
     const lastY = Math.min(height - 2, Math.ceil(bottom));
 
-    for (let y = Math.max(1, Math.floor(top)); y <= lastY; y += 1) {
-      for (let x = Math.max(1, Math.floor(left)); x <= lastX; x += 1) {
+    const firstX = Math.max(1, Math.floor(left));
+    const firstY = Math.max(1, Math.floor(top));
+
+    area.left = Math.min(area.left, firstX);
+    area.top = Math.min(area.top, firstY);
+    area.right = Math.max(area.right, lastX);
+    area.bottom = Math.max(area.bottom, lastY);
+
+    for (let y = firstY; y <= lastY; y += 1) {
+      for (let x = firstX; x <= lastX; x += 1) {
+        if (tops[y * width + x]) continue;
+
         const dither = ((x + y) & 1) - 0.5;
         const inked = part.inkAt((x + 0.5) / scale - ROOM, (y + 0.5) / scale - ROOM, dither);
 
@@ -61,9 +84,9 @@ function rasterize(parts: readonly Part[], scale: number): Picture {
         tops[y * width + x] = index + 1;
       }
     }
-  });
+  }
 
-  return { width, height, inks, tops };
+  return { width, height, inks, tops, area };
 }
 
 /** Turns inks into colors, with the shadows, the lit edge, and the outline that need neighbors. */
@@ -74,7 +97,7 @@ function paint(
   colors: Uint32Array,
   flip: boolean,
 ): ImageData {
-  const { width, height, inks, tops } = picture;
+  const { width, height, inks, tops, area } = picture;
   const image = new ImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
   const shadow = Math.max(1, Math.round(scale * 0.9));
@@ -89,18 +112,28 @@ function paint(
     return false;
   };
 
+  const isOutlined = (at: number, next: number) =>
+    tops[next]! > tops[at]! && parts[tops[next]! - 1]!.outlined;
+
   const isCut = (at: number) =>
-    [at - 1, at + 1, at - width].some((next) => {
-      return tops[next]! > tops[at]! && parts[tops[next]! - 1]!.outlined;
-    });
+    isOutlined(at, at - 1) || isOutlined(at, at + 1) || isOutlined(at, at - width);
+
+  // This runs for every pixel, most of them empty, so it makes no lists.
+  const neighborOf = (at: number) => {
+    if (inks[at - width] !== EMPTY) return inks[at - width]!;
+    if (inks[at - 1] !== EMPTY) return inks[at - 1]!;
+    if (inks[at + 1] !== EMPTY) return inks[at + 1]!;
+
+    return inks[at + width]!;
+  };
 
   const colorAt = (at: number): number => {
     const inked = inks[at]!;
 
     if (inked === EMPTY) {
-      const next = [at - width, at - 1, at + 1, at + width].find((next) => inks[next] !== EMPTY);
+      const next = neighborOf(at);
 
-      return next === undefined ? 0 : colors[skinOf(inks[next]!) * 8 + LINE]!;
+      return next === EMPTY ? 0 : colors[skinOf(next) * 8 + LINE]!;
     }
 
     let tone = toneOf(inked);
@@ -114,8 +147,14 @@ function paint(
     return colors[skinOf(inked) * 8 + tone]!;
   };
 
-  for (let y = 1; y < height - 1; y += 1) {
-    for (let x = 1; x < width - 1; x += 1) {
+  // The outline lies one pixel around what is there.
+  const firstX = Math.max(1, area.left - 1);
+  const firstY = Math.max(1, area.top - 1);
+  const lastX = Math.min(width - 2, area.right + 1);
+  const lastY = Math.min(height - 2, area.bottom + 1);
+
+  for (let y = firstY; y <= lastY; y += 1) {
+    for (let x = firstX; x <= lastX; x += 1) {
       const color = colorAt(y * width + x);
 
       if (color) pixels[y * width + (flip ? width - 1 - x : x)] = color;

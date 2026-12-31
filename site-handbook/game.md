@@ -13,6 +13,15 @@ change it.
 
 `scripts/game.ts` holds both together: keys, clock, sounds, menus, and what is kept.
 
+## How It Stays Smooth
+
+- The rules always move in ticks of the same length. A picture between two ticks shows what is left over
+  (`run.glimpse()`), so each one moves on by the same way, at 60 pictures a second and at 120.
+- Animals are described as plain data in `subjects.ts`. A thread of its own (`painter.worker.ts`) paints
+  them before they come into sight, and `sprites.ts` keeps them. Where there is no such thread, the page
+  paints them itself, one in a few pictures.
+- A new animal needs an entry in `subjects.ts`, and a place in what `scene.ts` prepares.
+
 ## Where To Change What
 
 | Subject | Files |

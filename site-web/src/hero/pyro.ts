@@ -8,6 +8,9 @@ import type { Eruption } from "./eruption";
 /** How many turns of its legs Pyro makes in a second at full speed, in radians. */
 const PACE = 7.4;
 
+/** How much of the way its head turns in one usual step. */
+const TURN = 0.16;
+
 const JUMP_SECONDS = 1 / 1.5;
 
 /** Pyro, who runs through the landscape, stops now and then, and watches the pointer. */
@@ -107,7 +110,7 @@ export class Pyro {
       target = clamp((pointer * view.width - this.x) / (view.width * 0.4), -1, 1);
     }
 
-    this.look += (target - this.look) * (still ? 1 : 0.16);
+    this.look += (target - this.look) * (still ? 1 : 1 - (1 - TURN) ** view.pace);
 
     const pose = {
       phase: this.phase,

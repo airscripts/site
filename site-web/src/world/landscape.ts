@@ -1,6 +1,6 @@
 import { clamp } from "./math";
 import { Particles } from "./particles";
-import { type Forest, drawBlades, drawForest, drawMeadow, drawPalms, paintPalm } from "./plants";
+import { type Forest, drawBlades, drawMeadow, drawPalms, forestRow, paintPalm } from "./plants";
 import {
   drawClouds,
   drawLights,
@@ -11,6 +11,7 @@ import {
   placeLights,
 } from "./sky";
 import { type Picture, put } from "./stamp";
+import { Strips } from "./strip";
 import { type Easel, type Fitting, type Shade, View } from "./view";
 import { paintVolcano, Volcano } from "./volcano";
 
@@ -96,6 +97,7 @@ export class Landscape {
   readonly view: View;
   readonly volcano: Volcano;
   readonly particles = new Particles();
+  readonly strips = new Strips();
 
   /** Whether the light is on its way to the night, or was the last time it moved. */
   toNight = true;
@@ -240,7 +242,7 @@ export class Landscape {
 
     const drawHills = (forest: Forest) => {
       if (drawRow) drawRow(forest);
-      else drawForest(view, forest);
+      else this.strips.draw(view, forestRow(forest));
     };
 
     drawHills(FORESTS.hill);
@@ -250,7 +252,7 @@ export class Landscape {
     else drawPalms(view, this.palms());
 
     drawHills(FORESTS.near);
-    drawMeadow(view, this.options.bare ?? false, grass);
+    drawMeadow(view, this.strips, this.options.bare ?? false, grass);
   }
 
   /** What lies in front of it: the grass around its feet, and all that flies. */

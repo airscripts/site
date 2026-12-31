@@ -1,5 +1,4 @@
 import { drawFlowers } from "../story/props";
-import { drawNest } from "../world/egg";
 import { clamp, mix } from "../world/math";
 import type { View } from "../world/view";
 import type { Sprites } from "./sprites";
@@ -60,9 +59,7 @@ export function drawHaven(sprites: Sprites, place: Place, since: number, { time,
     drawFlowers(view, ground + 1, scale, open, calm ? 0 : time);
   }
 
-  sprites.sign(context, x, ground + 2 * scale, "nest", (inner, middle, feet, scale) =>
-    drawNest(inner, middle, feet, 46 * scale),
-  );
+  sprites.sign(context, x, ground + 2 * scale, { kind: "nest" });
 }
 
 function drawRays(place: Place, open: number, time: number) {

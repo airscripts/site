@@ -24,21 +24,35 @@ export function polygon(points: readonly Point[]): Shape {
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
 
+  // Where the outline crosses the row that was asked for last. Pictures are painted row by row.
+  let crossings: number[] = [];
+  let row = NaN;
+
+  const turnTo = (y: number) => {
+    let [beforeX, beforeY] = points.at(-1) as Point;
+
+    row = y;
+    crossings = [];
+
+    for (const [atX, atY] of points) {
+      if (atY > y !== beforeY > y) {
+        crossings.push(((beforeX - atX) * (y - atY)) / (beforeY - atY) + atX);
+      }
+
+      beforeX = atX;
+      beforeY = atY;
+    }
+  };
+
   return {
     box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
 
     contains(x, y) {
+      if (y !== row) turnTo(y);
+
       let inside = false;
-      let [beforeX, beforeY] = points.at(-1) as Point;
 
-      for (const [atX, atY] of points) {
-        const crosses =
-          atY > y !== beforeY > y && x < ((beforeX - atX) * (y - atY)) / (beforeY - atY) + atX;
-
-        if (crosses) inside = !inside;
-
-        [beforeX, beforeY] = [atX, atY];
-      }
+      for (const crossing of crossings) if (x < crossing) inside = !inside;
 
       return inside;
     },

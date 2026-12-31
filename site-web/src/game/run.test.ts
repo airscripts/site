@@ -1258,3 +1258,38 @@ describe("what lies on the way", () => {
     expect(new Course(3).until(6_000 * METER).some(({ kind }) => kind === "keepsake")).toBe(false);
   });
 });
+
+describe("a glimpse between two ticks", () => {
+  it("moves the run on evenly, and leaves it as it was", () => {
+    const run = new Run(3);
+
+    for (let tick = 0; tick < 90; tick += 1) run.step({ jump: tick > 80, duck: false });
+
+    const before = { x: run.x, height: run.height, things: run.things.map(({ x }) => x) };
+    const seen: { x: number; height: number }[] = [];
+    const note = () => seen.push({ x: run.x, height: run.height });
+
+    for (const part of [0, 0.5, 1]) run.glimpse(TICK * part, note);
+
+    expect(seen[1]!.x - seen[0]!.x).toBeCloseTo(seen[2]!.x - seen[1]!.x);
+    expect(seen[1]!.height).toBeGreaterThan(seen[0]!.height);
+    expect({ x: run.x, height: run.height, things: run.things.map(({ x }) => x) }).toEqual(before);
+
+    run.step({ jump: true, duck: false });
+
+    // The next tick is where the longest glimpse already was.
+    expect(run.x).toBeCloseTo(seen[2]!.x);
+  });
+
+  it("puts everything back even if nobody could look", () => {
+    const run = new Run(3);
+    const { x } = run;
+
+    const fail = () => {
+      throw new Error("No picture");
+    };
+
+    expect(() => run.glimpse(TICK / 2, fail)).toThrow("No picture");
+    expect(run.x).toBe(x);
+  });
+});

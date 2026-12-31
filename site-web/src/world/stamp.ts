@@ -1,7 +1,10 @@
+/** Something painted that can be copied, here or by another thread. */
+export type Painting = HTMLCanvasElement | ImageBitmap;
+
 /** A picture, and the same one in another light that lies over it, so far as AMOUNT says. */
 export interface Picture {
-  canvas: HTMLCanvasElement;
-  over?: HTMLCanvasElement;
+  canvas: Painting;
+  over?: Painting;
   amount?: number;
 }
 
@@ -25,13 +28,22 @@ export function put(
 
 let stage: CanvasRenderingContext2D | undefined;
 
-export function createCanvas(width: number, height: number): CanvasRenderingContext2D {
+/** A thread of its own has no page, but a canvas that does the same for whoever paints on it. */
+function newCanvas(width: number, height: number): HTMLCanvasElement {
+  if (typeof document === "undefined") {
+    return new OffscreenCanvas(width, height) as unknown as HTMLCanvasElement;
+  }
+
   const canvas = document.createElement("canvas");
 
   canvas.width = width;
   canvas.height = height;
 
-  const context = canvas.getContext("2d");
+  return canvas;
+}
+
+export function createCanvas(width: number, height: number): CanvasRenderingContext2D {
+  const context = newCanvas(width, height).getContext("2d");
 
   if (!context) throw new Error("This browser cannot draw on a canvas.");
 

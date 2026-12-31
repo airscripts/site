@@ -1,6 +1,6 @@
 import { type Brush, isDithered } from "./brush";
 import { blend, pack, parse } from "./color";
-import { clamp } from "./math";
+import { clamp, noise } from "./math";
 import { YELLOW } from "./palette";
 import type { Place } from "./sky";
 import { createCanvas, type Picture, put } from "./stamp";
@@ -155,6 +155,8 @@ export class Volcano {
   /** From 0, asleep, to 1, erupting. */
   heat = 0;
   puffs: Puff[] = [];
+  /** Fire flickers with each usual step, however often the screen is painted. */
+  private flicker = 0;
 
   constructor(private readonly across: Fitting) {}
 
@@ -172,6 +174,7 @@ export class Volcano {
     if (moving && Math.random() < (0.13 + this.heat * 0.75) * view.pace) this.smoke(view, crater);
 
     this.drawSmoke(view);
+    this.flicker += view.pace;
 
     if (isHot) this.drawGlow(view, crater);
 
@@ -214,16 +217,21 @@ export class Volcano {
     this.puffs = this.puffs.filter((puff) => puff.life < 1);
   }
 
+  /** From 0 to 1, another one for each NUMBER and each step. */
+  private chance(number: number) {
+    return noise(Math.floor(this.flicker) * 11 + number);
+  }
+
   private drawGlow({ brush, unit }: View, { x, y }: Place) {
     brush.faded(0.2 * this.heat, () => {
-      brush.disc(x, y, Math.round((24 + Math.random() * 2) * unit), "#ffb52e");
-      brush.disc(x, y, Math.round((14 + Math.random() * 2) * unit), "#fff0a0");
+      brush.disc(x, y, Math.round((24 + this.chance(0) * 2) * unit), "#ffb52e");
+      brush.disc(x, y, Math.round((14 + this.chance(1) * 2) * unit), "#fff0a0");
     });
   }
 
   private drawFountain({ brush, unit }: View, { x, y }: Place) {
     for (let jet = -3; jet <= 3; jet += 1) {
-      const strength = this.heat * (1.1 + Math.random() * 0.9);
+      const strength = this.heat * (1.1 + this.chance(jet + 5) * 0.9);
       const high = (5 - Math.abs(jet)) * unit * strength;
 
       brush.color = Math.abs(jet) > 1 ? "#ff7a3c" : YELLOW;

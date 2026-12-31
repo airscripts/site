@@ -2,13 +2,13 @@ import type { Pose } from "../world/raptor";
 import type { Plumage } from "../world/raptor/skins";
 import type { View } from "../world/view";
 import { heightSeen, JUMP_FRAMES, jumpFrame, jumpPose, LOADED, LOADS, weightAt } from "./moves";
-import { type Stage, stageAt, STAGES } from "./growth";
-import { LEAP, REX_SIZE, type Run } from "./run";
+import { STAGES } from "./growth";
+import { LEAP, REX_SIZE, type Run, TINY } from "./run";
 import type { Power } from "./course";
 import { drawEggHome, drawHaven, drawHearts, isHatched, laidAt } from "./finale";
-import { drawSprite } from "../world/sprite";
-import { mound, MOUND_FRAMES } from "./signs";
-import { MOUNT_FRAMES, type Sprites } from "./sprites";
+import { MOUND_FRAMES } from "./signs";
+import { type Look as Dress, raptorSubjects, type Sprites } from "./sprites";
+import { MOUNT_FRAMES, type Subject } from "./subjects";
 
 /** Pictures for one turn of the legs. A larger Pyro takes slower steps, and fewer pictures. */
 const STRIDES = 20;
@@ -26,20 +26,37 @@ export const SIGNALS = 2.5;
 /** Where the chicks run: so much of the way from Pyro to the left edge, where the lava waits. */
 const CHICKS_BEHIND = [0.36, 0.72];
 
+const CHICK = { size: 0.46, shelled: false };
+
+/** One picture of a turn of the legs of a chick. The second one still wears its shell. */
+const chickOf = (frame: number, index: number): Picture => ({
+  name: `chick ${frame}`,
+  pose: {
+    age: 0,
+    stride: 1,
+    phase: (frame / STRIDES) * Math.PI * 2,
+    shell: index === 1,
+  },
+});
+
+const chicksOf = ({ plumage, night }: Look) =>
+  CHICKS_BEHIND.flatMap((_, index) =>
+    Array.from({ length: STRIDES }, (_, frame) => chickOf(frame, index)),
+  ).flatMap(({ name, pose }) => raptorSubjects(name, pose, { plumage, night, ...CHICK }));
+
 /** How large the picture of a young one is, compared with its body: it is stout. */
 const STOUT = 1.2;
 
 /** So many meters ahead Pyro is painted as it will look in its next stage. */
 const GROWS_IN = 110;
 
-/** One picture ahead of time for so many that are shown. */
-const PREPARES = 4;
-
 export interface Look {
   time: number;
   plumage: Plumage;
   /** Whether the run begins at night. */
   dark: boolean;
+  /** How dark it is right now, from 0 to 1. */
+  night: number;
   /** Whether the visitor asked for less motion: then only what matters moves. */
   calm: boolean;
   /** Whether Pyro waits for the run to begin. */
@@ -48,6 +65,13 @@ export interface Look {
   since?: number;
   /** Whether Pyro poses for a picture, whatever just happened. */
   posing?: boolean;
+}
+
+/** How Pyro will look, where it is not as now. */
+interface Outfit {
+  age?: number;
+  size?: number;
+  shelled?: boolean;
 }
 
 /** Where the picture of Pyro goes. */
@@ -83,11 +107,8 @@ const stepsOf = (size: number) => {
 };
 
 /** A large Pyro takes so long to paint that every second picture of a jump has to do. */
-const jumpFrameOf = (rise: number, strides: number) => {
-  const frame = jumpFrame(rise);
-
-  return strides === LARGE_STRIDES ? frame - (frame % 2) : frame;
-};
+const jumpFrameFor = (frame: number, strides: number) =>
+  strides === LARGE_STRIDES ? frame - (frame % 2) : frame;
 
 const jumpOf = (frame: number): Picture => ({ name: `jump ${frame}`, pose: jumpPose(frame) });
 
@@ -98,7 +119,32 @@ const RIDING: readonly Picture[] = [0, 1, 2, 3].map((wind) => ({
 }));
 
 /** What Pyro looks quite different with, so that everything has to be painted anew. */
-const isCostly = (power: Power) => power === "rex" || power === "egg" || power === "ride";
+const isCostly = (power: Power) =>
+  power === "rex" || power === "egg" || power === "ride" || power === "tiny" || power === "pack";
+
+const MOUNTS = Array.from({ length: MOUNT_FRAMES }, (_, frame): Subject => ({
+  kind: "mount",
+  frame,
+}));
+
+/** How large the egg is that lies on the ground after a fall, and the first one sees of it. */
+const EGG = 1.15;
+const FALLEN = [0, 1 / 9].map((crack): Subject => ({ kind: "egg", crack, tilt: 0, size: EGG }));
+
+/** How many pictures one breath has while Pyro waits. */
+const BREATHS = 20;
+
+const restOf = (breath: number): Picture => ({
+  name: `rest ${breath}`,
+  pose: {
+    stride: 0,
+    sway: (breath / BREATHS) * Math.PI * 2,
+    look: 0.4,
+    blink: breath === 3,
+  },
+});
+
+const RESTING = Array.from({ length: BREATHS }, (_, breath) => restOf(breath));
 
 const LOAD: Picture = { name: "load", pose: LOADED };
 
@@ -115,17 +161,27 @@ const glideOf = (beat: number): Picture => ({
   pose: { ...jumpPose(jumpFrame(-0.3)), pitch: 0, flap: 0.8 + beat * 0.2, jaw: 0.3 },
 });
 
-/** Everything that a jump shows, up to the first steps after it. */
-const JUMPING: readonly Picture[] = [
-  LOAD,
-  ...Array.from({ length: JUMP_FRAMES }, (_, frame) => jumpOf(frame)),
-  ...BEATS.map((_, beat) => beatOf(beat)),
-  glideOf(0),
-  glideOf(1),
-  ...Array.from({ length: STRIDES }, (_, frame) =>
-    stepOf(frame, STRIDES, weightAt(frame / STRIDES)),
-  ),
-];
+/** Everything that Pyro does at that size: running, a jump, and the first steps after it. */
+function movesFor(strides: number): Picture[] {
+  const jumps = Array.from({ length: JUMP_FRAMES }, (_, frame) => jumpFrameFor(frame, strides));
+
+  return [
+    ...Array.from({ length: strides }, (_, frame) => stepOf(frame, strides, 0)),
+    LOAD,
+    ...[...new Set(jumps)].map(jumpOf),
+    ...BEATS.map((_, beat) => beatOf(beat)),
+    glideOf(0),
+    glideOf(1),
+    ...Array.from({ length: strides }, (_, frame) =>
+      stepOf(frame, strides, weightAt(frame / strides)),
+    ),
+  ];
+}
+
+const MOVES = movesFor(STRIDES);
+const LARGE_MOVES = movesFor(LARGE_STRIDES);
+
+const movesOf = (size: number) => (size > 1 ? LARGE_MOVES : MOVES);
 
 /** How fast the body goes from one way it is held to another, in jumps for each second. */
 const TURNS = 9;
@@ -137,7 +193,6 @@ const BEAT = 0.3;
 export class Pyro {
   private place!: Place;
   private way: { x: number; height: number }[] = [];
-  private drawn = 0;
 
   /** Where Pyro touched the ground last: its steps begin there. */
   private landed = -Infinity;
@@ -192,7 +247,7 @@ export class Pyro {
 
       if (this.beat < BEAT) return beatOf(Math.floor((this.beat / BEAT) * BEATS.length));
 
-      return jumpOf(jumpFrameOf(this.rise, stridesOf(run.size)));
+      return jumpOf(jumpFrameFor(jumpFrame(this.rise), stridesOf(run.size)));
     }
 
     const strides = stridesOf(run.size);
@@ -217,17 +272,13 @@ export class Pyro {
 
     if (run.powers.has("dash")) this.drawFlames(feet, time);
     this.lead(run, look);
-    this.prepare(run, look);
 
     if (run.isSpared && !calm && (time * SIGNALS) % 1 < 0.35) return;
 
     if (run.riding) {
-      this.sprites.mount(
-        context,
-        stand + 6 * scale,
-        feet + 8 * scale,
-        Math.floor(time * 12) % MOUNT_FRAMES,
-      );
+      const frame = Math.floor(time * 12) % MOUNT_FRAMES;
+
+      this.sprites.sign(context, stand + 6 * scale, feet + 8 * scale, { kind: "mount", frame });
     }
 
     if (run.isBelow) return this.drawBelow(run, look);
@@ -255,7 +306,7 @@ export class Pyro {
     const isEager = !calm && !run.over;
     const tilt = isEager ? Math.round(Math.sin(time * 9) * (1 + crack * 2)) * 0.06 : 0;
 
-    this.sprites.egg(context, stand, ground + 1, { crack, tilt, night, size: 1.15 });
+    this.sprites.egg(context, stand, ground + 1, { crack, tilt, night, size: EGG });
   }
 
   /** The chicks run where Pyro was a moment ago, so they jump a moment later. */
@@ -277,90 +328,71 @@ export class Pyro {
       const behind = (part * stand) / scale;
       const then = this.way.find(({ x }) => x >= run.x - behind)!;
       const frame = Math.floor((time * 26 + index * 7) % STRIDES);
-      const pose = {
-        age: 0,
-        stride: 1,
-        phase: (frame / STRIDES) * Math.PI * 2,
-        shell: index === 1,
-      };
+      const { name, pose } = chickOf(frame, index);
       const feet = ground + 1 - then.height * scale;
+      const look = { night, plumage, ...CHICK };
 
-      this.sprites.raptor(context, stand - behind * scale, feet, `chick ${frame}`, pose, {
-        night,
-        plumage,
-        size: 0.46,
-        shelled: false,
-      });
+      this.sprites.raptor(context, stand - behind * scale, feet, name, pose, look);
     }
   }
 
-  /** The size of the picture, how grown it looks, and what it wears. */
+  /** The size of the picture, how grown it looks, and what it wears: now, or as told. */
   private dress(
     run: Run,
-    { plumage }: Look,
-    { power, stage }: { power?: Power; stage?: Stage } = {},
-  ) {
-    const growth = stage?.age ?? run.growth;
-    const size = power === "rex" ? REX_SIZE : (stage?.size ?? run.size);
-    const shelled = power === "egg" || run.powers.has("egg");
-
+    { plumage, night }: Look,
+    { age = run.growth, size = run.size, shelled = run.powers.has("egg") }: Outfit = {},
+  ): { worn: Pose; look: Dress } {
     return {
-      worn: { age: growth, shell: shelled || growth === 0 },
-      look: {
-        night: Math.round(this.place.view.night),
-        plumage,
-        size: size * (STOUT + (1 - STOUT) * growth),
-        shelled,
-      },
+      worn: { age, shell: shelled || age === 0 },
+      look: { night, plumage, size: size * (STOUT + (1 - STOUT) * age), shelled },
     };
   }
 
-  /** Each picture takes long to paint, so they are made before they are needed: one now and then,
-   * and nothing stutters. First come those of a power that is just ahead, then those of a
-   * jump, and then those of the next stage. */
-  private prepare(run: Run, look: Look) {
-    this.drawn += 1;
-    if (this.drawn % PREPARES !== 0) return;
+  /** Has one picture painted before it is needed, because that takes long, and tells whether there
+   * was one. First come those of right now, then those of a power that is just ahead, and then those
+   * of the next stage. */
+  prepare(run: Run, look: Look): boolean {
+    const { waiting, night } = look;
+    const dress = this.dress(run, look);
+
+    // Who waits is shown grown up.
+    if (waiting && this.paintOne(RESTING, { ...dress, worn: {} }, night)) return true;
+    if (!run.hatching && this.paintOne(movesOf(run.size), dress, night)) return true;
 
     const coming = run.things.find(
       (thing) => thing.kind === "gift" && thing.x > run.x && isCostly(thing.power),
     );
 
-    if (coming?.kind === "gift") {
-      const { power } = coming;
+    if (coming?.kind === "gift" && this.preparePower(coming.power, run, look)) return true;
 
-      if (power === "ride" && this.sprites.prepareMount()) return;
+    const { meters, regrown } = run;
+    const next = regrown ?? STAGES.find(({ from }) => from > meters && from < meters + GROWS_IN);
 
-      const dress = this.dress(run, look, { power });
-      const steps = stepsOf(power === "rex" ? REX_SIZE : run.size);
+    if (next && this.paintOne(movesOf(next.size), this.dress(run, look, next), night)) return true;
 
-      if (this.paintOne(power === "ride" ? RIDING : steps, dress)) return;
-    }
-
-    // The pictures of a large one would cost more frames than they save.
-    if (run.size <= 1 && this.paintOne(JUMPING, this.dress(run, look))) return;
-
-    const { meters } = run;
-    const stage = STAGES.find(({ from }) => from > meters && from < meters + GROWS_IN);
-
-    // Whoever has just hatched is not there yet.
-    if (!stage || run.size !== stageAt(meters).size) return;
-
-    const steps = stepsOf(stage.size);
-    const pictures = stage.size > 1 ? steps : [...steps, ...JUMPING];
-
-    this.paintOne(pictures, this.dress(run, look, { stage }));
+    return this.sprites.prepare(FALLEN, Math.round(night));
   }
 
-  /** Paints the first of PICTURES that is not there yet, and tells whether there was one. */
-  private paintOne(pictures: readonly Picture[], { worn, look }: ReturnType<Pyro["dress"]>) {
-    const missing = pictures.find(({ name, pose }) => {
-      return !this.sprites.isReady(name, { ...worn, ...pose }, look);
-    });
+  private preparePower(power: Power, run: Run, look: Look): boolean {
+    if (power === "ride" && this.sprites.prepare(MOUNTS, 0)) return true;
+    if (power === "pack") return this.sprites.prepare(chicksOf(look), Math.round(look.night));
 
-    if (missing) this.sprites.prepare(missing.name, { ...worn, ...missing.pose }, look);
+    const size = power === "rex" ? REX_SIZE : power === "tiny" ? run.size * TINY : run.size;
+    const dress = this.dress(run, look, { size, shelled: power === "egg" });
 
-    return missing !== undefined;
+    return this.paintOne(power === "ride" ? RIDING : stepsOf(size), dress, look.night);
+  }
+
+  /** Has the first of PICTURES painted that is not there yet, and tells whether there was one. */
+  private paintOne(
+    pictures: readonly Picture[],
+    { worn, look }: ReturnType<Pyro["dress"]>,
+    night: number,
+  ) {
+    return this.sprites.prepare(
+      pictures.flatMap(({ name, pose }) => raptorSubjects(name, { ...worn, ...pose }, look)),
+      Math.round(night),
+    );
   }
 
   private drawRaptor(run: Run, seen: Look, feet: number) {
@@ -411,10 +443,9 @@ export class Pyro {
 
       sprites.raptor(context, stand, feet, "over", pose, look);
     } else if (waiting) {
-      const breath = Math.floor(time * 5) % 20;
-      const pose = { stride: 0, sway: (breath / 20) * Math.PI * 2, look: 0.4, blink: breath === 3 };
+      const { name, pose } = restOf(Math.floor(time * 5) % BREATHS);
 
-      sprites.raptor(context, stand, feet, `rest ${breath}`, pose, look);
+      sprites.raptor(context, stand, feet, name, pose, look);
     } else {
       const { name, pose } = this.moving(run, time);
 
@@ -478,13 +509,10 @@ export class Pyro {
 
     const turn = look.calm ? 0 : Math.floor(look.time * 12) % MOUND_FRAMES;
 
-    this.sprites.sign(
-      context,
-      stand + 16 * scale,
-      ground + 3 * scale,
-      `mound ${turn}`,
-      (inner, x, y, scale) => drawSprite(inner, mound(turn), x, y, scale),
-    );
+    this.sprites.sign(context, stand + 16 * scale, ground + 3 * scale, {
+      kind: "mound",
+      frame: turn,
+    });
   }
 
   private drawFlames(feet: number, time: number) {

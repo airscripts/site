@@ -2,6 +2,7 @@ import { blend } from "./color";
 import { clamp, mix, noise } from "./math";
 import type { Layer } from "./palette";
 import { createCanvas, type Picture, put } from "./stamp";
+import { paintRow, type PaintColumns, type Row, type Strips } from "./strip";
 import type { Easel, View } from "./view";
 
 export interface Forest {
@@ -18,6 +19,9 @@ export interface Forest {
   seed: number;
 }
 
+/** As much of a view as an outline needs. */
+export type Outlook = Pick<View, "height" | "unit" | "colors">;
+
 /** One column of a row of hills. */
 export interface Hill {
   /** Where it begins, in pixels from the upper edge, and where the land under it does. */
@@ -28,7 +32,7 @@ export interface Hill {
 }
 
 /** Round treetops along a slow curve, in the column AT of the land. */
-export function crownsAt({ height, unit }: View, forest: Forest, at: number): Hill {
+export function crownsAt({ height, unit }: Outlook, forest: Forest, at: number): Hill {
   const { base, hills, length, crown, seed } = forest;
   const size = crown * unit;
   const slope = at / (length * unit) + seed;
@@ -51,43 +55,52 @@ export function crownsAt({ height, unit }: View, forest: Forest, at: number): Hi
   return { top, land };
 }
 
-/** A row of hills, with light on top of each and shade at its foot. HILL_AT gives them their shape. */
-export function drawForest(
-  view: View,
-  forest: Forest,
-  hillAt: (at: number) => Hill = (at) => crownsAt(view, forest, at),
-) {
-  const { context, width, height, unit, colors, offset } = view;
-  const { layer, speed } = forest;
-  const shift = Math.round(offset * speed);
+/** Paints a row of hills, with light on top of each and shade at its foot. HILL_AT gives them their
+ * shape. */
+export const paintForest =
+  (easel: Outlook, { layer }: Forest, hillAt: (at: number) => Hill): PaintColumns =>
+  (context, from, to) => {
+    const { height, unit, colors } = easel;
 
-  for (let x = 0; x < width; x += 1) {
-    const at = x + shift;
-    const { top, land, cover } = hillAt(at);
-    const y = Math.round(top);
+    for (let x = from; x < to; x += 1) {
+      const { top, land, cover } = hillAt(x);
+      const y = Math.round(top);
 
-    context.fillStyle = colors[layer];
-    context.fillRect(x, y, 1, height - y);
-    context.fillStyle = colors[`${layer}Lit`];
+      context.fillStyle = colors[layer];
+      context.fillRect(x, y, 1, height - y);
+      context.fillStyle = colors[`${layer}Lit`];
 
-    for (let down = 0; down < 3.4 * unit; down += 1) {
-      if (down < 1.6 * unit || (y + down + at) & 1) context.fillRect(x, y + down, 1, 1);
+      for (let down = 0; down < 3.4 * unit; down += 1) {
+        if (down < 1.6 * unit || (y + down + x) & 1) context.fillRect(x, y + down, 1, 1);
+      }
+
+      if (cover && cover.deep >= 1) {
+        context.fillStyle = cover.color;
+        context.fillRect(x, y, 1, Math.round(cover.deep));
+      }
+
+      const low = Math.round(land + 9 * unit);
+
+      context.fillStyle = colors[`${layer}Dark`];
+      context.fillRect(x, low, 1, height - low);
+
+      for (let up = 1; up < 3 * unit; up += 1) {
+        if ((low + up + x) & 1) context.fillRect(x, low - up, 1, 1);
+      }
     }
+  };
 
-    if (cover && cover.deep >= 1) {
-      context.fillStyle = cover.color;
-      context.fillRect(x, y, 1, Math.round(cover.deep));
-    }
+/** A row of treetops. */
+export const forestRow = (forest: Forest): Row => ({
+  name: forest.layer,
+  speed: forest.speed,
+  form: "",
+  paint: (easel) => paintForest(easel, forest, (at) => crownsAt(easel, forest, at)),
+});
 
-    const low = Math.round(land + 9 * unit);
-
-    context.fillStyle = colors[`${layer}Dark`];
-    context.fillRect(x, low, 1, height - low);
-
-    for (let up = 1; up < 3 * unit; up += 1) {
-      if ((low + up + at) & 1) context.fillRect(x, low - up, 1, 1);
-    }
-  }
+/** The same for a picture that is small, or that keeps nothing. */
+export function drawForest(view: View, forest: Forest) {
+  paintRow(view, forestRow(forest));
 }
 
 /** How far each of the three palms leans. */
@@ -215,7 +228,7 @@ export function drawPalms(view: View, palms: readonly Picture[]) {
 }
 
 /** How high the grass stands at a place: small pointed blades of different height, side by side. */
-export function grassAt({ unit }: View, at: number, tall: number): number {
+export function grassAt({ unit }: { unit: number }, at: number, tall: number): number {
   const wide = Math.max(3, Math.round(2.6 * unit));
   const blade = Math.floor(at / wide);
   const across = (at - blade * wide + 0.5) / wide;
@@ -290,9 +303,44 @@ function drawAmmonite({ brush, unit, colors }: View, x: number, y: number) {
   }
 }
 
+/** How far a small stone in the ground can reach, in units. */
+const STONE = 3;
+
+/** The grass of the meadow, and small stones below. */
+const turfRow = ({ ground, unit }: View, grass: number): Row => ({
+  name: "turf",
+  speed: 1,
+  form: String(grass),
+  overlap: Math.ceil(STONE * unit),
+  band: [0.75, 1],
+
+  paint:
+    ({ colors }) =>
+    (context, from, to) => {
+      const turf = blend(colors.near, colors.ground, 0.25);
+      const tip = blend(colors.nearLit, colors.near, 0.35);
+
+      for (let at = from; at < to; at += 1) {
+        const high = grassAt({ unit }, at, 5 * grass);
+
+        context.fillStyle = turf;
+        context.fillRect(at, ground - high, 1, high + Math.round(2.4 * unit));
+        context.fillStyle = tip;
+        context.fillRect(at, ground - high, 1, 1);
+
+        if (noise(at * 11) > 0.93) {
+          const down = Math.round((4 + noise(at * 5) * 9) * unit * 0.7);
+
+          context.fillStyle = colors.near;
+          context.fillRect(at, ground + down, 1 + Math.round(noise(at) * 2 * unit), 1);
+        }
+      }
+    },
+});
+
 /** The meadow, with ferns above and, unless it is BARE, old bones below for who looks closely. */
-export function drawMeadow(view: View, bare: boolean, grass = 1) {
-  const { context, width, height, unit, colors, ground, offset } = view;
+export function drawMeadow(view: View, strips: Strips, bare: boolean, grass = 1) {
+  const { context, width, height, unit, colors, ground, offset, mood } = view;
   const deep = height - ground;
   const shift = Math.round(offset);
 
@@ -301,25 +349,11 @@ export function drawMeadow(view: View, bare: boolean, grass = 1) {
   context.fillStyle = blend(colors.ground, "#120726", 0.55);
   context.fillRect(0, ground + Math.round(deep * 0.5), width, deep);
 
-  const turf = blend(colors.near, colors.ground, 0.25);
-  const tip = blend(colors.nearLit, colors.near, 0.35);
+  const turf = turfRow(view, grass);
 
-  for (let x = 0; x < width; x += 1) {
-    const at = x + shift;
-    const high = grassAt(view, at, 5 * grass);
-
-    context.fillStyle = turf;
-    context.fillRect(x, ground - high, 1, high + Math.round(2.4 * unit));
-    context.fillStyle = tip;
-    context.fillRect(x, ground - high, 1, 1);
-
-    if (noise(at * 11) > 0.93) {
-      const down = Math.round((4 + noise(at * 5) * 9) * unit * 0.7);
-
-      context.fillStyle = colors.near;
-      context.fillRect(x, ground + down, 1 + Math.round(noise(at) * 2 * unit), 1);
-    }
-  }
+  // On the way from one land to the next it grows or shrinks in every picture.
+  if (mood && mood.amount < 1) paintRow(view, turf);
+  else strips.draw(view, turf);
 
   const gap = 30 * unit;
   const first = Math.floor(shift / gap) - 1;

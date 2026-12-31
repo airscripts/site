@@ -48,16 +48,15 @@ import { type Entry, rivals, rivalsOf } from "../game/rivals";
 import { type Event, Run, TICK } from "../game/run";
 import { CHAPTERS } from "../game/saga";
 import { comebackPrice, emptyKit } from "../game/shop";
+import { Painter } from "../game/painter";
 import { Scene } from "../game/scene";
 import { jingleOf, Sounds } from "../game/sounds";
 import sheets from "../styles/sheets.css?url";
 import { breathe } from "./clock";
+import { Rhythm } from "./rhythm";
 import { currentTheme } from "./theme";
 
 type State = "ready" | "running" | "paused" | "over";
-
-/** Pictures closer together than this, in milliseconds, are more than an eye can tell apart. */
-const INTERVAL = 12;
 
 /** After a hitch the run goes on by no more than this, in seconds. */
 const LONGEST = 0.05;
@@ -104,7 +103,7 @@ export function startGame() {
   const stage = find("stage");
   const canvas = stage.querySelector("canvas")!;
 
-  const scene = new Scene(canvas);
+  const scene = new Scene(canvas, undefined, new Painter());
   const sounds = new Sounds();
   const music = new Music(() => sounds.open());
   const hud = new Hud();
@@ -522,12 +521,15 @@ export function startGame() {
     hud.show(run, step);
   };
 
+  const rhythm = new Rhythm();
+
   const loop = (now: number) => {
     requestAnimationFrame(loop);
 
-    if (now - before < INTERVAL || document.hidden) return;
+    if (document.hidden || !rhythm.isDue(now)) return;
 
     const step = Math.min(LONGEST, (now - before) / 1000);
+    const begun = performance.now();
 
     before = now;
 
@@ -542,14 +544,18 @@ export function startGame() {
 
     if (!rests) time += step;
 
-    scene.draw(run, rests ? 0 : step, {
+    const look = {
       time,
       plumage: book.plumage,
       dark,
       calm: isCalm(),
       waiting: state === "ready",
       since: sinceEnd,
-    });
+    };
+
+    // What is left of a tick is shown too, so every picture moves on by the same way.
+    run.glimpse(owed, () => scene.draw(run, rests ? 0 : step, look));
+    rhythm.took(performance.now() - begun);
   };
 
   const isFree = (target: EventTarget | null) => target === document.body || target === stage;

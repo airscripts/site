@@ -2,6 +2,7 @@ import { pack, parse } from "../world/color";
 import { noise } from "../world/math";
 import { oval, polygon, type Shape, tube } from "../world/shapes";
 import { createCanvas, type Picture, put } from "../world/stamp";
+import { paintRow, type Row, type Strips } from "../world/strip";
 import type { Shade, View } from "../world/view";
 import { METER } from "./pace";
 import { type Road, zoneAt, type ZoneName } from "./zones";
@@ -296,32 +297,45 @@ export class Scenery {
 }
 
 /** The rock above a cave, with teeth of stone. */
-export function drawRoof(view: View, roof: number) {
+export function drawRoof(view: View, strips: Strips, roof: number) {
   if (roof <= 0) return;
 
-  const { context, width, height, unit, colors, offset } = view;
-
-  for (const [layer, speed, deep, seed] of [
-    ["wood", 0.2, 0.2, 3],
-    ["near", 0.45, 0.12, 8],
-  ] as const) {
-    const shift = Math.round(offset * speed);
-    const size = 15 * unit;
-
-    for (let x = 0; x < width; x += 1) {
-      const at = x + shift;
-      const tooth = Math.floor(at / size);
-      const across = Math.abs(((at / size) % 1) * 2 - 1);
-      const long = noise(tooth + seed) ** 2 * height * 0.2 * Math.max(0, 1 - across * 1.6);
-      const base = height * deep * (0.8 + Math.sin(at / (40 * unit) + seed) * 0.2);
-      const low = Math.round((base + long) * roof - (1 - roof) * 4);
-
-      if (low <= 0) continue;
-
-      context.fillStyle = colors[layer];
-      context.fillRect(x, 0, 1, low);
-      context.fillStyle = colors[`${layer}Lit`];
-      context.fillRect(x, low - 1, 1, Math.max(1, Math.round(unit)));
-    }
+  for (const rock of ROCKS) {
+    // It comes down and goes up again in every picture.
+    if (roof < 1) paintRow(view, roofRow(rock, roof));
+    else strips.draw(view, roofRow(rock, roof));
   }
 }
+
+const ROCKS = [
+  { layer: "wood", speed: 0.2, deep: 0.2, seed: 3 },
+  { layer: "near", speed: 0.45, deep: 0.12, seed: 8 },
+] as const;
+
+const roofRow = ({ layer, speed, deep, seed }: (typeof ROCKS)[number], roof: number): Row => ({
+  name: `roof ${layer}`,
+  band: [0, 0.6],
+  speed,
+  form: "",
+
+  paint:
+    ({ height, unit, colors }) =>
+    (context, from, to) => {
+      const size = 15 * unit;
+
+      for (let at = from; at < to; at += 1) {
+        const tooth = Math.floor(at / size);
+        const across = Math.abs(((at / size) % 1) * 2 - 1);
+        const long = noise(tooth + seed) ** 2 * height * 0.2 * Math.max(0, 1 - across * 1.6);
+        const base = height * deep * (0.8 + Math.sin(at / (40 * unit) + seed) * 0.2);
+        const low = Math.round((base + long) * roof - (1 - roof) * 4);
+
+        if (low <= 0) continue;
+
+        context.fillStyle = colors[layer];
+        context.fillRect(at, 0, 1, low);
+        context.fillStyle = colors[`${layer}Lit`];
+        context.fillRect(at, low - 1, 1, Math.max(1, Math.round(unit)));
+      }
+    },
+});

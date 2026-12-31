@@ -1,45 +1,69 @@
 # Changelog
-All notable changes to this project will be documented in this file.  
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) with some edits,
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).  
 
-# 2.0.0
+All notable changes to the site are documented here using
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## What's Changed
-* feat: rebuild the site with Astro in a new pixel look, by day and by night
-* feat: meet Pyro, a pyroraptor in a landscape that moves
-* feat: tell the story in steps, from an egg to today
-* feat: list the latest posts of the blog and dev.to by themselves
-* feat: carry a new logo, the Plume, with icons and a picture beside every shared link
-* docs: explain the site in a handbook, and sort it into site-web, site-assets, and site-handbook
-* feat: answer common questions, and lead back to the top
-* feat: point at things with an arrow and a hand in the colors of dawn
-* feat: show services, values, every profile, and three ways to write, with an address that spam does not find
-* feat: hide something for those who look around, and count what they find
-* feat: ask the site in a full-screen terminal, and let riddles lead to its secret commands
-* feat: help search engines and assistants with a sitemap, facts, and llms.txt
-* feat: run with Pyro at /game through seven lands and past six bosses, with trophies, a soundtrack, a shop, and a leaderboard
-* feat: tell the story of the last egg in six chapters up to the nest where it hatches, with feathers that grow in worth, Legendary Feathers, four more powers, a field guide, six keepsakes, and a skyline for each land
-* ci: check, build, test, and deploy in workflows of their own
-* docs: give the repository a cover and a shorter README
+## [Unreleased]
 
-**Full Changelog**: https://github.com/airscripts/site/compare/1.1.0...2.0.0
+## [2.0.1] - 2027-01-01
 
-# 1.1.0
+### Changed
 
-## What's Changed
-* ci: deploy the site to Cloudflare Pages from GitHub Actions
-* ci: retire CircleCI and the Vercel deploy
-* feat: show the new avatar on the homepage
-* feat: add a new open graph logo and favicon
-* docs: refresh the about page with the current role and projects
-* docs: rename the repository to site
+- The game and every scene are drawn as often as the screen can show them, up to about 120 times a second, and slower devices get an even 60 or 30.
+- The terminal says in plain words who Airscript is, and its tables are larger and easier to read.
 
-**Full Changelog**: https://github.com/airscripts/site/compare/1.0.0...1.1.0
+### Fixed
 
-# 1.0.0
+- The game no longer stutters: animals are painted ahead of time, and only the part of the land that comes into sight is painted anew.
+- Everything moves by the same way in every picture, and smoke, sparks, and flames are no faster on a faster screen.
 
-## What's Changed
-* feat: add site homepage
+## [2.0.0] - 2026-12-31
 
-**Full Changelog**: https://github.com/airscripts/site/commits/1.0.0
+### Added
+
+- Pyro, a pyroraptor, in a landscape that moves, by day and by night.
+- The story in steps, from an egg to today.
+- Pyro Run at `/game`: seven lands and six bosses, trophies, a soundtrack, a shop, and a leaderboard.
+- A story to play in six chapters, up to the nest where the last egg hatches, with feathers to collect, a field guide, and keepsakes.
+- A terminal over the whole screen that answers questions about the site, with secret commands behind riddles.
+- Things to find for those who look around, and a count of what was found.
+- Services, values, common questions, every profile, and three ways to write, with an address that spam does not find.
+- The latest posts of the blog and dev.to, which arrive by themselves.
+- The Plume, a new logo, with icons, a picture beside every shared link, and pointers in the colors of dawn.
+- A sitemap, facts, and `llms.txt` for search engines and assistants.
+- A handbook that explains how the site is built, and a cover for the repository.
+
+### Changed
+
+- The site is built with Astro, in a new pixel look.
+- The repository is sorted into `site-web`, `site-assets`, and `site-handbook`.
+- Checks, builds, tests, and deployments run in workflows of their own.
+
+## [1.1.0] - 2026-12-19
+
+### Added
+
+- A new avatar on the homepage, a new favicon, and a new picture beside shared links.
+
+### Changed
+
+- GitHub Actions deploys the site to Cloudflare Pages.
+- The about page shows the current role and projects.
+- The repository is called `site`.
+
+### Removed
+
+- CircleCI and the deployment to Vercel.
+
+## [1.0.0] - 2023-08-12
+
+### Added
+
+- The homepage of the site.
+
+[Unreleased]: https://github.com/airscripts/site/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/airscripts/site/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/airscripts/site/compare/v1.1.0...v2.0.0
+[1.1.0]: https://github.com/airscripts/site/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/airscripts/site/commits/v1.0.0

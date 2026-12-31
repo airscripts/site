@@ -106,7 +106,7 @@ export class Eruption {
 
       drawFlame(view.brush, x, y, 1.2 * view.unit, time);
 
-      if (Math.random() < 0.8) {
+      if (Math.random() < 0.8 * view.pace) {
         particles.add({ x, y, speedX: 0, speedY: -0.1, size: 1, life: 0.3, color: "#ff9a2e" });
       }
     }
@@ -117,7 +117,7 @@ export class Eruption {
 
     drawFlame(view.brush, mouth.x - scale * 4, mouth.y, size * view.unit, time);
 
-    if (still || Math.random() >= 0.5) return;
+    if (still || Math.random() >= 0.5 * view.pace) return;
 
     particles.add({
       x: mouth.x,
