@@ -1,9 +1,11 @@
 import { type Hazard, isLobbed, isOverhead, widthOf } from "./bodies";
 import { type Boss, BOSSES, type Fight, planFight } from "./bosses";
+import { along, FIGURE_COUNT, figureAt } from "./figures";
 import { type Guest, type Happening, HAPPENINGS, type Spell } from "./happenings";
 import { breath, FULL_SPEED, leadOf, METER, roomOf, speedAt } from "./pace";
 import { randomFrom } from "./random";
-import { zoneAt } from "./zones";
+import { CHAPTERS, LENGTHS, roadFrom } from "./saga";
+import { ENDLESS, type Road, zoneAt } from "./zones";
 
 export const POWERS = [
   "egg",
@@ -15,6 +17,10 @@ export const POWERS = [
   "rex",
   "gold",
   "pack",
+  "wings",
+  "rain",
+  "tiny",
+  "burrow",
 ] as const;
 
 export type Power = (typeof POWERS)[number];
@@ -34,22 +40,8 @@ export interface Feather {
   above: number;
   /** Whether it lies where it takes some courage, and is worth more. */
   isGold?: boolean;
-}
-
-/** COUNT feathers on a line whose height changes with the way, each as far from the last one as all
- * the others, however steep the line is there. */
-export function along(count: number, apart: number, height: (far: number) => number): Feather[] {
-  const line: Feather[] = [{ kind: "feather", x: 0, above: height(0) }];
-
-  for (let far = 1; line.length < count; far += 1) {
-    const last = line.at(-1)!;
-
-    if (Math.hypot(far - last.x, height(far) - last.above) >= apart) {
-      line.push({ kind: "feather", x: far, above: height(far) });
-    }
-  }
-
-  return line;
+  /** Whether it comes down from the sky. */
+  falls?: true;
 }
 
 interface Gift {
@@ -73,12 +65,22 @@ interface Ember {
   above: number;
 }
 
-export type Thing = Obstacle | Feather | Gift | Visit | Ember;
+/** A giant feather, which one finds now and then and needs a flap to reach. */
+interface Legend {
+  kind: "legend";
+  x: number;
+  above: number;
+}
+
+export type Thing = Obstacle | Feather | Gift | Visit | Ember | Legend;
 
 /** The first boss comes at this meter, and the next ones so many meters after a fight, or up to that
  * many more. */
 const BOSSES_FROM = 900;
 const BOSS_BREAK = { least: 650, more: 500 };
+
+/** The first Legendary Feather lies this far, or up to so much further, and so do the next ones. */
+const LEGENDS = { first: 600, least: 1_000, more: 900 };
 
 /** Obstacles that follow each other in one breath, and from which meter on. */
 const PATTERNS: readonly { from: number; hazards: readonly Hazard[] }[] = [
@@ -99,6 +101,9 @@ const LANES = { over: 126, sky: 134, behind: 40, before: 40 };
 /** A shorter way to the next obstacle has no room for a second lane. */
 const OPEN_WAY = 230;
 
+/** So much of a way has no feathers of a figure, for the jumps at both ends. */
+const FREE = 150;
+
 /** Each comes once before any comes again. */
 function draw<Item>(bag: Item[], all: readonly Item[], random: () => number): Item {
   if (bag.length === 0) bag.push(...all);
@@ -114,6 +119,9 @@ export class Course {
   private readonly random: () => number;
   /** The bosses draw their own numbers. */
   private readonly fate: () => number;
+  /** Legendary Feathers draw their own as well. */
+  private readonly fortune: () => number;
+  readonly road: Road;
   private next = 520;
   private last: Hazard | undefined;
   private queue: Hazard[] = [];
@@ -126,15 +134,28 @@ export class Course {
   private readonly happenings: Happening[] = [];
   private readonly bosses: Boss[] = [];
   private bossAt = BOSSES_FROM;
+  private legendAt: number;
 
   constructor(
     seed: number,
     /** From 0 to 1: how much sooner powers come. */
     private readonly luck = 0,
+    /** The chapter of the story with which it begins, unless it has no end. */
+    private chapter?: number,
   ) {
     this.random = randomFrom(seed);
     this.fate = randomFrom(seed ^ 0x5eed);
-    this.giftAt = 240 * (1 - luck);
+    this.fortune = randomFrom(seed ^ 0xfea7);
+    this.road = chapter === undefined ? ENDLESS : roadFrom(chapter);
+
+    const from = chapter === undefined ? 0 : CHAPTERS[chapter]!.from;
+
+    this.next += from * METER;
+    this.spellAt += from;
+    this.giftAt = from + 240 * (1 - luck);
+    this.legendAt = from + LEGENDS.first + this.fortune() * LEGENDS.more;
+
+    if (chapter !== undefined) this.bossAt = from + LENGTHS.before;
   }
 
   spellIn(meters: number): Spell | undefined {
@@ -143,6 +164,29 @@ export class Course {
 
   fightIn(meters: number): Fight | undefined {
     return this.fights.findLast(({ from, to }) => from <= meters && meters < to);
+  }
+
+  /** The meter at which the story ends, once it is known. */
+  get home(): number {
+    return this.chapter === undefined ? Infinity : this.road.zones.at(-1)!.from + LENGTHS.valley;
+  }
+
+  /** In the story nobody gets past a boss: it is back soon, and the next land waits. */
+  repeat(meters: number) {
+    if (this.chapter === undefined) return;
+
+    this.chapter -= 1;
+    this.bossAt = meters + LENGTHS.again;
+    this.beginNext(Infinity);
+  }
+
+  /** Lets the land after the one of the last fight begin at FROM. */
+  private beginNext(from: number) {
+    const { zones } = this.road;
+    const left = CHAPTERS.length - this.chapter!;
+
+    // The lands that are left, and the valley behind them.
+    zones[zones.length - left - (from === Infinity ? 0 : 1)]!.from = from;
   }
 
   /** The things between where the last call ended and X. */
@@ -166,6 +210,9 @@ export class Course {
   private stretch(): Thing[] {
     const { next: x, random } = this;
     const meters = x / METER;
+
+    if (this.chapter !== undefined && meters > this.road.zones.at(-1)!.from - 20)
+      return this.rest();
 
     this.plan(meters);
 
@@ -204,12 +251,16 @@ export class Course {
   /** Lays out everything that lies on the way while a boss is there. */
   private challenge() {
     const { fate, random } = this;
-    const boss = draw(this.bosses, Object.keys(BOSSES) as Boss[], fate);
+    const { chapter } = this;
+    const boss =
+      chapter === undefined
+        ? draw(this.bosses, Object.keys(BOSSES) as Boss[], fate)
+        : CHAPTERS[chapter]!.boss;
 
     const { fight, throws, embers, gifts, end } = planFight(
       boss,
       this.next,
-      this.fights.length,
+      chapter ?? this.fights.length,
       fate,
     );
 
@@ -217,6 +268,15 @@ export class Course {
     this.next = end;
     this.last = throws.at(-1)!.hazard;
     this.bossAt = fight.to + BOSS_BREAK.least + fate() * BOSS_BREAK.more;
+
+    if (chapter !== undefined) {
+      this.chapter = chapter + 1;
+      this.beginNext(fight.to + LENGTHS.after);
+
+      this.bossAt =
+        this.chapter < CHAPTERS.length ? fight.to + LENGTHS.after + LENGTHS.before : Infinity;
+    }
+
     this.spellAt = Math.max(this.spellAt, fight.to + 80);
     this.giftAt = Math.max(this.giftAt, fight.to + 60);
 
@@ -279,7 +339,7 @@ export class Course {
     }
 
     // The same thing twice in a row is dull.
-    const plan = Object.entries(zoneAt(meters).hazards) as [Hazard, number][];
+    const plan = Object.entries(zoneAt(meters, this.road).hazards) as [Hazard, number][];
     const others = plan.filter(
       ([hazard]) => hazard !== this.last && !(isOverhead(hazard) && meters < 120),
     );
@@ -347,20 +407,33 @@ export class Course {
     // Close before it: whoever jumps late gets there.
     if (kind < 0.58) return row(x - widthOf(hazard) / 2 - LANES.before, 10, 2, true);
 
-    if (kind < 0.76 && isOpen) {
-      const middle = x + way / 2;
+    if (kind < 0.88 && isOpen) {
+      const figure = Math.floor(random() * FIGURE_COUNT);
 
-      return [...row(middle, 18, 3, false), ...row(middle + 12, LANES.sky, 2, true)];
+      return figureAt(figure, x + way / 2, x / METER, way - FREE);
     }
 
     return [];
+  }
+
+  /** In the valley nothing stands in the way any more. */
+  private rest(): Thing[] {
+    const { next: x, random } = this;
+    const figure = Math.floor(random() * FIGURE_COUNT);
+
+    this.next += 320;
+
+    return figureAt(figure, x, x / METER, 260);
   }
 
   private extras(x: number, meters: number): Thing[] {
     const { random } = this;
     const extras: Thing[] = [];
 
-    if (meters > this.giftAt) {
+    if (meters > this.legendAt) {
+      extras.push({ kind: "legend", x, above: LANES.sky + 6 });
+      this.legendAt = meters + LEGENDS.least + this.fortune() * LEGENDS.more;
+    } else if (meters > this.giftAt) {
       const above = 26 + random() * 34;
 
       extras.push({ kind: "gift", power: draw(this.powers, POWERS, random), x, above });

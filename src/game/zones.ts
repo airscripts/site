@@ -2,7 +2,7 @@ import type { Hazard } from "./bodies";
 
 export type ZoneName = "meadow" | "jungle" | "desert" | "pass" | "cave" | "fields" | "beyond";
 
-interface Zone {
+export interface Zone {
   name: ZoneName;
   title: string;
   /** The meter at which it begins. */
@@ -56,13 +56,18 @@ export const ZONES: readonly Zone[] = [
   },
 ];
 
-/** After the last zone the world begins again, but the speed stays. */
-export const LAP = 4_800;
+/** The lands in their order, and after how many meters the world begins again. The speed stays. */
+export interface Road {
+  zones: readonly Zone[];
+  lap: number;
+}
 
-export const lapAt = (meters: number) => Math.floor(meters / LAP);
+export const ENDLESS: Road = { zones: ZONES, lap: 4_800 };
 
-export function zoneAt(meters: number): Zone {
-  const into = Math.max(0, meters) % LAP;
+export const lapAt = (meters: number, { lap }: Road = ENDLESS) => Math.floor(meters / lap);
 
-  return ZONES.findLast(({ from }) => from <= into)!;
+export function zoneAt(meters: number, { zones, lap }: Road = ENDLESS): Zone {
+  const into = Math.max(0, meters) % lap;
+
+  return zones.findLast(({ from }) => from <= into)!;
 }

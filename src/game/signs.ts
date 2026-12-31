@@ -240,6 +240,87 @@ export function token(power: Power): SpritePart[] {
         "gold",
       ),
     ],
+    wings: [
+      sign(
+        rounded([
+          [X - 1, y + 5],
+          [X - 7, y + 1],
+          [X - 7.5, y - 6],
+          [X - 3, y - 3],
+        ]),
+        "white",
+        "left",
+      ),
+      sign(
+        rounded([
+          [X + 1, y + 5],
+          [X + 7, y + 1],
+          [X + 7.5, y - 6],
+          [X + 3, y - 3],
+        ]),
+        "white",
+        "right",
+      ),
+    ],
+    rain: [
+      [X - 4, y - 3],
+      [X + 1, y + 3],
+      [X + 5, y - 4],
+    ].map(([x, drop], index) =>
+      sign(
+        tube([
+          [x! + 1.4, drop! - 3, 1],
+          [x!, drop!, 2],
+          [x! - 1, drop! + 2.6, 1.2],
+        ]),
+        "body",
+        `drop ${index}`,
+      ),
+    ),
+    tiny: [
+      sign(
+        polygon([
+          [X - 7.5, y - 4],
+          [X - 2.4, y],
+          [X - 7.5, y + 4],
+        ]),
+        "wing",
+        "left",
+      ),
+      sign(
+        polygon([
+          [X + 7.5, y - 4],
+          [X + 2.4, y],
+          [X + 7.5, y + 4],
+        ]),
+        "wing",
+        "right",
+      ),
+      sign(oval(X, y, 1.4, 1.8), "body", "dot"),
+    ],
+    burrow: [
+      sign(
+        polygon([
+          [X - 1.8, y - 7],
+          [X + 1.8, y - 7],
+          [X + 1.8, y - 1.5],
+          [X + 5, y - 1.5],
+          [X, y + 4],
+          [X - 5, y - 1.5],
+          [X - 1.8, y - 1.5],
+        ]),
+        "fire",
+        "arrow",
+      ),
+      sign(
+        tube([
+          [X - 6, y + 6.4, 1.2],
+          [X + 6, y + 6.4, 1.2],
+        ]),
+        "stone",
+        "ground",
+      ),
+    ],
     pack: [
       sign(oval(X - 3.4, y + 1.6, 3, 4), "shell", "one"),
       sign(oval(X + 3.6, y - 0.4, 3, 4), "shell", "two"),

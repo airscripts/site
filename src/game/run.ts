@@ -1,11 +1,15 @@
 import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, liftOf, POSES, sized } from "./bodies";
 import { type Boss, type Fight, SPOILS } from "./bosses";
-import { along, Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
+import { Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
 import { type Stage, stageAt } from "./growth";
+import { along } from "./figures";
 import { type Guest, GUESTS, type Happening } from "./happenings";
+import { noise } from "../world/math";
 import { feathersFor, Hatching } from "./hatching";
 import { METER, speedAt, WAKES } from "./pace";
 import { emptyKit, extraSeconds, type Kit, luckOf } from "./shop";
+import { CHAPTERS } from "./saga";
+import { worthAt, type Worth } from "./worth";
 import { lapAt, zoneAt, type ZoneName } from "./zones";
 
 /** The rules move on in steps of this many seconds, so they are the same on every screen. */
@@ -48,7 +52,20 @@ const POWER_SECONDS: Record<Power, number> = {
   rex: 7,
   gold: 8,
   pack: 20,
+  wings: 9,
+  rain: 7,
+  tiny: 10,
+  burrow: 9,
 };
+
+/** With Free Flight Pyro flaps on and on, but never leaves the picture. */
+const CEILING = 128;
+
+/** In a Feather Rain: seconds between two of them, from where and how fast they fall, how far ahead,
+ * and where they come to rest. */
+const RAIN = { every: 0.15, above: 190, speed: 120, near: 90, far: 430, low: 14 };
+
+const TINY = 0.55;
 
 const MAGNET_REACH = 150;
 const DASH_SPEED = 1.55;
@@ -108,7 +125,10 @@ export type Event =
   | { kind: "power"; power: Power }
   | { kind: "grown"; stage: Stage }
   | { kind: "boss" | "attack" | "rage" | "beaten" | "escaped"; boss: Boss }
-  | { kind: "ember"; x: number; above: number }
+  | { kind: "ember" | "legend"; x: number; above: number }
+  | { kind: "worth"; worth: Worth }
+  | { kind: "chapter"; chapter: number }
+  | { kind: "back" | "home" }
   | { kind: "end"; hazard: Hazard };
 
 /** Feathers in the place of something at X. */
@@ -165,6 +185,12 @@ export class Run {
   victories = 0;
   cleanVictories = 0;
 
+  /** How many Legendary Feathers Pyro found, and how often one brought Pyro back. */
+  legends = 0;
+  revived = 0;
+  /** Whether the story ended well. */
+  isHome = false;
+
   things: Thing[] = [];
 
   /** The seconds that each power still has. */
@@ -201,14 +227,23 @@ export class Run {
   private youth = 0;
   private inRide = 0;
   private inRex = 0;
+  private worth = worthAt(0);
+  private rained = 0;
+  private readonly start: number;
 
   constructor(
     readonly seed: number,
     private readonly kit: Kit = emptyKit(),
+    /** The chapter of the story in which it begins, unless it has no end. */
+    readonly chapter?: number,
   ) {
     const { levels, supplies } = kit;
 
-    this.course = new Course(seed, luckOf(levels));
+    this.course = new Course(seed, luckOf(levels), chapter);
+    this.start = chapter === undefined ? 0 : CHAPTERS[chapter]!.from;
+    this.x = this.start * METER;
+    this.stage = stageAt(this.start);
+    this.worth = worthAt(this.start);
     this.isPacked = supplies.phoenix;
 
     this.taken = Object.values(supplies).filter(Boolean).length;
@@ -222,12 +257,27 @@ export class Run {
     return POWER_SECONDS[power] + extraSeconds(power, this.kit.levels);
   }
 
+  /** How far Pyro ran in this run. */
   get meters() {
-    return Math.floor(this.x / METER);
+    return Math.floor(this.place - this.start);
+  }
+
+  /** The meter of the road, which is the same for everybody who is there. */
+  private get place() {
+    return this.x / METER;
+  }
+
+  get road() {
+    return this.course.road;
   }
 
   get lap() {
-    return lapAt(this.x / METER);
+    return lapAt(this.place, this.road);
+  }
+
+  /** Whether Pyro runs below the ground, where nothing hurts. */
+  get isBelow() {
+    return this.ducking && this.powers.has("burrow");
   }
 
   /** What comes over the land right now. */
@@ -290,14 +340,16 @@ export class Run {
 
   /** From 0, just hatched, to 1, grown. */
   get growth() {
-    return stageAt(this.meters).age * this.recovery;
+    return stageAt(this.place).age * this.recovery;
   }
 
   /** How large Pyro is, compared with a grown one. */
   get size() {
     if (this.powers.has("rex")) return REX_SIZE;
 
-    return YOUTH.size + (stageAt(this.meters).size - YOUTH.size) * this.recovery;
+    const grown = YOUTH.size + (stageAt(this.place).size - YOUTH.size) * this.recovery;
+
+    return this.powers.has("tiny") ? grown * TINY : grown;
   }
 
   /** How warm the egg is that waits for a fall, from 0 to 1. */
@@ -340,6 +392,8 @@ export class Run {
     this.x += this.speed * time;
     this.drift(time);
     if (this.powers.has("gold")) this.gild(events);
+    if (this.powers.has("rain")) this.rain();
+    this.fallDown(time);
     this.things.push(...this.course.until(this.x + AHEAD));
     if (this.fight && !this.boss) this.loot(this.fight);
     this.meet(events);
@@ -357,6 +411,8 @@ export class Run {
         // Coming out of it right in front of a rock would not be fair.
         if (power === "dash" || power === "rex") this.mercy = MERCY;
         if (power === "ride") this.mercy = MERCY * 1.6;
+        // Whoever is below comes up wherever that is, and whoever was small may stand close to something.
+        if (power === "tiny" || (power === "burrow" && this.ducking)) this.mercy = MERCY;
 
         if (power === "pack") {
           if (this.chicks === CHICKS) this.families += 1;
@@ -392,7 +448,7 @@ export class Run {
       this.flapped = false;
       this.glideLeft = GLIDE_SECONDS;
       events.push({ kind: "jump" });
-    } else if (!this.grounded && pressed && !this.flapped) {
+    } else if (!this.grounded && pressed && this.canFlap) {
       this.rise = Math.max(this.rise, FLAP);
       this.wished = 0;
       this.flapped = true;
@@ -427,6 +483,10 @@ export class Run {
       events.push({ kind: "land" });
       if (this.powers.has("rex")) this.quake(events);
     }
+  }
+
+  private get canFlap() {
+    return !this.flapped || (this.powers.has("wings") && this.height < CEILING);
   }
 
   /** On a ptero the buttons mean up and down. */
@@ -501,6 +561,40 @@ export class Run {
     });
   }
 
+  /** Lets feathers come down ahead of Pyro. */
+  private rain() {
+    if (this.seconds < this.rained + RAIN.every) return;
+
+    this.rained = this.seconds;
+
+    const ahead = RAIN.near + noise(Math.round(this.seconds * 100)) * (RAIN.far - RAIN.near);
+
+    this.things.push({ kind: "feather", x: this.x + ahead, above: RAIN.above, falls: true });
+  }
+
+  private fallDown(time: number) {
+    for (const thing of this.things) {
+      if (thing.kind !== "feather" || !thing.falls) continue;
+
+      thing.above = Math.max(RAIN.low, thing.above - RAIN.speed * time);
+    }
+  }
+
+  /** A Legendary Feather brings Pyro back after the end, small and with a free way ahead. */
+  revive(): Event[] {
+    if (!this.over || this.isHome) return [];
+
+    this.over = false;
+    this.endedBy = undefined;
+    this.revived += 1;
+    this.settle();
+    this.youth = YOUTH.seconds;
+    this.mercy = YOUTH.mercy;
+    this.rise = HOP;
+
+    return [{ kind: "back" }];
+  }
+
   /** An egg stands still, and so does the land around it. */
   private hatch(egg: Hatching, input: Input): Event[] {
     const pressed = input.jump && !this.held;
@@ -549,7 +643,11 @@ export class Run {
 
         if (thing.kind === "gift") this.take(thing.power, events);
         else if (thing.kind === "guest") this.greet(thing.guest, thing, events);
-        else if (thing.kind === "ember") {
+        else if (thing.kind === "legend") {
+          this.legends += 1;
+          this.build(6);
+          events.push({ kind: "legend", x: thing.x, above: thing.above });
+        } else if (thing.kind === "ember") {
           if (this.boss) this.strike(this.boss, thing.x, thing.above, events);
         } else this.gather(thing, events);
       }
@@ -597,7 +695,7 @@ export class Run {
   }
 
   private face(obstacle: Obstacle, gone: Set<Thing>, events: Event[]) {
-    if (this.riding) return;
+    if (this.riding || this.isBelow) return;
 
     const { x, hazard } = obstacle;
     const across = x - this.x;
@@ -679,7 +777,13 @@ export class Run {
       this.warmed += 1;
     }
 
+    this.settle();
+  }
+
+  /** Nothing goes on after a fall, and nothing stands close. */
+  private settle() {
     this.powers.clear();
+    this.chicks = 0;
     this.combo = 0;
     this.youth = 0;
     this.height = 0;
@@ -695,13 +799,16 @@ export class Run {
   }
 
   private gather({ x, above, isGold = false }: Feather, events: Event[]) {
-    const worth = isGold ? GOLD_WORTH : 1;
+    const warmth = (isGold ? GOLD_WORTH : 1) * (this.chicks > 0 ? 2 : 1);
+    const worth = (isGold ? GOLD_WORTH : 1) * worthAt(x / METER).worth;
     const points = 5 * worth * this.multiplier;
     const count = worth * (this.chicks > 0 ? 2 : 1);
 
     this.bareMeters ??= this.meters;
     this.feathers += count;
-    this.warming += count;
+
+    // Richer feathers are no warmer, or no run would ever end.
+    this.warming += warmth;
 
     if (this.riding) {
       this.inRide += count;
@@ -757,22 +864,41 @@ export class Run {
 
   /** Tells where Pyro has come to. */
   private travel(events: Event[]) {
-    const stage = stageAt(this.meters);
+    const { place, road } = this;
+    const stage = stageAt(place);
 
     if (stage !== this.stage) {
       this.stage = stage;
       events.push({ kind: "grown", stage });
     }
 
-    const zone = zoneAt(this.x / METER).name;
+    const worth = worthAt(place);
+
+    if (worth !== this.worth) {
+      this.worth = worth;
+      events.push({ kind: "worth", worth });
+    }
+
+    const zone = zoneAt(place, road).name;
 
     if (zone !== this.zone) {
       this.zone = zone;
       this.zones.add(zone);
-      if (this.x > METER) events.push({ kind: "zone", zone });
+
+      const chapter =
+        this.chapter === undefined ? -1 : CHAPTERS.findIndex((one) => one.zone === zone);
+
+      if (chapter >= 0) events.push({ kind: "chapter", chapter });
+      else if (this.meters > 0) events.push({ kind: "zone", zone });
     }
 
     this.meetBoss(events);
+
+    if (place >= this.course.home) {
+      this.isHome = true;
+      this.over = true;
+      events.push({ kind: "home" });
+    }
 
     const { happening } = this;
 
@@ -789,7 +915,10 @@ export class Run {
 
     if (fight === this.fight) return this.provoke(events);
 
-    if (this.boss) events.push({ kind: "escaped", boss: this.boss });
+    if (this.boss) {
+      this.course.repeat(this.place);
+      events.push({ kind: "escaped", boss: this.boss });
+    }
 
     this.fight = fight;
     this.thrown = 0;

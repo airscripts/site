@@ -1,7 +1,7 @@
 import { DAWN, mixColors, NIGHT, type Tones, withSides } from "../world/palette";
 import type { Mood as Light, Shade } from "../world/view";
 import type { ZoneName } from "./zones";
-import { LAP, zoneAt, ZONES } from "./zones";
+import { ENDLESS, type Road, zoneAt } from "./zones";
 
 /** What makes a place look like itself. */
 interface Look {
@@ -177,12 +177,13 @@ function shadeOf(zone: ZoneName, isNight: boolean): Shade {
 let known: { key: string; mood: Mood } | undefined;
 
 /** How the land looks after so many METERS, in a run that began at night or not. */
-export function moodAt(meters: number, isNight: boolean): Mood {
-  const into = meters % LAP;
-  const zone = zoneAt(meters);
-  const index = ZONES.indexOf(zone);
-  const isFirst = index === 0 && meters < LAP;
-  const before = ZONES[(index + ZONES.length - 1) % ZONES.length]!;
+export function moodAt(meters: number, isNight: boolean, road: Road = ENDLESS): Mood {
+  const { zones, lap } = road;
+  const into = meters % lap;
+  const zone = zoneAt(meters, road);
+  const index = zones.indexOf(zone);
+  const isFirst = index === 0 && meters < lap;
+  const before = zones[(index + zones.length - 1) % zones.length]!;
   const amount = isFirst ? 1 : Math.min(1, (into - zone.from) / TURN);
   const key = `${zone.name} ${isNight} ${amount}`;
 
@@ -221,9 +222,13 @@ interface Spot {
 }
 
 /** The place that begins soon and the one before it, so that both can be painted ahead of time. */
-export function nextAt(meters: number, isNight: boolean): (Spot & { now: Spot }) | undefined {
+export function nextAt(
+  meters: number,
+  isNight: boolean,
+  road: Road = ENDLESS,
+): (Spot & { now: Spot }) | undefined {
   const [now, next] = [meters, meters + SOON].map((at): Spot => {
-    const zone = zoneAt(at).name;
+    const zone = zoneAt(at, road).name;
 
     return { zone, shade: shadeOf(zone, isNight) };
   });

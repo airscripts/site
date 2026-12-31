@@ -1,7 +1,13 @@
 import type { Power } from "./course";
 
+/** How much longer one step makes a power last, in seconds. The others stay as they are, so the shop
+ * stays short. */
+const LONGER = { magnet: 2, dash: 0.6, slow: 1, double: 2, ride: 0.8, rex: 0.8, gold: 1 };
+
+type Lasting = keyof typeof LONGER;
+
 /** What stays once it is bought, step by step. */
-export type Upgrade = Exclude<Power, "egg" | "pack"> | "luck";
+export type Upgrade = Lasting | "luck";
 
 /** What is used up by the next Endless Run. */
 export type Supply = "egg" | "start" | "phoenix";
@@ -10,9 +16,6 @@ interface Offer {
   name: string;
   text: string;
 }
-
-/** How much longer one step makes a power last, in seconds. */
-const LONGER = { magnet: 2, dash: 0.6, slow: 1, double: 2, ride: 0.8, rex: 0.8, gold: 1 };
 
 export const UPGRADES: Record<Upgrade, Offer & { prices: readonly number[] }> = {
   magnet: {
@@ -73,8 +76,10 @@ export const emptyKit = (): Kit => ({
   supplies: { egg: false, start: false, phoenix: false },
 });
 
+const isLasting = (power: Power): power is Lasting => power in LONGER;
+
 export const extraSeconds = (power: Power, levels: Levels) =>
-  power === "egg" || power === "pack" ? 0 : LONGER[power] * levels[power];
+  isLasting(power) ? LONGER[power] * levels[power] : 0;
 
 /** From 0 to 1: how much sooner powers come. */
 export const luckOf = (levels: Levels) => levels.luck * 0.12;

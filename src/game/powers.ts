@@ -10,4 +10,8 @@ export const POWER_NAMES: Record<Power, { name: string; text: string }> = {
   rex: { name: "Rex Mode", text: "Huge. Each landing shakes the ground." },
   gold: { name: "Golden Touch", text: "Turns what is ahead into feathers." },
   pack: { name: "The Pack", text: "Two chicks double your feathers." },
+  wings: { name: "Free Flight", text: "Flap as often as you like." },
+  rain: { name: "Feather Rain", text: "They fall from the sky." },
+  tiny: { name: "Tiny Pyro", text: "Half as large, and hard to hit." },
+  burrow: { name: "Burrow", text: "Duck to run below the ground." },
 };

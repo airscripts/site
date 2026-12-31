@@ -14,7 +14,9 @@ import {
   widthOf,
 } from "./bodies";
 import { type Boss, BOSSES, HEALTH, healthOf, planFight, SPOILS } from "./bosses";
-import { along, Course, type Obstacle, type Thing } from "./course";
+import { Course, type Obstacle, type Power, type Thing } from "./course";
+import { along, FIGURE_COUNT, figureAt } from "./figures";
+import { CHAPTERS } from "./saga";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
 import { feathersFor, Hatching } from "./hatching";
@@ -22,7 +24,7 @@ import { breath, METER, speedAt } from "./pace";
 import { dayOf, seedOf } from "./random";
 import { type Event, GOLD_WORTH, type Input, Run, TICK } from "./run";
 import { emptyKit } from "./shop";
-import { LAP, zoneAt, ZONES } from "./zones";
+import { ENDLESS, zoneAt, ZONES } from "./zones";
 
 const REST: Input = { jump: false, duck: false };
 
@@ -100,7 +102,13 @@ const GROWN = 1_100;
 /** Takes everything off the way of RUN, now and later. */
 function clear(run: Run) {
   Object.assign(run, {
-    course: { until: () => [], spellIn: () => undefined, fightIn: () => undefined },
+    course: {
+      until: () => [],
+      spellIn: () => undefined,
+      fightIn: () => undefined,
+      road: ENDLESS,
+      home: Infinity,
+    },
     things: [],
   });
 
@@ -178,8 +186,8 @@ describe("a course", () => {
 
     // Written out for the same reason as the first obstacles.
     expect(fights.slice(0, 2).map(({ boss, from }) => [boss, Math.round(from)])).toEqual([
-      ["anky", 942],
-      ["ptera", 2456],
+      ["anky", 950],
+      ["ptera", 2465],
     ]);
     expect(new Set(first.map(({ boss }) => boss)).size).toBe(first.length);
     expect(fights.slice(0, 4).map(({ health }) => health)).toEqual([9, 11, 13, 13]);
@@ -219,7 +227,13 @@ describe("a course", () => {
 
         // Only this fight is on the way.
         Object.assign(run, {
-          course: { until: () => [], spellIn: () => undefined, fightIn: () => fight },
+          course: {
+            until: () => [],
+            spellIn: () => undefined,
+            fightIn: () => fight,
+            road: ENDLESS,
+            home: Infinity,
+          },
         });
         run.things = [
           ...throws.map(({ hazard, x }): Thing => ({ kind: "hazard", hazard, x })),
@@ -310,7 +324,16 @@ describe("a course", () => {
           Math.abs(thing.x - x) < widthOf(thing.hazard) / 2 + 40 + 12 + 1,
       );
 
-      expect(above > 120 || isClose, `${x} at ${above}`).toBe(true);
+      // In the middle of a ring or a diamond, which one meets only by a jump that nothing asks for.
+      const isFramed =
+        things.filter(
+          (thing) =>
+            thing.kind === "feather" &&
+            !thing.isGold &&
+            Math.hypot(thing.x - x, thing.above - above) < 40,
+        ).length >= 8;
+
+      expect(above > 120 || isClose || isFramed, `${x} at ${above}`).toBe(true);
     }
   });
 
@@ -767,12 +790,12 @@ describe("a run", () => {
 
   it("comes through every zone in turn, and begins again", () => {
     const run = new Run(3);
-    const zones = play(run, LAP + 10, plan).flatMap((event) =>
+    const zones = play(run, ENDLESS.lap + 10, plan).flatMap((event) =>
       event.kind === "zone" ? [event.zone] : [],
     );
 
     expect(zones).toEqual([...ZONES.slice(1).map(({ name }) => name), "meadow"]);
-    expect([run.lap, zoneAt(LAP + 400).name]).toEqual([1, "jungle"]);
+    expect([run.lap, zoneAt(ENDLESS.lap + 400).name]).toEqual([1, "jungle"]);
   });
 
   it("takes nothing twice that came together with a fall", () => {
@@ -1014,5 +1037,173 @@ describe("a boss", () => {
     for (let thrown = 0; thrown < HEALTH.first; thrown += 1) catchEmber(run);
 
     expect([run.victories, run.cleanVictories]).toEqual([1, 0]);
+  });
+});
+
+describe("the story", () => {
+  const STEPS = 60 * 60 * 20;
+
+  /** Whether RUN comes to the end of the story, however often a boss comes back. */
+  function finish(run: Run): Event[] {
+    const events: Event[] = [];
+
+    for (let step = 0; step < STEPS * 2 && !run.over; step += 1) {
+      events.push(...run.step(hunt(run)));
+    }
+
+    return events;
+  }
+
+  it("has the same lands and bosses in the same order, up to its end", { timeout: 30_000 }, () => {
+    const run = new Run(1, undefined, 0);
+    const events = finish(run);
+
+    const told = events.flatMap<number | Boss>((event) =>
+      event.kind === "chapter" ? [event.chapter] : event.kind === "beaten" ? [event.boss] : [],
+    );
+
+    expect(run.isHome, `${run.meters} m, ${run.endedBy}`).toBe(true);
+    expect(told).toEqual(CHAPTERS.flatMap(({ boss }, index) => [index, boss]));
+    expect(events.at(-1)?.kind).toBe("home");
+  });
+
+  it("can begin with each chapter", { timeout: 60_000 }, () => {
+    for (const [chapter, { from, zone }] of CHAPTERS.entries()) {
+      const run = new Run(1, undefined, chapter);
+
+      run.step(REST);
+      expect([run.zone, run.meters], `${from}`).toEqual([zone, 0]);
+      finish(run);
+      expect(run.isHome, `chapter ${chapter}, ${run.meters} m, ${run.endedBy}`).toBe(true);
+    }
+  });
+
+  it("lets nobody get past a boss", () => {
+    const run = new Run(1, undefined, 0);
+    const events: Event[] = [];
+
+    // Never goes for an ember on purpose, and nothing hurts.
+    while (run.meters < 6_000) {
+      run.things = run.things.filter(({ kind }) => kind !== "hazard" && kind !== "ember");
+      events.push(...run.step(REST));
+    }
+
+    const bosses = events.flatMap((event) => (event.kind === "boss" ? [event.boss] : []));
+
+    expect(bosses.length).toBeGreaterThan(3);
+    expect(new Set(bosses)).toEqual(new Set([CHAPTERS[0]!.boss]));
+    expect(run.zone).toBe(CHAPTERS[0]!.zone);
+  });
+});
+
+describe("a figure of feathers", () => {
+  it("has the same space between neighbors, and fits its place", () => {
+    for (let index = 0; index < FIGURE_COUNT; index += 1) {
+      for (const meters of [0, 2_500, 7_000]) {
+        // The golden one in the middle of a ring stands for itself.
+        const figure = figureAt(index, 1_000, meters, 260).filter(({ isGold }) => !isGold);
+
+        expect(figure.length, `${index}`).toBeGreaterThan(4);
+
+        for (const one of figure) {
+          const spaces = figure
+            .filter((other) => other !== one)
+            .map((other) => Math.hypot(other.x - one.x, other.above - one.above));
+
+          expect(Math.abs(one.x - 1_000), `${index}`).toBeLessThanOrEqual(131);
+          expect(one.above, `${index}`).toBeGreaterThan(8);
+          expect(one.above, `${index}`).toBeLessThan(120);
+
+          expect(Math.min(...spaces), `${index} at ${meters}`).toBeGreaterThan(25);
+          expect(Math.min(...spaces), `${index} at ${meters}`).toBeLessThan(29.5);
+        }
+      }
+    }
+  });
+});
+
+describe("a feather", () => {
+  it("is worth more the further it lies, but no warmer", () => {
+    for (const [from, worth] of [
+      [500, 1],
+      [1_500, 2],
+      [7_000, 5],
+    ] as const) {
+      const run = clear(new Run(1));
+
+      run.x = from * METER;
+      run.step(REST);
+      run.things = [{ kind: "feather", x: run.x + 10, above: 20 }];
+
+      const before = run.warmth;
+
+      run.step(REST);
+
+      expect(run.feathers, `${from}`).toBe(worth);
+      expect(run.warmth - before).toBeCloseTo(1 / 120, 5);
+    }
+  });
+
+  it("of legend brings Pyro back once a run is over", () => {
+    const run = alone("rock", 60);
+
+    play(run, 100, () => REST);
+    expect(run.over).toBe(true);
+
+    expect(run.revive()).toEqual([{ kind: "back" }]);
+    expect([run.over, run.endedBy, run.revived]).toEqual([false, undefined, 1]);
+    expect(run.isSafe).toBe(true);
+    expect(run.revive()).toEqual([]);
+  });
+});
+
+describe("the later powers", () => {
+  const withPower = (power: Power, hazard: Obstacle["hazard"] = "rock", at = 200) => {
+    const run = alone(hazard, at);
+
+    run.powers.set(power, run.secondsOf(power));
+
+    return run;
+  };
+
+  it("lets Pyro flap on and on, but not out of sight", () => {
+    const run = withPower("wings", "rock", 5_000);
+
+    let flaps = 0;
+    let highest = 0;
+
+    for (let step = 0; step < 240; step += 1) {
+      const events = run.step({ jump: step % 20 < 10, duck: false });
+
+      flaps += events.filter(({ kind }) => kind === "flap").length;
+      highest = Math.max(highest, run.height);
+    }
+
+    expect(flaps).toBeGreaterThan(5);
+    expect(highest).toBeLessThan(170);
+  });
+
+  it("lets feathers fall down to where Pyro runs", () => {
+    const run = withPower("rain", "rock", 90_000);
+
+    play(run, 60, () => REST);
+    expect(run.feathers).toBeGreaterThan(8);
+  });
+
+  it("makes Pyro so small that less hits", () => {
+    const run = withPower("tiny", "rock", 5_000);
+
+    expect(run.size).toBeLessThan(0.6);
+  });
+
+  it("lets Pyro duck under everything, but not run through it", () => {
+    const below = withPower("burrow");
+    const above = withPower("burrow");
+
+    play(below, 20, () => ({ jump: false, duck: true }));
+    play(above, 20, () => REST);
+
+    expect(below.over).toBe(false);
+    expect(above.endedBy).toBe("rock");
   });
 });
