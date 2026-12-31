@@ -31,7 +31,10 @@ const OUTLINE = 5;
 const WIDTH = 104;
 const HEIGHT = 66;
 const ROOM = 18;
-const FEET = 62;
+
+/** The ground on that stage, and its middle. */
+export const FEET = 62;
+export const CENTER = WIDTH / 2;
 
 export interface SpritePart {
   material: Material;

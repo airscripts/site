@@ -136,7 +136,7 @@ export function startGame() {
     countdown = 0;
 
     hud.begin(others);
-    hud.announce(START);
+    hud.notices.tell(START);
     enter("running");
     stage.focus({ preventScroll: true });
     say("Go!");
@@ -168,7 +168,7 @@ export function startGame() {
 
     won.push(...achievements.filter(({ id }) => book.achievements.includes(id) && !told.has(id)));
 
-    hud.hideToast();
+    hud.hideNotice();
     menus.refresh();
     enter("over");
 
@@ -190,31 +190,33 @@ export function startGame() {
 
     switch (event.kind) {
       case "power":
-        hud.announce(ofPower(event.power));
+        hud.notices.tell(ofPower(event.power));
         break;
       case "spell":
-        hud.announce(ofSpell(event.spell), true);
+        hud.notices.warn(ofSpell(event.spell));
         break;
       case "zone":
-        hud.announce(ofZone(event.zone));
+        hud.notices.tell(ofZone(event.zone));
         break;
       case "guest":
-        hud.announce(ofGuest(event.guest));
+        hud.notices.tell(ofGuest(event.guest));
         break;
       case "saved":
-        hud.announce(BROKEN);
+        hud.notices.tell(BROKEN);
         break;
       case "fallen":
-        hud.insist(TAP);
-        say("You fell, and the lava is coming. Press Jump again and again to hatch your egg.");
+        hud.notices.insist(TAP);
+        say(
+          "You fell, and the lava is coming. Hold Jump, or press it again and again, to hatch your egg.",
+        );
         break;
       case "hatched":
-        hud.insist();
-        hud.announce(hatched(event.feathers), true);
+        hud.notices.insist();
+        hud.notices.warn(hatched(event.feathers));
         say("The egg hatched. Run!");
         break;
       case "end":
-        hud.insist();
+        hud.notices.insist();
         break;
     }
   };
@@ -235,7 +237,7 @@ export function startGame() {
     keep({ ...book, achievements: [...book.achievements, ...fresh.map(({ id }) => id)] });
     sounds.play("award");
 
-    for (const award of fresh) hud.announce(ofAward(award));
+    for (const award of fresh) hud.notices.tell(ofAward(award));
   };
 
   /** The combo adds voices to the tune, and the speed of the run hurries it a little. */

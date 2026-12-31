@@ -1,4 +1,6 @@
 ---
+import "../styles/hud.css";
+import "../styles/sheets.css";
 import "../styles/game.css";
 
 import Base from "../layouts/Base.astro";
@@ -7,8 +9,8 @@ import { POWER_NAMES } from "../game/powers";
 import { SUPPLIES, UPGRADES } from "../game/shop";
 
 const SWITCHES = [
-  { id: "sound", name: "Sound", text: "Jumps, feathers, and crashes." },
-  { id: "music", name: "Music", text: "One tune for each land." },
+  { id: "sound", name: "Sound", text: "Everything you hear." },
+  { id: "music", name: "Music", text: "A tune for each land. Needs Sound." },
   { id: "easy", name: "Easy Pace", text: "A fifth slower. Records count." },
   { id: "calm", name: "Less Motion", text: "The land stands still." },
 ];
@@ -16,7 +18,7 @@ const SWITCHES = [
 /** It is no power, but one wants to read about it in the same place. */
 const WARM_EGG = {
   name: "Warm Egg",
-  text: "100 feathers warm the egg on your back. Fall, and it hatches if you tap faster than the lava.",
+  text: "Feathers warm the egg on your back. Fall with a warm one, and it hatches if you tap or hold before the lava is there.",
 };
 
 /** What a key, or a finger, does. */

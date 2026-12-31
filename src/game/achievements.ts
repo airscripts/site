@@ -201,7 +201,7 @@ const feats: readonly Achievement[] = [
   {
     id: "rex",
     name: "Rextinction",
-    text: "Break ten things in one Rex Mode.",
+    text: "Break ten things in one Rex Mode. Bigger Bones help.",
     isMet: (run) => run.bestRex >= 10,
   },
   {

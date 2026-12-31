@@ -1,14 +1,14 @@
 import { paintIcon } from "./icons";
-import { type Notice, WARM } from "./notices";
+import { type Notice, Notices, WARM } from "./notices";
 import { find, put, show } from "./page";
 import { POWER_NAMES } from "./powers";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
 
-const TOAST_SECONDS = 2.6;
-
 /** What one reads while Pyro runs. */
 export class Hud {
+  readonly notices = new Notices();
+
   private readonly score = find("score");
   private readonly rival = find("rival");
   private readonly rank = find("rank");
@@ -29,12 +29,8 @@ export class Hud {
   private ahead: Entry | undefined;
   /** The score of the one who was passed last, where the chase of the next one begins. */
   private passedAt = 0;
-  private waiting: Notice[] = [];
   private shown: Notice | undefined;
-  private left = 0;
   private isWarm = false;
-  /** What stays until it is done. */
-  private urgent: Notice | undefined;
 
   constructor() {
     for (const canvas of document.querySelectorAll<HTMLCanvasElement>("#hud [data-icon]")) {
@@ -47,39 +43,18 @@ export class Hud {
     this.ahead = nextRival(others, 0);
     this.passedAt = 0;
     this.showRival();
-    this.waiting = [];
-    this.left = 0;
     this.isWarm = false;
-    this.urgent = undefined;
-    this.display(undefined);
+    this.hideNotice();
   }
 
-  /** Shows NOTICE for a moment, after what came before it, or at once when it is a WARNING. */
-  announce(notice: Notice, warning = false) {
-    if (!warning) this.waiting.push(notice);
-    else {
-      this.waiting.unshift(notice);
-      this.left = 0;
-    }
-  }
-
-  /** Shows NOTICE until it is called again, without one. */
-  insist(notice?: Notice) {
-    this.urgent = notice;
-    this.left = 0;
-  }
-
-  /** Shows NUMBER large, or nothing any more. */
+  /** Shows NUMBER large, or nothing any more. What the pause interrupted is told again. */
   countDown(number: number) {
-    // What the pause interrupted is told again.
-    if (this.left > 0 && this.shown) this.waiting.unshift(this.shown);
-
-    this.left = 0;
+    this.notices.interrupt();
     this.display(number > 0 ? { look: "call", title: String(number) } : undefined);
   }
 
-  hideToast() {
-    this.left = 0;
+  hideNotice() {
+    this.notices.clear();
     this.display(undefined);
   }
 
@@ -102,7 +77,7 @@ export class Hud {
     // The egg fills with color from below.
     this.warmth.style.clipPath = `inset(${((1 - run.warmth) * 100).toFixed(0)}% 0 0)`;
 
-    if (run.warmth === 1 && !this.isWarm) this.announce(WARM);
+    if (run.warmth === 1 && !this.isWarm) this.notices.tell(WARM);
     this.isWarm = run.warmth === 1;
 
     this.combo.hidden = run.multiplier === 1;
@@ -110,7 +85,7 @@ export class Hud {
     this.comboTime.style.scale = `${run.comboTime.toFixed(2)} 1`;
 
     this.showPowers(run);
-    this.showToast(step);
+    this.display(this.notices.pass(step));
   }
 
   private showRival() {
@@ -153,26 +128,16 @@ export class Hud {
     });
   }
 
-  private showToast(step: number) {
-    if (this.urgent) return this.display(this.urgent);
-
-    this.left -= step;
-
-    if (this.left > 0) return;
-
-    const next = this.waiting.shift();
-
-    this.left = next ? TOAST_SECONDS : 0;
-    this.display(next);
-  }
-
   private display(notice: Notice | undefined) {
     if (notice === this.shown || (notice && notice.title === this.shown?.title)) return;
 
     this.shown = notice;
-    this.toast.hidden = notice === undefined;
 
-    if (!notice) return;
+    if (!notice) {
+      this.toast.hidden = true;
+
+      return;
+    }
 
     this.toast.dataset.look = notice.look;
     put(this.title, notice.title);
@@ -185,10 +150,9 @@ export class Hud {
   }
 }
 
-/** Lets what moves in ELEMENT come in anew, also right after the last time. */
+/** Lets ELEMENT come in anew, also right after the last time: what was hidden moves again. */
 function replay(element: HTMLElement) {
-  for (const motion of element.getAnimations({ subtree: true })) {
-    motion.cancel();
-    motion.play();
-  }
+  element.hidden = true;
+  void element.offsetWidth;
+  element.hidden = false;
 }

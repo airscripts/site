@@ -1,0 +1,375 @@
+/* The sheets. */
+
+.sheet {
+  width: min(100% - 1.5rem, 38rem);
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 1.25rem clamp(1rem, 4vw, 1.75rem);
+  border: var(--pixel) solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: rgb(18 7 38 / 70%);
+}
+
+.sheet form {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  float: right;
+}
+
+.shut {
+  position: relative;
+  width: var(--control);
+  height: var(--control);
+  border: var(--pixel) solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.shut i {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: 25%;
+  width: 50%;
+  height: 3px;
+  background: var(--text);
+  rotate: 45deg;
+}
+
+.shut i + i {
+  rotate: -45deg;
+}
+
+.game fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--control);
+  padding: 0 0.875rem;
+  border: var(--pixel) solid var(--line);
+  font: 0.875rem/1.2 var(--font-mono);
+  cursor: pointer;
+}
+
+.choice label:has(:checked) {
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.choice label:has(:disabled) {
+  border-style: dashed;
+  color: var(--soft);
+  cursor: not-allowed;
+}
+
+.choice label:has(:focus-visible) {
+  outline: var(--pixel) solid var(--hot);
+  outline-offset: var(--pixel);
+}
+
+.game input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--hot);
+}
+
+.game input:focus-visible {
+  outline: 0;
+}
+
+.board {
+  margin-top: 1rem;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.625rem;
+  border-bottom: 2px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.board b {
+  font: 1.5rem/1 var(--font-pixel);
+}
+
+.board .place {
+  font: 0.875rem/1 var(--font-mono);
+}
+
+.board .own {
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The shop. */
+
+.purse {
+  margin-bottom: 1.25rem;
+}
+
+.purse b {
+  font: 2.25rem/1 var(--font-pixel);
+}
+
+.offers {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.625rem;
+  margin: 0.625rem 0 1.25rem;
+}
+
+.offers li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem;
+  border: var(--pixel) solid var(--line);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.offers h4 {
+  margin: 0;
+  font: 700 1rem/1.4 var(--font-mono);
+}
+
+.rungs {
+  display: flex;
+  gap: 4px;
+  margin: 0.375rem 0 0.625rem;
+}
+
+.rungs i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+}
+
+.rungs .on {
+  background: var(--hot);
+}
+
+.price {
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: var(--control);
+  margin-top: auto;
+  padding: 0.25rem min(0.875rem, 5%);
+  overflow-wrap: anywhere;
+  border: var(--pixel) solid var(--line);
+  background: var(--yellow);
+  color: var(--ink);
+  font: 700 0.875rem/1.2 var(--font-mono);
+  cursor: pointer;
+}
+
+.price[aria-disabled="true"] {
+  border-style: dashed;
+  background: none;
+  color: var(--soft);
+  cursor: not-allowed;
+}
+
+.game .feathers {
+  margin-top: 1rem;
+}
+
+.feathers legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font: 700 1.125rem/1.3 var(--font-mono);
+}
+
+.awards {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+.awards li {
+  padding: 0.75rem 0.875rem;
+  border: var(--pixel) dashed var(--field);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.awards h3 {
+  margin-bottom: 0.25rem;
+}
+
+.awards .met {
+  border: var(--pixel) solid var(--line);
+  background: var(--tint);
+}
+
+.awards .gift,
+.awards .done {
+  margin-top: 0.375rem;
+  font: 700 0.8125rem/1.4 var(--font-mono);
+}
+
+.switches {
+  clear: both;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.switches li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 2px solid var(--rule);
+  line-height: 1.35;
+}
+
+.switches label {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The whole row can be pressed. */
+.switches label::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.switches b {
+  display: block;
+  font: 700 1rem/1.4 var(--font-mono);
+}
+
+.switches span {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.game .switches input {
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 1.75rem;
+  border: 2px solid var(--line);
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.switches input::before {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 1.125rem;
+  background: var(--line);
+  content: "";
+}
+
+.switches input:checked {
+  background: var(--yellow);
+}
+
+.switches input:checked::before {
+  inset: 3px 3px 3px auto;
+  background: var(--ink);
+}
+
+.switches li:has(:focus-visible) {
+  outline: var(--pixel) solid var(--hot);
+  outline-offset: var(--pixel);
+}
+
+/* Without the colors of the page the place of the knob still tells on from off. */
+@media (forced-colors: active) {
+  .switches input::before,
+  .switches input:checked::before {
+    background: ButtonText;
+  }
+}
+
+.legend {
+  margin: 0;
+}
+
+.legend div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0 0.75rem;
+  padding: 0.375rem 0;
+  border-bottom: 2px solid var(--rule);
+}
+
+.legend dd {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* The colors of each plumage, as on Pyro: back, legs, and feathers. */
+#plumages label::after {
+  content: "";
+  width: 1.5rem;
+  height: 0.875rem;
+  background: linear-gradient(90deg, var(--back) 0 34%, var(--legs) 0 67%, var(--quills) 0);
+}
+
+[data-plumage="dawn"] {
+  --back: #ff5c9f;
+  --legs: #5f36a4;
+  --quills: #ffc93c;
+}
+
+[data-plumage="midnight"] {
+  --back: #4f78dd;
+  --legs: #7f8fd0;
+  --quills: #a9dcff;
+}
+
+[data-plumage="ember"] {
+  --back: #f2643a;
+  --legs: #7a2a48;
+  --quills: #ffd447;
+}
+
+[data-plumage="moss"] {
+  --back: #6bb657;
+  --legs: #6d4833;
+  --quills: #ffe06a;
+}
+
+[data-plumage="legend"] {
+  --back: #ffd447;
+  --legs: #d23683;
+  --quills: #ffe9f3;
+}

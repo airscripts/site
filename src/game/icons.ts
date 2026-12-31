@@ -1,9 +1,10 @@
 import { oval, polygon } from "../world/shapes";
-import { drawSprite, type SpritePart } from "../world/sprite";
+import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
 import type { Hazard } from "./bodies";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
-import { feather, guestParts, paintHazard, token } from "./hazards";
+import { paintHazard } from "./hazards";
+import { feather, guestParts, token } from "./signs";
 
 /** What stands beside a message, drawn like everything on the way. */
 export type Icon =
@@ -15,13 +16,12 @@ export type Icon =
   | { kind: "egg" };
 
 /** The size of an icon in pixels. The page shows each of them larger. */
-export const ICON = 36;
+const ICON = 36;
 
 const MIDDLE = ICON / 2;
 
-/** The middle of the stage of a sprite, and the ground on it. */
-const X = 52;
-const Y = 62;
+const X = CENTER;
+const Y = FEET;
 
 /** A gold medal on a ribbon, with a feather. */
 const medal = (): SpritePart[] => [

@@ -173,7 +173,7 @@ test("an egg from the shop gives a second life to whoever taps", async ({ page }
   await remember(page, { ...BOOK, supplies: { phoenix: true } });
   await page.goto("/game/");
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(page.locator("#toast")).toContainText("Tap To Hatch!", { timeout: 20_000 });
+  await expect(page.locator("#toast")).toContainText("Tap Or Hold!", { timeout: 20_000 });
 
   for (let tap = 0; tap < 9; tap += 1) await page.keyboard.press("Space", { delay: 40 });
 

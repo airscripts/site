@@ -1,15 +1,15 @@
 import { Landscape } from "../world/landscape";
 import { clamp } from "../world/math";
-import type { Plumage } from "../world/raptor/skins";
 import { FLIES } from "./bodies";
 import { METER, type Obstacle } from "./course";
 import { pixelFont } from "./font";
-import { feather, GUEST_FRAMES, guestParts, token } from "./hazards";
 import { moodAt } from "./moods";
 import { Lava } from "./lava";
 import type { Event, Run } from "./run";
+import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
-import { Sprites, STRIDES } from "./sprites";
+import { feather, GUEST_FRAMES, guestParts, token } from "./signs";
+import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
 import { zoneAt } from "./zones";
 
@@ -20,36 +20,8 @@ const HIGH = 158;
 /** Larger pictures take longer to paint than one frame lasts. */
 const LARGEST = 1.5;
 
-/** How far one turn of the legs carries, in units. */
-const TURN = 92;
-
-/** How far the tail reaches behind Pyro, in units. */
-const TAIL = 88;
-
-/** How often something flashes in a second: more than three times could hurt somebody. */
-const SIGNALS = 2.5;
-
-/** How far behind Pyro the chicks run, in units. */
-const CHICKS_BEHIND = [48, 82];
-
-/** How large the picture of a young one is, compared with its body: it is stout. */
-const STOUT = 1.2;
-
 /** From how far away a stone of the volcano is seen to fall. */
 const FALL = 185;
-
-interface Look {
-  time: number;
-  plumage: Plumage;
-  /** Whether the run begins at night. */
-  dark: boolean;
-  /** Whether the visitor asked for less motion: then only what matters moves. */
-  calm: boolean;
-  /** Whether Pyro waits for the run to begin. */
-  waiting: boolean;
-  /** Whether Pyro poses for a picture, whatever just happened. */
-  posing?: boolean;
-}
 
 /** Draws a run in the landscape of the site. */
 export class Scene {
@@ -58,9 +30,9 @@ export class Scene {
   private readonly sprites = new Sprites();
   private readonly scenery = new Scenery();
   private readonly lava = new Lava();
+  private readonly pyro = new Pyro(this.sprites);
   private scale = 1;
   private shaken = 0;
-  private way: { x: number; height: number }[] = [];
   private flashes: { x: number; y: number; text: string; age: number; sum: number }[] = [];
 
   constructor(
@@ -271,7 +243,7 @@ export class Scene {
       this.lava.draw(view, scale, calm ? 0 : time);
     }
 
-    this.drawPyro(run, { time, plumage, dark, calm, waiting, posing });
+    this.pyro.draw(run, { time, plumage, dark, calm, waiting, posing }, { view, scale, stand });
     landscape.drawInFront(stand, 26 * scale, time);
 
     if (!calm || happening === "fog") {
@@ -335,172 +307,6 @@ export class Scene {
       brush.color = color;
       brush.dot(x - wide, ground - Math.round(tall / 2) + 1, wide * 2, tall);
     }
-  }
-
-  private drawPyro(run: Run, look: Look) {
-    const { time, calm, posing = false } = look;
-    const { scale, stand } = this;
-    const { context, ground, brush } = this.landscape.view;
-    const feet = ground + 1 - (posing ? 0 : run.height * scale);
-
-    if (posing) return this.drawRaptor(run, look, feet);
-    if (run.hatching) return this.drawFallen(run, time, calm);
-
-    if (run.powers.has("dash")) this.drawFlames(feet, time);
-    this.follow(run, look);
-
-    if (run.isSpared && !calm && (time * SIGNALS) % 1 < 0.35) return;
-
-    if (run.riding) {
-      this.sprites.mount(context, stand + 6 * scale, feet + 8 * scale, Math.floor(time * 11) % 4);
-    }
-
-    this.drawRaptor(run, look, run.riding ? feet - 20 * scale : feet);
-
-    if (run.powers.has("magnet")) {
-      const radius = ((time * 1.4) % 1) * 46;
-
-      brush.color = "#ffe57e";
-
-      for (let angle = 0; angle < Math.PI * 2; angle += 0.3) {
-        const x = stand + Math.cos(angle) * (58 - radius) * scale;
-
-        brush.dot(x, feet - (28 + Math.sin(angle) * (46 - radius)) * scale);
-      }
-    }
-  }
-
-  /** The egg that Pyro carried. It moves more and more, while the lava comes. */
-  private drawFallen(run: Run, time: number, calm: boolean) {
-    const { crack } = run.hatching!;
-    const { stand } = this;
-    const { context, ground, night } = this.landscape.view;
-    const isEager = !calm && !run.over;
-    const tilt = isEager ? Math.round(Math.sin(time * 9) * (1 + crack * 2)) * 0.06 : 0;
-
-    this.sprites.egg(context, stand, ground + 1, { crack, tilt, night, size: 1.15 });
-  }
-
-  /** The chicks run where Pyro was a moment ago, so they jump a moment later. */
-  private follow(run: Run, { time, plumage }: Look) {
-    const { scale, stand } = this;
-    const { context, ground, night } = this.landscape.view;
-
-    if (run.x < (this.way.at(-1)?.x ?? 0)) this.way = [];
-
-    this.way.push({ x: run.x, height: run.riding ? 0 : run.height });
-    this.way = this.way.filter(({ x }) => x > run.x - 120);
-
-    for (const behind of CHICKS_BEHIND.slice(0, run.chicks)) {
-      const then = this.way.find(({ x }) => x >= run.x - behind)!;
-      const frame = Math.floor((time * 26 + behind) % STRIDES);
-      const pose = {
-        age: 0,
-        stride: 1,
-        phase: (frame / STRIDES) * Math.PI * 2,
-        shell: behind > 60,
-      };
-      const feet = ground + 1 - then.height * scale;
-
-      this.sprites.raptor(context, stand - behind * scale, feet, `chick ${frame}`, pose, {
-        night,
-        plumage,
-        size: 0.46,
-        shelled: false,
-      });
-    }
-  }
-
-  private drawRaptor(run: Run, { time, plumage, waiting, posing }: Look, feet: number) {
-    const { sprites, scale, stand } = this;
-    const { context, night } = this.landscape.view;
-    const { growth } = run;
-    const isYoung = growth < 1 && !posing;
-    const shelled = run.powers.has("egg") && !posing;
-    const size = posing ? 1 : isYoung ? run.size * STOUT : run.size;
-    const look = { night, plumage, size, shelled };
-    const worn = { age: posing ? 1 : growth, shell: shelled || (isYoung && growth === 0) };
-
-    // It rides on the back, where the feathers keep it warm.
-    if (run.warmth === 1 || posing) {
-      const low = run.ducking || run.riding ? 30 : 41;
-
-      sprites.egg(context, stand - 8 * size * scale, feet - low * size * scale, {
-        crack: 0,
-        tilt: -0.24,
-        night,
-        size: 0.5 * size,
-      });
-    }
-
-    if (posing) {
-      const pose = { phase: 1.1, stride: 1, jaw: 0.5, look: 0.3 };
-
-      sprites.raptor(context, stand, feet, "pose", pose, look);
-    } else if (run.riding) {
-      const wind = Math.floor(time * 6) % 4;
-      const pose = { ...worn, stride: 0.2, crouch: 0.8, look: 0.3, sway: (wind / 4) * Math.PI * 2 };
-
-      sprites.raptor(context, stand, feet, `ride ${wind}`, pose, look);
-    } else if (run.over) {
-      const pose = {
-        ...worn,
-        stride: 0,
-        jaw: 0.8,
-        look: -0.4,
-        flap: 0.5,
-        blink: true,
-        crouch: 0.2,
-      };
-
-      sprites.raptor(context, stand, feet, "over", pose, look);
-    } else if (waiting) {
-      const breath = Math.floor(time * 5) % 20;
-      const pose = { stride: 0, sway: (breath / 20) * Math.PI * 2, look: 0.4, blink: breath === 3 };
-
-      sprites.raptor(context, stand, feet, `rest ${breath}`, pose, look);
-    } else if (run.grounded) {
-      const frame = Math.floor(((run.x / (TURN * run.size)) % 1) * STRIDES);
-      const pose = {
-        ...worn,
-        phase: (frame / STRIDES) * Math.PI * 2,
-        stride: 1,
-        crouch: run.ducking ? 1 : 0,
-        look: run.ducking ? 0.2 : 0,
-      };
-
-      sprites.raptor(context, stand, feet, `run ${frame} ${run.ducking}`, pose, look);
-    } else {
-      const isRising = run.rise > 0;
-      const wing = run.gliding || isRising ? Math.floor(time * 14) % 4 : 4;
-      const pose = {
-        ...worn,
-        phase: isRising ? 0.8 : 2.2,
-        stride: 0.7,
-        flap: run.gliding ? 0.75 + (wing % 2) * 0.25 : [0.2, 0.55, 0.9, 0.55, 0.3][wing]!,
-        jaw: run.gliding ? 0.3 : 0,
-      };
-
-      const name = `air ${isRising} ${run.gliding} ${wing}`;
-
-      sprites.raptor(context, stand, feet, name, pose, look);
-    }
-  }
-
-  private drawFlames(feet: number, time: number) {
-    const { scale, stand } = this;
-    const { brush } = this.landscape.view;
-
-    ["#ffffff", "#ffd447", "#ff9a2e", "#e8503a"].forEach((color, index) => {
-      brush.color = color;
-
-      for (let lick = 0; lick < 4; lick += 1) {
-        const wave = Math.sin(time * 26 + lick * 1.9 + index);
-        const x = stand - (14 + index * 13 + wave * 5) * scale;
-
-        brush.dot(x, feet - (14 + lick * 9 + wave * 3) * scale, 14 * scale, (6 - index) * scale);
-      }
-    });
   }
 
   private drawFlashes(step: number) {

@@ -66,7 +66,7 @@ const RIDE = { up: 215, down: 240, rest: 50, turn: 1500, low: 12, high: 88, spee
 const TRAIL = { apart: 62, most: 30, from: 220 };
 
 /** How large Pyro is in Rex Mode, and how far a landing shakes the ground. */
-const REX_SIZE = 1.5;
+export const REX_SIZE = 1.5;
 const QUAKE = 340;
 
 /** How near something has to come until the Golden Touch reaches it. */
@@ -272,7 +272,7 @@ export class Run {
   }
 
   /** Whether Pyro breaks what is in the way. */
-  private get isStrong() {
+  get isStrong() {
     return this.powers.has("dash") || this.powers.has("rex");
   }
 
@@ -477,7 +477,7 @@ export class Run {
         else this.gather(thing.x, thing.above, events);
       }
 
-      if (this.over || this.hatching) return;
+      if (this.over || this.hatching) break;
     }
 
     if (gone.size > 0) this.things = this.things.filter((thing) => !gone.has(thing));
@@ -656,6 +656,7 @@ export class Run {
     this.bareMeters ??= this.meters;
     this.met.add(guest);
     this.feathers += GUESTS[guest].feathers;
+    this.warming += GUESTS[guest].feathers;
     this.build(6);
     events.push({ kind: "guest", guest, x, above });
   }

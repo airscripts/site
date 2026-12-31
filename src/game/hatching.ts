@@ -1,7 +1,7 @@
 /** So many taps break the shell, or holding for as many seconds. Whoever only holds still makes it,
  * so nobody has to be quick with their fingers. */
 const TAPS = 9;
-const HOLDING = 3;
+const HOLDING = 2;
 
 /** How long it takes the lava to reach the egg, in seconds. */
 const WARM = 4;

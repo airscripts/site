@@ -1,0 +1,370 @@
+/* What one reads while running: the score on the right, and what just happened on the left. */
+.hud {
+  --edge: 2px;
+  --around:
+    var(--edge) 0 #1d1238, calc(var(--edge) * -1) 0 #1d1238, 0 var(--edge) #1d1238,
+    0 calc(var(--edge) * -1) #1d1238, var(--edge) var(--edge) #1d1238,
+    calc(var(--edge) * -1) var(--edge) #1d1238, var(--edge) calc(var(--edge) * -1) #1d1238,
+    calc(var(--edge) * -1) calc(var(--edge) * -1) #1d1238;
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: "toast effects tally pause" auto / minmax(0, 1fr) auto auto auto;
+  align-content: start;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) 0
+    max(0.75rem, env(safe-area-inset-left));
+  color: #ffffff;
+  font: 0.8125rem/1.3 var(--font-mono);
+  pointer-events: none;
+}
+
+/* The score and the chase of whoever is next on the leaderboard. */
+.tally {
+  display: grid;
+  grid-area: tally;
+  justify-items: end;
+  gap: 0.375rem;
+}
+
+.score {
+  color: var(--yellow);
+  font: min(3rem, 14svh, 15vw) / 0.8 var(--font-pixel);
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    var(--around),
+    0 6px #1d1238;
+}
+
+.loot {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.loot canvas {
+  display: block;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.loot b {
+  font: 1.5rem/1 var(--font-pixel);
+  text-shadow: var(--around);
+}
+
+.nest-egg {
+  position: relative;
+}
+
+/* The cold egg stands behind the warm one, which grows over it. */
+.nest-egg canvas:first-child {
+  filter: brightness(0.3) saturate(0.6);
+}
+
+.nest-egg canvas + canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.rival {
+  display: grid;
+  grid-template-columns: auto minmax(6.5rem, auto);
+  border: var(--pixel) solid #1d1238;
+  background: #1d1238;
+}
+
+.rank {
+  display: grid;
+  grid-row: span 2;
+  place-content: center;
+  min-width: 2.25rem;
+  padding: 0 0.375rem 0.125rem;
+  background: var(--yellow);
+  color: #1d1238;
+  font: 1.25rem/1 var(--font-pixel);
+}
+
+.rival p {
+  padding: 0.25rem 0.5rem 0.3125rem;
+  font: 1.125rem/1 var(--font-pixel);
+}
+
+.chase {
+  display: block;
+  height: 6px;
+  background: #4b2e78;
+}
+
+/* Steps like the pixels of the land. */
+.chase i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #ff85b7 0 6px, #ff5fa0 0 12px);
+  scale: 0 1;
+  transform-origin: left;
+}
+
+/* What works right now, and for how long. */
+.effects {
+  display: flex;
+  grid-area: effects;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.powers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.powers canvas {
+  display: block;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.powers i,
+.combo i {
+  display: block;
+  height: 6px;
+  margin-top: 0.125rem;
+  border: 1px solid #1d1238;
+  background: var(--yellow);
+  transform-origin: left;
+}
+
+.combo b {
+  display: block;
+  color: #ff85b7;
+  font: 2.25rem/1 var(--font-pixel);
+  text-shadow: var(--around);
+}
+
+.tool {
+  display: flex;
+  grid-area: pause;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: var(--control);
+  height: var(--control);
+  border: var(--pixel) solid #ffffff;
+  background: var(--deepest);
+  color: #ffffff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.tool i {
+  width: 5px;
+  height: 15px;
+  background: currentcolor;
+}
+
+/* What just happened: letters on the sky, with an edge like those on the shared picture. It stays in
+ * the corner behind Pyro, because one looks ahead. */
+.toast {
+  display: flex;
+  grid-area: toast;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  justify-self: start;
+  max-width: 24rem;
+}
+
+/* The score needs the first row for itself. */
+@container game (max-width: 44rem) {
+  .hud {
+    grid-template:
+      "effects tally pause" auto
+      "toast toast toast" auto / minmax(0, 1fr) auto auto;
+  }
+}
+
+/* A call in the middle comes only while nothing moves. */
+.toast[data-look="call"] {
+  position: absolute;
+  grid-area: auto;
+  top: 34%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  translate: -50%;
+  text-align: center;
+}
+
+.hud:has([data-look="call"]:not([hidden])) :is(.effects, .rival) {
+  visibility: hidden;
+}
+
+.toast canvas,
+.won canvas {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.toast canvas {
+  width: 36px;
+  height: 36px;
+}
+
+.toast b {
+  display: block;
+  color: var(--yellow);
+  font: 1.5rem/1 var(--font-pixel);
+  text-shadow: var(--around);
+}
+
+.toast[data-look="call"] b {
+  font-size: clamp(2rem, 7cqi, 3.5rem);
+}
+
+.toast span {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.0625rem 0.5rem 0.125rem;
+  background: #1d1238;
+  font: 0.8125rem/1.4 var(--font-mono);
+}
+
+/* What one has won comes as a card, so it is never taken for something on the way. */
+.toast[data-look="card"] {
+  position: relative;
+  overflow: hidden;
+  padding: 0.375rem 1rem 0.5rem 0.5rem;
+  border: var(--pixel) solid var(--yellow);
+  background: #1d1238;
+  box-shadow: 6px 6px 0 rgb(18 7 38 / 60%);
+}
+
+.toast[data-look="card"] b {
+  font-size: 1.5rem;
+  text-shadow: none;
+}
+
+/* A light runs over the card once. */
+.toast[data-look="card"]::after {
+  position: absolute;
+  inset: 0 auto 0 -4rem;
+  width: 2rem;
+  background: rgb(255 255 255 / 28%);
+  content: "";
+  transform: skewX(-20deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game:not([data-calm]) .toast {
+    animation: slide 0.28s steps(5) backwards;
+  }
+
+  .game:not([data-calm]) .toast canvas {
+    animation: hop 0.5s steps(6) 0.2s backwards;
+  }
+
+  .game:not([data-calm]) .toast[data-look="card"] {
+    animation-name: drop;
+  }
+
+  .game:not([data-calm]) .toast[data-look="card"]::after {
+    animation: shine 0.7s steps(14) 0.35s backwards;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game:not([data-calm]) .rival {
+    animation: pass 0.36s steps(4);
+  }
+}
+
+@keyframes pass {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-3rem);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4rem);
+  }
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shine {
+  to {
+    left: 100%;
+  }
+}
+
+/* A low screen has no room for a second row. */
+@container game (min-width: 20rem) and (max-height: 13rem) {
+  .hud {
+    grid-template: "toast effects tally pause" auto / minmax(0, 1fr) auto auto auto;
+  }
+}
+
+/* Many powers at once stay in few rows. */
+@container game (max-width: 24rem) {
+  .powers {
+    gap: 0.25rem;
+  }
+
+  .powers canvas {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Very large letters on a small screen: only what one needs now, so the course stays in sight. */
+@container game (max-width: 14rem) or (max-height: 13rem) {
+  .rival,
+  .loot,
+  .powers {
+    display: none;
+  }
+
+  .score {
+    font-size: 1.5rem;
+  }
+
+  .toast canvas,
+  .toast span {
+    display: none;
+  }
+
+  .toast b,
+  .toast[data-look="card"] b {
+    font-size: 1.25rem;
+  }
+}
+
+/* On a phone that lies on its side the height is what is short. */
+@media (max-height: 28rem) and (min-width: 34rem) {
+  .loot canvas {
+    width: 24px;
+    height: 24px;
+  }
+
+  .toast[data-look="call"] {
+    top: 14%;
+  }
+}

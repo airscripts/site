@@ -28,8 +28,8 @@ export const BROKEN = sky("Phew!");
 
 export const TAP: Notice = {
   look: "call",
-  title: "Tap To Hatch!",
-  text: "Before the lava is here",
+  title: "Tap Or Hold!",
+  text: "Hatch before the lava is here",
 };
 
 export const hatched = (feathers: number) =>
@@ -61,3 +61,59 @@ export const ofAward = ({ name }: Achievement): Notice => ({
   title: name,
   icon: { kind: "medal" },
 });
+
+/** How long one message stays, in seconds. */
+const STAYS = 2.6;
+
+/** What is told while Pyro runs: one message after the other. */
+export class Notices {
+  private shown: Notice | undefined;
+  private waiting: Notice[] = [];
+  private left = 0;
+  private urgent: Notice | undefined;
+
+  clear() {
+    this.shown = undefined;
+    this.waiting = [];
+    this.left = 0;
+    this.urgent = undefined;
+  }
+
+  /** Tells NOTICE after what came before it. */
+  tell(notice: Notice) {
+    this.waiting.push(notice);
+  }
+
+  /** Tells NOTICE at once, and then again what it interrupted. */
+  warn(notice: Notice) {
+    this.interrupt();
+    this.waiting.unshift(notice);
+  }
+
+  /** Tells NOTICE until it is called again, without one. */
+  insist(notice?: Notice) {
+    this.interrupt();
+    this.urgent = notice;
+  }
+
+  interrupt() {
+    if (this.shown && this.left > 0) this.waiting.unshift(this.shown);
+
+    this.shown = undefined;
+    this.left = 0;
+  }
+
+  /** Lets SECONDS pass and gives what is to be read now. */
+  pass(seconds: number): Notice | undefined {
+    if (this.urgent) return this.urgent;
+
+    this.left -= seconds;
+
+    if (this.left <= 0) {
+      this.shown = this.waiting.shift();
+      this.left = this.shown ? STAYS : 0;
+    }
+
+    return this.shown;
+  }
+}

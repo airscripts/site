@@ -16,10 +16,8 @@ const BELOW = 6;
 /** Steps between day and night. Each needs its own pictures. */
 const NIGHTS = 6;
 
-/** Pictures for one turn of the legs. */
-export const STRIDES = 20;
-
-/** So many pictures stay. At the largest size they take about 36 MB. */
+/** So many pictures stay. At the largest size they take about 36 MB, and up to twice as much while
+ * most of them show a very large Pyro. */
 const KEPT = 200;
 
 interface Look {
@@ -58,10 +56,17 @@ export class Sprites {
     ground: number,
     name: string,
     pose: Pose,
-    { night, plumage, size, shelled }: Look,
+    look: Look,
   ) {
-    const step = Math.round(night * NIGHTS);
+    const { raptor, shell } = this.prepare(name, pose, look);
 
+    if (shell) this.copy(context, x, ground, shell, look.size);
+    this.copy(context, x, ground, raptor, look.size);
+  }
+
+  /** Paints what is not there yet, without showing it. */
+  prepare(name: string, pose: Pose, { night, plumage, size, shelled }: Look) {
+    const step = Math.round(night * NIGHTS);
     const known = `${name} ${size.toFixed(2)} ${pose.shell}`;
 
     const raptor = this.picture(`raptor ${known} ${plumage} ${step}`, size, (inner, place) => {
@@ -71,15 +76,13 @@ export class Sprites {
       });
     });
 
-    if (shelled) {
-      const shell = this.picture(`shell ${known}`, size, (inner, { feet }) => {
-        paintShell(inner, raptor, feet, this.scale);
-      });
+    if (!shelled) return { raptor };
 
-      this.copy(context, x, ground, shell, size);
-    }
+    const shell = this.picture(`shell ${known}`, size, (inner, { feet }) => {
+      paintShell(inner, raptor, feet, this.scale);
+    });
 
-    this.copy(context, x, ground, raptor, size);
+    return { raptor, shell };
   }
 
   egg(

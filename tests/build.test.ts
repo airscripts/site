@@ -33,6 +33,24 @@ test("every file that a page names is there", () => {
   }
 });
 
+test("every page has the motion it names, and none for those who asked for less", () => {
+  for (const page of pages) {
+    const html = read(page);
+    const known = new Set([...html.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name));
+
+    const named = [...html.matchAll(/animation(?:-name)?:([^;}]+)/g)].flatMap(([, value]) =>
+      [...value!.matchAll(/(?:^|[\s,])([a-z][\w-]*)(?![\w(.-])/g)].map(([, word]) => word!),
+    );
+
+    const words =
+      /^(?:none|both|forwards|backwards|infinite|alternate|ease.*|linear|(?:step-)?(?:end|start)|s|ms|important)$/;
+    const missing = named.filter((name) => !words.test(name) && !known.has(name));
+
+    expect(missing, page).toEqual([]);
+    expect(html, page).toMatch(/prefers-reduced-motion:\s*reduce/);
+  }
+});
+
 test("a page stays small, so it is there at once on a slow phone", () => {
   for (const page of pages) {
     const size = gzipSync(read(page)).length;

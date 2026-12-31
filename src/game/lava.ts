@@ -28,10 +28,18 @@ const LAYERS = [
 /** The lava that comes after Pyro. It only follows: what is on the way ends a run, and the lava shows
  * how much time an egg has left. */
 export class Lava {
-  private front = NOWHERE;
+  /** How far it has come, in units from the left edge. */
+  front = NOWHERE;
+  private run: Run | undefined;
 
   /** Moves on by SECONDS, where Pyro stands STAND units from the left edge. */
   follow(run: Run, seconds: number, stand: number) {
+    // Each run begins ahead of it, wherever the last one ended.
+    if (run !== this.run) {
+      this.run = run;
+      this.front = NOWHERE;
+    }
+
     if (run.hatching) {
       this.front = NEAR + (stand - 24 - NEAR) * (1 - run.hatching.hope);
       if (!run.over) return;
@@ -43,7 +51,7 @@ export class Lava {
       return;
     }
 
-    const isOutrun = run.powers.has("dash") || run.riding || run.powers.has("rex");
+    const isOutrun = run.isStrong || run.riding;
     const wanted =
       run.zone === "beyond" ? NOWHERE : isOutrun ? OUTRUN : run.growth < 1 ? NEARER : NEAR;
 
