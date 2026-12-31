@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+
+import { IS_OFFLINE } from "../offline/switch";
 
 const read = (path: string) => readFileSync(`dist/${path}`, "utf8");
 
@@ -150,4 +152,39 @@ test("every page has a title of its own and a picture for shared links", () => {
 
     expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1200, 630]);
   }
+});
+
+describe.runIf(IS_OFFLINE)("what is saved in a browser", () => {
+  const fileOf = (path: string) => `${path.slice(1)}${path.endsWith("/") ? "index.html" : ""}`;
+
+  const savedFiles = () =>
+    JSON.parse(read("sw.js").match(/^const FILES = (.+);$/m)![1]!) as string[];
+
+  test("holds every page", () => {
+    const built = pages.filter((page) => page !== "404.html").sort();
+    const saved = savedFiles().filter((path) => path.endsWith("/"));
+
+    expect(saved.map(fileOf).sort()).toEqual(built);
+  });
+
+  test("holds everything that these pages load", () => {
+    const saved = savedFiles();
+
+    for (const page of saved.filter((path) => path.endsWith("/"))) {
+      const html = read(fileOf(page));
+
+      const loaded = [
+        ...html.matchAll(/\/_astro\/[\w./-]+/g),
+        ...html.matchAll(/(?<=src="|url\(["']?)\/[^"')]+/g),
+      ];
+
+      for (const [file] of loaded) expect(saved, page).toContain(file);
+    }
+  });
+
+  test("stays small", () => {
+    const sizes = savedFiles().map((path) => gzipSync(readFileSync(`dist/${fileOf(path)}`)).length);
+
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(400 * 1024);
+  });
 });

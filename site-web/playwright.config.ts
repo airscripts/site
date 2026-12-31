@@ -9,6 +9,8 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4175",
     trace: "on-first-retry",
+    // What is saved in the browser would answer instead of what a test wants to see.
+    serviceWorkers: "block",
   },
   // Astro moves `preview` to the background when it detects an agent; --ignore-lock keeps it in
   // the foreground, where Playwright can manage it, wherever the tests run.

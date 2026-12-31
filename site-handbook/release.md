@@ -50,6 +50,9 @@ Run the Release workflow by hand with the version before, `v2.0.0` or later. The
 tag a new version before 05:17 UTC, when the daily build brings the newest version back. When that is too
 soon, turn the Release workflow off on the Actions page until the new version is ready.
 
+Browsers keep a saved copy of the site since 2.1.0. When that is what went wrong, going back does not remove
+it: see how to switch it off in [Architecture](architecture.md#without-a-connection).
+
 When it has to be quicker, choose an earlier deployment on the Cloudflare Pages dashboard and roll back to
 it. The same daily build ends that, too.
 

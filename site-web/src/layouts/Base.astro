@@ -92,8 +92,10 @@ const factsText = JSON.stringify({ "@context": "https://schema.org", ...facts })
 
     <script>
       import { startShortcut } from "../scripts/doors";
+      import { startOffline } from "../scripts/offline";
 
       startShortcut();
+      startOffline();
     </script>
   </body>
 </html>

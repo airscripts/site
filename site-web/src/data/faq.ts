@@ -33,6 +33,6 @@ export const questions: readonly Question[] = [
   {
     ask: "Does This Site Track Me?",
     answer:
-      "No. There are no cookies and no analytics. The game and the terminal remember your progress in your own browser only.",
+      "No. There are no cookies and no analytics. Your progress in the game and the terminal, and a copy of the site for days without a connection, stay in your own browser.",
   },
 ];

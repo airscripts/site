@@ -16,7 +16,8 @@ Astro builds the pages, and small TypeScript modules bring them to life.
 | `src/hero/`, `src/story/` | The first picture of the home page, and what grows in the story |
 | `src/terminal/` | What the terminal knows and answers |
 | `src/game/` | The rules of Pyro Run, and what draws them |
-| `scripts/` | Tools that make files: posts, icons, shared pictures, the curtain |
+| `scripts/` | Tools that make files: posts, icons, shared pictures, the curtain, the offline worker |
+| `offline/` | What answers in the browser when there is no connection |
 | `tests/`, `e2e/` | Checks of the built files, and tests in a real browser |
 
 `src/world/`, `src/terminal/`, and the rules in `src/game/` know nothing of a page. That is why they can
@@ -41,10 +42,29 @@ be tested without a browser, and why the same Pyro stands on every page.
 - A page may weigh 16 KB of HTML at most, compressed. A test in `tests/` holds that limit.
 - Nothing in the browser may import a value from `lib/posts.ts`, because that would load every post.
 
+## Without A Connection
+
+The site can be installed, and every page works offline after one visit.
+
+- `site-web/offline/worker.js` runs beside the pages and answers for them. The build (`scripts/offline.ts`)
+  gives it the list of files to save, about 310 KB compressed, and a version that changes with any of them.
+- `src/scripts/offline.ts` starts it three seconds after a page has loaded, and never for whoever asked their
+  browser to save data.
+- Pages come from the network first, so a new version always wins. The saved one shows when there is no
+  connection, or no answer within three seconds. Files with a hash in their name never change, so they come
+  from the saved ones first.
+- A new version is saved as a whole beside the old one, which goes when its last page is closed.
+- Pages and files outside `_astro` must be in the lists of `scripts/offline.ts`. A test in `tests/` finds
+  what is missing.
+- **To switch it off:** set `IS_OFFLINE` in `offline/switch.ts` to `false` and release. Every browser then
+  forgets what it saved. Never just delete the worker, and never go back to a version before 2.1.0 for
+  this, because browsers would keep it.
+
 ## Privacy And Safety
 
 - The security policy in `astro.config.mjs` allows files of the site and nothing else: no inline script
   without its hash, no other origin.
 - Texts reach the page as text, never as HTML.
 - The browser remembers the light, the riddles that were solved, and the game, in `localStorage`. All of
-  it is checked when it is read, because anybody can change it.
+  it is checked when it is read, because anybody can change it. A copy of the public files of the site is in
+  its cache, and nothing about the visitor.
