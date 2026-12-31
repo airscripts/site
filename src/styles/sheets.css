@@ -569,10 +569,15 @@
     overflow-wrap: anywhere;
   }
 
-  /* Two words of a switch need the whole width, or they break into letters. */
+  /* Two words of a switch need the whole width below the close button, or they break into letters. */
+  #guide .choice {
+    clear: both;
+  }
+
   #guide .choice label {
     flex: 1 1 100%;
-    flex-wrap: nowrap;
+    padding: 0.25rem;
+    overflow-wrap: normal;
   }
 }
 

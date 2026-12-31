@@ -325,9 +325,9 @@ export function startGame() {
         hud.notices.warn(ofSpell(event.spell));
         break;
       case "zone":
-        hud.notices.tell(
-          chapter !== undefined && event.zone === "beyond" ? VALLEY : ofZone(event.zone),
-        );
+        // The end is near then, and it must not wait behind a trophy.
+        if (chapter !== undefined && event.zone === "beyond") hud.notices.warn(VALLEY);
+        else hud.notices.tell(ofZone(event.zone));
         break;
       case "grown":
         hud.notices.tell(ofStage(event.stage));
