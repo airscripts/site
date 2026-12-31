@@ -4,7 +4,19 @@ const HOLD = 900;
 /** So many clicks open the terminal. */
 const CLICKS = 10;
 
-/** The same keys that open a terminal in an editor work on every page. */
+/** The home page has a mode for it, and the others lead to its own page. A run is not left for it. */
+function enterTerminal() {
+  const { pathname } = location;
+
+  // Terminal Mode answers this event where the page has it.
+  const isFree = dispatchEvent(new Event("terminal", { cancelable: true }));
+
+  if (!isFree || pathname === "/terminal/" || pathname === "/game/") return;
+
+  location.assign("/terminal/");
+}
+
+/** The same keys that open a terminal in an editor work here. */
 export function startShortcut() {
   addEventListener("keydown", (event) => {
     const isKey = event.key === "`" || event.code === "Backquote";
@@ -12,7 +24,7 @@ export function startShortcut() {
     if (!event.ctrlKey || event.altKey || event.metaKey || !isKey) return;
 
     event.preventDefault();
-    if (location.pathname !== "/terminal/") location.assign("/terminal/");
+    enterTerminal();
   });
 }
 
@@ -61,6 +73,6 @@ export function openDoors(pyro: HTMLElement, say: (text: string) => void) {
 
     clicks = 0;
     say("Fine. Follow me.");
-    setTimeout(() => location.assign("/terminal/"), 900);
+    setTimeout(enterTerminal, 900);
   });
 }

@@ -1,0 +1,49 @@
+---
+import "../styles/terminal.css";
+import { posts } from "../lib/posts";
+
+const listed = JSON.stringify(posts.map(({ title, source, url }) => ({ title, source, url })));
+---
+
+<div class="terminal" id="terminal" data-posts={listed}>
+  <div class="log" role="log" aria-label="Conversation" tabindex="0">
+    <div class="talk">
+      <noscript>
+        <p>
+          This terminal needs scripts. All it knows is on <a href="/">the home page</a> too.
+        </p>
+      </noscript>
+    </div>
+  </div>
+
+  <div class="dock">
+    <canvas aria-hidden="true"></canvas>
+
+    <div class="talk">
+      <div class="suggestions" role="group" aria-label="Suggestions"></div>
+
+      <form>
+        <label class="hide" for="command">
+          Message
+        </label>
+        <span class="prompt" aria-hidden="true">
+          $
+        </span>
+
+        <input
+          id="command"
+          type="text"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="send"
+          placeholder="Ask, or type a command"
+        />
+
+        <button type="submit" aria-label="Send">
+          <i></i>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

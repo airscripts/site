@@ -359,9 +359,9 @@ test("the home page, the lost page, and Pyro lead to the game", async ({ page })
   await page.mouse.up();
 });
 
-test("the home page, ten clicks, and a shortcut lead to the terminal", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Open The Terminal" }).click();
+test("the bar, ten clicks, and a shortcut lead to the terminal", async ({ page }) => {
+  await page.goto("/story/");
+  await page.locator(".bar").getByRole("link", { name: "Terminal" }).click();
   await expect(page).toHaveURL("/terminal/");
 
   await page.goto("/story/");
@@ -375,5 +375,12 @@ test("the home page, ten clicks, and a shortcut lead to the terminal", async ({ 
     await page.locator("button.pyro").dispatchEvent("click");
   }
 
-  await expect(page).toHaveURL("/terminal/");
+  await expect(page.getByRole("region", { name: "Terminal Mode" })).toBeVisible();
+
+  // Nothing interrupts a run.
+  await page.goto("/game/");
+  await expect(page.locator(".bar .mode")).toHaveCount(0);
+  await page.keyboard.press("Control+Backquote");
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL("/game/");
 });

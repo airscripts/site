@@ -82,10 +82,16 @@ small scenes beside the values, and `src/story/` what grows in the story.
   and the game fill the screen and have none.
 - **Story** shows one chapter at a time, by wheel, swipe, key, or button. Where a card does not fit
   the screen, it is a list that scrolls.
-- **Terminal**, at `/terminal/`, is a conversation: whatever it lists can be tapped, so it needs no
-  knowledge of a terminal. The bar, the footer, and the home page lead there, and so do Ctrl and the
-  backquote key on any page, and ten clicks on Pyro. Some commands are on no list (`secrets.ts`), and
-  whoever finds one learns how many there are.
+- **Terminal Mode** is a switch in the bar beside the light. The home page turns into what a terminal
+  would print (`mode.css`), and a prompt stays at the lower edge (`mode.ts`). It moves the page instead
+  of repeating it: `next`, `cd projects`, and a question about work all scroll there, `ls` lists the
+  section in sight, `grep` searches the whole site and marks the words, and the prompt shows the
+  section one reads. Answers fold away, so the page is never covered for long. It lasts as long as the
+  tab. Ten clicks on Pyro and Ctrl with the backquote key switch it, too.
+- **Terminal**, at `/terminal/`, is the same conversation on a page of its own, for the other pages and
+  for whoever has the address. Whatever it lists can be tapped, so it needs no knowledge of a terminal.
+  Some commands are on no list (`secrets.ts`), and whoever finds one learns how many there are. The
+  game has no way to it, because nothing interrupts a run.
 - **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
   `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 - **For machines**: `sitemap-index.xml`, `robots.txt`, facts in the words of schema.org, and
