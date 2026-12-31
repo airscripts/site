@@ -4,6 +4,7 @@ import { FLIES, liftOf, tallOf, widthOf } from "./bodies";
 import { type Arrival, Foe } from "./foe";
 import { SPOILS } from "./bosses";
 import type { Obstacle } from "./course";
+import { drawCanopy, drawHills, drawIslands } from "./hills";
 import { METER } from "./pace";
 import { pixelFont } from "./font";
 import { moodAt, nextAt } from "./moods";
@@ -279,9 +280,12 @@ export class Scene {
     const { view, volcano, particles } = landscape;
     const { context, ground } = view;
     const mood = moodAt(run.x / METER, dark, run.road);
-    const { night, trees, grass, sky, roof } = mood;
+    const { night, grass, sky, roof } = mood;
     const { happening, strength } = run;
     const zone = zoneAt(run.x / METER, run.road).name;
+
+    // Where nothing moves by, one sees one land at a time.
+    const still = calm ? zone : undefined;
 
     view.night = night;
     view.mood = mood;
@@ -290,13 +294,19 @@ export class Scene {
     volcano.heat = happening === "eruption" ? strength : run.boss === "magma" ? 0.7 : 0;
 
     landscape.land = {
-      trees,
       grass,
       sky,
 
+      drawRow: (forest) => {
+        if (forest.layer === "hill") drawIslands(view, scale, calm ? 0 : time, run.road, still);
+
+        drawHills(view, forest, scale, run.road, still);
+      },
+
       drawProps: (palms) => {
         drawRoof(view, roof);
-        this.scenery.draw(view, scale, palms, calm ? zone : undefined, run.road);
+        drawCanopy(view, scale, run.road, still);
+        this.scenery.draw(view, scale, palms, still, run.road);
       },
     };
 
