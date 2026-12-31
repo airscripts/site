@@ -12,17 +12,34 @@ export function startInstall() {
 
   let offer: InstallEvent | undefined;
 
+  const hide = () => {
+    // Whoever uses the keyboard keeps their place at the end of the page.
+    if (button === document.activeElement) {
+      button.closest("footer")?.querySelector<HTMLElement>("a")?.focus();
+    }
+
+    button.hidden = true;
+  };
+
   addEventListener("beforeinstallprompt", (event) => {
     offer = event as InstallEvent;
     button.hidden = false;
   });
 
-  addEventListener("appinstalled", () => (button.hidden = true));
+  addEventListener("appinstalled", hide);
 
   button.addEventListener("click", async () => {
     // Each offer can be used once. Whoever says no gets the button back with the next one.
-    await offer?.prompt();
+    const current = offer;
+
     offer = undefined;
-    button.hidden = true;
+
+    try {
+      await current?.prompt();
+    } catch {
+      // The browser took its offer back, and may make another one.
+    }
+
+    if (!offer) hide();
   });
 }
