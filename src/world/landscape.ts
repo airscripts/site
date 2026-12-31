@@ -35,7 +35,7 @@ interface Land {
 }
 
 /** The three rows of hills, from the farthest to the nearest. */
-const FORESTS = {
+export const FORESTS = {
   hill: {
     layer: "hill",
     base: 0.8,

@@ -120,7 +120,7 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Fair:** `bodies.ts` follows what is drawn, less a hair's breadth and what is thin. What looks like
   a hit is one. Change a picture and its body together. A robot in the tests must pass every course.
 - **Hard:** the run gets faster for 4,000 meters, obstacles come in groups, and some come closer.
-- **Seven lands:** each brings its colors (`moods.ts`), plants (`scenery.ts`), obstacles
+- **Seven lands:** each brings its colors (`moods.ts`), skyline (`hills.ts`), plants (`scenery.ts`), obstacles
   (`zones.ts`), and tune (`tunes.ts`). A new land comes in from the right.
 - **Events:** six kinds come over the land in turn, and rarely somebody visits. A glowing spot shows
   where a meteor will land.

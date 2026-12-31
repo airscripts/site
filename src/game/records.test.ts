@@ -11,9 +11,12 @@ import {
   emptyBook,
   legendsOf,
   parseBook,
+  payComeback,
   purseOf,
+  shareOf,
   turnTo,
   unpack,
+  without,
   write,
 } from "./records";
 import { board, LINES, nextRival, rivals, rivalsOf } from "./rivals";
@@ -58,7 +61,7 @@ describe("the book", () => {
       legendsSpent: 4,
       owned: ["obsidian"],
       story: { chapter: 6, finished: 2, best: 311 },
-      seen: { ptera: 3, golden: 1 },
+      seen: { ptera: 3, golden: 1, rex: 1 },
     };
 
     expect(parseBook(JSON.stringify(book))).toEqual(book);
@@ -131,6 +134,12 @@ describe("the book", () => {
     expect(write(whole, home(0, 350)).story.best).toBe(350);
   });
 
+  it("knows the bosses that an older book has beaten", () => {
+    const old = parseBook(JSON.stringify({ totals: { beaten: ["trike"] }, seen: { ptera: 3 } }));
+
+    expect(old.seen).toEqual({ trike: 1, ptera: 3 });
+  });
+
   it("counts the animals one meets", () => {
     const run = finished({ seen: new Map([["ptera", 2]]) });
 
@@ -149,6 +158,54 @@ describe("the book", () => {
     expect(legendsOf(bought)).toBe(1);
     expect(isUnlocked("obsidian", bought)).toBe(true);
     expect(buyPlumage({ ...bought, legends: 40 }, "obsidian").legendsSpent).toBe(3);
+  });
+
+  it("holds a run that goes on once, whatever happens in between", () => {
+    const first = {
+      points: 300,
+      feathers: 9,
+      legends: 1,
+      nears: 2,
+      seconds: 10,
+      endedBy: "log",
+    } as const;
+    const whole = {
+      points: 700,
+      feathers: 20,
+      legends: 1,
+      nears: 5,
+      seconds: 31,
+      endedBy: "rock",
+    } as const;
+    const old = write(emptyBook(), finished({ points: 500, feathers: 4, nears: 1 }));
+    const saved = write(old, finished(first));
+    const share = shareOf(finished(first));
+    const book = write(without(saved, share), finished(whole));
+
+    expect(book).toMatchObject({ runs: 2, feathers: 24, legends: 1, scores: [700, 500] });
+    expect(book.totals).toMatchObject({ nears: 6, seconds: 31 });
+    expect(book.totals.ends.sort()).toEqual(["log", "rock"]);
+    expect(book.seen).toEqual({ pyro: 2 });
+
+    // Somebody who deletes the records in between begins with the whole run.
+    expect(write(without(emptyBook(), share), finished(whole))).toMatchObject({
+      runs: 1,
+      feathers: 20,
+      scores: [700],
+    });
+  });
+
+  it("never gives a way back for free", () => {
+    const run = finished({ legends: 1 });
+    const saved = write(emptyBook(), run);
+    const paid = payComeback(saved, run)!;
+
+    // Another tab reads what is saved while the run goes on.
+    const read = parseBook(JSON.stringify(paid));
+    const book = write(without(read, shareOf(run)), run);
+
+    expect([book.legends, book.legendsSpent]).toEqual([1, 1]);
+    expect(payComeback(book, run)).toBeUndefined();
   });
 
   it("adds up a run", () => {

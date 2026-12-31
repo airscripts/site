@@ -199,7 +199,9 @@ test("a Legendary Feather brings one back into the same run", async ({ page }) =
   await comeback.click();
   await expect(page.locator("#status")).toHaveText("Back again. Run!");
   await expect(page.locator("#hud")).toBeVisible();
-  expect(await saved(page)).toMatchObject({ runs: 4, legendsSpent: 1 });
+
+  // What the run brought so far is safe, also when the page is closed now.
+  expect(await saved(page)).toMatchObject({ runs: 5, legendsSpent: 1 });
 
   // It was the last one, and both halves are one run.
   await lose(page);

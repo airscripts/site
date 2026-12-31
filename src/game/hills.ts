@@ -128,7 +128,8 @@ const SNOW: Record<Row, readonly [from: number, most: number]> = {
 /** One land turns into the next over so many units of its row. */
 const EDGE = 26;
 
-const zoneHill = (view: View, zone: ZoneName, forest: Forest, at: number): Hill => {
+/** The outline of a row of ZONE at a point of its own way. */
+export const zoneHill = (view: View, zone: ZoneName, forest: Forest, at: number): Hill => {
   const { height, unit, colors } = view;
   const { layer, base, seed } = forest;
 

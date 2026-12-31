@@ -26,12 +26,23 @@ import {
 } from "../game/notices";
 import { find, say } from "../game/page";
 import { dayOf, seedOf } from "../game/random";
-import { bestOf, type Book, legendsOf, loadBook, saveBook, unpack, write } from "../game/records";
+import {
+  bestOf,
+  type Book,
+  legendsOf,
+  loadBook,
+  payComeback,
+  saveBook,
+  type Share,
+  shareOf,
+  unpack,
+  without,
+  write,
+} from "../game/records";
 import { savePicture, share, showResult } from "../game/result";
 import { type Entry, rivals, rivalsOf } from "../game/rivals";
 import { type Event, Run, TICK } from "../game/run";
 import { CHAPTERS } from "../game/saga";
-import { adopt } from "../game/saves";
 import { comebackPrice, emptyKit } from "../game/shop";
 import { Scene } from "../game/scene";
 import { jingleOf, Sounds } from "../game/sounds";
@@ -91,8 +102,11 @@ export function startGame() {
   let chapter: number | undefined;
   let won: Achievement[] = [];
 
-  /** The book from before the last run was written into it, as long as Pyro can come back into it. */
-  let unwritten: Book | undefined;
+  /** What the book holds of this run already, when Pyro came back into it or still can. */
+  let held: Share | undefined;
+
+  /** What the end of the run brought, once it is in the book. */
+  let outcome: { best: number; last: Achievement[] } | undefined;
 
   /** The run begins in the light of the page and keeps its own from there on. */
   let dark = currentTheme() === "night";
@@ -139,9 +153,14 @@ export function startGame() {
     onChapter: (chosen) => begin(chosen),
   });
 
-  /** From here on the last run is over for good. */
+  /** The book as if this run had never been written into it. */
+  const rest = () => (held ? without(book, held) : book);
+
+  /** From here on the last run is over for good. One that goes on stays as it is. */
   const closeRun = () => {
-    unwritten = undefined;
+    if (state !== "over") return;
+
+    held = undefined;
     find("comeback").hidden = true;
   };
 
@@ -173,7 +192,8 @@ export function startGame() {
     day = way === "daily" ? dayOf(new Date()) : undefined;
     chapter = typeof way === "number" ? way : undefined;
     run = runOf(way);
-    unwritten = undefined;
+    held = undefined;
+    outcome = undefined;
 
     // It is gone from here on, whatever becomes of the run.
     if (way === "endless") keep(unpack(book));
@@ -222,25 +242,25 @@ export function startGame() {
   const untold = (awards: readonly Achievement[]) => awards.filter((award) => !won.includes(award));
 
   /** Offers the way back into the run, when there are enough Legendary Feathers for it. */
-  const offerComeback = (before: Book) => {
+  const offerComeback = () => {
     const price = comebackPrice(run.revived);
     const isPossible = run.over && !run.isHome && day === undefined && legendsOf(book) >= price;
 
-    unwritten = isPossible ? before : undefined;
+    held = isPossible ? shareOf(run) : undefined;
     find("comeback").hidden = !isPossible;
     find("comeback-price").textContent = String(price);
     find("comeback-unit").textContent = price === 1 ? "Legendary Feather" : "Legendary Feathers";
   };
 
-  /** Takes the end of the run back, for its price. What was won and chosen since then stays. */
+  /** Lets the run go on, for its price. What it brought so far stays in the book meanwhile. */
   const comeBack = () => {
-    if (!unwritten) return;
+    const paid = held && payComeback(book, run);
 
-    const { achievements, plumage } = book;
-    const legendsSpent = unwritten.legendsSpent + comebackPrice(run.revived);
+    if (!paid) return;
 
-    keep({ ...adopt(unwritten, book), achievements, plumage, legendsSpent });
-    closeRun();
+    keep(paid);
+    find("comeback").hidden = true;
+    outcome = undefined;
     sinceEnd = 0;
     owed = 0;
     enter("running");
@@ -250,23 +270,34 @@ export function startGame() {
     say("Back again. Run!");
   };
 
-  const finish = () => {
-    const before = book;
-    const known = book.achievements;
-    const best = chapter === undefined ? bestOf(book, day !== undefined) : 0;
+  /** Writes the run into the book, once. The result follows later, and somebody may leave before. */
+  const settle = () => {
+    if (outcome) return outcome;
 
-    keep(write(book, run, day));
+    const known = book.achievements;
+    const before = rest();
+    const best = chapter === undefined ? bestOf(before, day !== undefined) : 0;
+
+    keep(write(before, run, day));
 
     const last = untold(
       achievements.filter(({ id }) => book.achievements.includes(id) && !known.includes(id)),
     );
+
+    outcome = { best, last };
+
+    return outcome;
+  };
+
+  const finish = () => {
+    const { best, last } = settle();
 
     won.push(...last);
     if (last.length > 0) cheer(last);
 
     hud.hideNotice();
     menus.refresh();
-    offerComeback(before);
+    offerComeback();
     enter("over");
 
     showResult(run, {
@@ -358,7 +389,7 @@ export function startGame() {
 
     sinceCheck = 0;
 
-    const fresh = earned(run, book);
+    const fresh = earned(run, rest());
 
     if (fresh.length === 0) return;
 
@@ -416,6 +447,8 @@ export function startGame() {
       owed -= TICK;
       run.step(controls.read()).forEach(hear);
     }
+
+    if (run.over) settle();
 
     playAlong();
     checkAwards(step);

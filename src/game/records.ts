@@ -19,6 +19,7 @@ import {
   type Supply,
   type Upgrade,
   UPGRADES,
+  comebackPrice,
 } from "./shop";
 
 /** How many own runs a board remembers. */
@@ -224,6 +225,7 @@ export function bookIn(saved: unknown): Book {
   if (!isObject(saved)) return book;
 
   const daily = isObject(saved.daily) ? saved.daily : {};
+  const totals = totalsIn(saved.totals, count(saved.meters));
 
   Object.assign(book, {
     sound: saved.sound === true,
@@ -249,8 +251,9 @@ export function bookIn(saved: unknown): Book {
     legendsSpent: Math.min(count(saved.legendsSpent), count(saved.legends)),
     owned: those(saved.owned, Object.keys(PLUMAGE_PRICES)) as Plumage[],
     story: storyIn(saved.story),
-    seen: seenIn(saved.seen),
-    totals: totalsIn(saved.totals, count(saved.meters)),
+    // An older book tells of the animals only through the bosses that were beaten.
+    seen: { ...Object.fromEntries(totals.beaten.map((boss) => [boss, 1])), ...seenIn(saved.seen) },
+    totals,
     levels: levelsIn(saved.levels),
     supplies: suppliesIn(saved.supplies),
   } satisfies Partial<Book>);
@@ -409,6 +412,73 @@ export function write(book: Book, run: Run, day?: string): Book {
   next.achievements = [...book.achievements, ...met.map(({ id }) => id)];
 
   return next;
+}
+
+/** What a run added to the sums of a book. */
+export type Share = Pick<Book, "feathers" | "legends"> & {
+  score: number | undefined;
+  seen: ReadonlyMap<Creature, number>;
+  totals: Pick<Totals, (typeof SUMS)[number]>;
+};
+
+const SUMS = [
+  "meters",
+  "seconds",
+  "smashed",
+  "nears",
+  "laps",
+  "hatched",
+  "gilded",
+  "victories",
+] as const satisfies readonly (keyof Totals)[];
+
+/** What RUN adds to a book right now. */
+export function shareOf(run: Run): Share {
+  const { feathers, legends, score, chapter, seen } = run;
+  const totals = addUp(emptyBook().totals, run);
+
+  return {
+    feathers,
+    legends,
+    score: chapter === undefined ? score : undefined,
+    seen: new Map(seen),
+    totals,
+  };
+}
+
+/**
+ * BOOK without SHARE, for a run that goes on after it was written. It is written again as a whole, and until then the
+ * book that is saved keeps the first part.
+ */
+export function without(book: Book, share: Share): Book {
+  const less = (all: number, part: number) => Math.max(0, all - part);
+  const totals = { ...book.totals };
+  const seen = { ...book.seen };
+  const scores = [...book.scores];
+  const place = share.score === undefined ? -1 : scores.indexOf(share.score);
+
+  for (const name of SUMS) totals[name] = less(totals[name], share.totals[name]);
+  for (const [name, times] of share.seen) seen[name] = less(seen[name] ?? 0, times);
+  if (place >= 0) scores.splice(place, 1);
+
+  return {
+    ...book,
+    runs: less(book.runs, 1),
+    feathers: less(book.feathers, share.feathers),
+    legends: less(book.legends, share.legends),
+    totals,
+    seen,
+    scores,
+  };
+}
+
+/** BOOK after paying for the way back into RUN, or nothing when there are too few Legendary Feathers. */
+export function payComeback(book: Book, run: Run): Book | undefined {
+  const price = comebackPrice(run.revived);
+
+  if (price > legendsOf(book)) return undefined;
+
+  return { ...book, legendsSpent: book.legendsSpent + price };
 }
 
 const KEY = "pyro-run";

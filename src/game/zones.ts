@@ -2,7 +2,7 @@ import type { Hazard } from "./bodies";
 
 export type ZoneName = "meadow" | "jungle" | "desert" | "pass" | "cave" | "fields" | "beyond";
 
-export interface Zone {
+interface Zone {
   name: ZoneName;
   title: string;
   /** The meter at which it begins. */
