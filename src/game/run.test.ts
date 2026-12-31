@@ -139,7 +139,8 @@ describe("a course", () => {
     expect(pieces).toEqual(new Course(3).until(19_980));
   });
 
-  it("can always be passed", () => {
+  // Sixty whole runs take longer than a usual test may, above all on a slow machine.
+  it("can always be passed", { timeout: 30_000 }, () => {
     for (let seed = 1; seed <= 60; seed += 1) {
       const run = new Run(seed);
       const events = play(run, 5000, plan);
