@@ -448,10 +448,12 @@ export function startGame() {
       run.step(controls.read()).forEach(hear);
     }
 
-    if (run.over) settle();
-
     playAlong();
-    checkAwards(step);
+
+    // Its end counts for the trophies by itself, and must not count twice.
+    if (run.over) settle();
+    else checkAwards(step);
+
     hud.show(run, step);
   };
 
