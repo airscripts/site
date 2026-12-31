@@ -1,9 +1,10 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
 import type { Power } from "./course";
 import { paintIcon } from "./icons";
-import { find, say, show } from "./page";
+import { download, find, say, show } from "./page";
 import { dayOf } from "./random";
-import { type Book, buySupply, buyUpgrade, emptyBook, purseOf, turnTo } from "./records";
+import { type Book, buySupply, buyUpgrade, purseOf, turnTo } from "./records";
+import { adopt, forget, hasProgress, LARGEST, readSave, toSave } from "./saves";
 import { showAwards, showBoard, showPlumages, showShop } from "./sheets";
 import type { Supply, Upgrade } from "./shop";
 
@@ -17,8 +18,9 @@ interface Options {
   onBuy: () => void;
 }
 
-const SURE = "Yes, Delete Them";
-const ASK = "Delete Records";
+/** What the buttons in the settings say, and what they say when they ask again. */
+const DELETE = { ask: "Delete Records", sure: "Yes, Delete Them" };
+const IMPORT = { ask: "Import Save", sure: "Yes, Replace Mine" };
 const HINT = "Records are kept only in this browser.";
 
 /** The start screen's record, and the sheets with the leaderboard, achievements, and settings. */
@@ -28,6 +30,7 @@ export class Menus {
     this.startAwards();
     this.startShop();
     this.startSettings();
+    this.startRecords();
     this.startGuide();
     this.refresh();
   }
@@ -177,29 +180,80 @@ export class Menus {
         this.refresh();
       });
     }
+  }
 
-    const button = find("forget");
-    const hint = find("forget-hint");
+  /** Records can go to another browser as a file, come from one, or be deleted. */
+  private startRecords() {
+    const { read, keep } = this.options;
+    const remove = find("forget");
+    const load = find("import");
+    const file = find<HTMLInputElement>("save-file");
+    const hint = find("records-hint");
 
-    button.addEventListener("click", () => {
-      if (button.textContent !== SURE) {
-        button.textContent = SURE;
-        hint.textContent = "This cannot be undone.";
+    let waiting: Book | undefined;
+
+    const calmDown = (words: string) => {
+      waiting = undefined;
+      remove.textContent = DELETE.ask;
+      load.textContent = IMPORT.ask;
+      hint.textContent = words;
+    };
+
+    const take = (saved: Book) => {
+      keep(adopt(saved, read()));
+      this.refresh();
+      calmDown("Your save is here. Welcome back!");
+    };
+
+    find("export").addEventListener("click", () => {
+      const blob = new Blob([toSave(read())], { type: "application/json" });
+
+      download(blob, `pyro-run-${dayOf(new Date())}.json`);
+      calmDown("Saved as a file. Import it in any browser.");
+    });
+
+    load.addEventListener("click", () => {
+      if (waiting) take(waiting);
+      else file.click();
+    });
+
+    file.addEventListener("change", async () => {
+      const chosen = file.files?.[0];
+
+      if (!chosen) return;
+
+      const text = chosen.size > LARGEST ? "" : await chosen.text().catch(() => "");
+      const saved = readSave(text);
+
+      // The same file can be chosen again.
+      file.value = "";
+
+      if (!saved) return calmDown("This is no save of Pyro Run. Nothing has changed.");
+      if (!hasProgress(read())) return take(saved);
+
+      const { runs, scores } = saved;
+
+      calmDown(
+        `It holds ${show(runs)} ${runs === 1 ? "run" : "runs"}, best ${show(scores[0] ?? 0)}. ` +
+          "It replaces your records here.",
+      );
+      waiting = saved;
+      load.textContent = IMPORT.sure;
+    });
+
+    remove.addEventListener("click", () => {
+      if (remove.textContent !== DELETE.sure) {
+        calmDown("This cannot be undone.");
+        remove.textContent = DELETE.sure;
 
         return;
       }
 
-      const { sound, music, easy, calm } = read();
-
-      keep({ ...emptyBook(), sound, music, easy, ...(calm === undefined ? {} : { calm }) });
+      keep(forget(read()));
       this.refresh();
-      button.textContent = ASK;
-      hint.textContent = "Your records are gone.";
+      calmDown("Your records are gone.");
     });
 
-    find("settings").addEventListener("close", () => {
-      button.textContent = ASK;
-      hint.textContent = HINT;
-    });
+    find("settings").addEventListener("close", () => calmDown(HINT));
   }
 }

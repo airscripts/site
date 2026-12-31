@@ -1,4 +1,4 @@
-import { type Achievement, achievements, earned } from "../game/achievements";
+import { type Achievement, achievements, earned, isLast } from "../game/achievements";
 import { Hud } from "../game/hud";
 import { Controls } from "../game/input";
 import { Menus } from "../game/menus";
@@ -6,6 +6,7 @@ import { Music } from "../game/music";
 import {
   BROKEN,
   beaten,
+  enraged,
   escaped,
   hatched,
   ofAward,
@@ -160,6 +161,14 @@ export function startGame() {
     stage.focus({ preventScroll: true });
   };
 
+  /** The trophy for all the others has a sound of its own. */
+  const cheer = (awards: readonly Achievement[]) => {
+    const isAll = awards.some(isLast);
+
+    sounds.play(isAll ? "platinum" : "award");
+    if (isAll && !isCalm()) scene.celebrate();
+  };
+
   const finish = () => {
     const known = book.achievements;
     const scores = day === undefined ? book.scores : turnTo(book, day).daily.scores;
@@ -170,7 +179,10 @@ export function startGame() {
     // Whoever deletes the records in a pause wins some of them twice in one run.
     const told = new Set([...known, ...won.map(({ id }) => id)]);
 
-    won.push(...achievements.filter(({ id }) => book.achievements.includes(id) && !told.has(id)));
+    const last = achievements.filter(({ id }) => book.achievements.includes(id) && !told.has(id));
+
+    won.push(...last);
+    if (last.length > 0) cheer(last);
 
     hud.hideNotice();
     menus.refresh();
@@ -210,6 +222,9 @@ export function startGame() {
         break;
       case "boss":
         hud.notices.warn(ofBoss(event.boss));
+        break;
+      case "rage":
+        hud.notices.warn(enraged(event.boss, run.round));
         break;
       case "beaten":
         hud.notices.warn(beaten(event.boss));
@@ -251,7 +266,7 @@ export function startGame() {
 
     won.push(...fresh);
     keep({ ...book, achievements: [...book.achievements, ...fresh.map(({ id }) => id)] });
-    sounds.play("award");
+    cheer(fresh);
 
     for (const award of fresh) hud.notices.tell(ofAward(award));
   };
@@ -266,7 +281,9 @@ export function startGame() {
 
     // A fight sounds like one: all voices but the last, and quicker.
     music.play(
-      run.boss ? { zone, level: Math.max(2, level), haste: haste + 0.1 } : { zone, level, haste },
+      run.boss
+        ? { zone, level: Math.max(2, level), haste: haste + 0.1 + run.round * 0.06 }
+        : { zone, level, haste },
     );
   };
 

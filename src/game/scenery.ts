@@ -3,7 +3,7 @@ import { noise } from "../world/math";
 import { oval, polygon, type Shape, tube } from "../world/shapes";
 import { createCanvas } from "../world/stamp";
 import type { View } from "../world/view";
-import { METER } from "./course";
+import { METER } from "./pace";
 import { zoneAt, type ZoneName } from "./zones";
 
 /** What stands between the hills moves this fast, compared with the ground. */

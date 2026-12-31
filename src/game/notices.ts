@@ -17,6 +17,8 @@ export interface Notice {
   text?: string;
   icon?: Icon;
   trophy?: Trophy;
+  /** How long it stays, unless it is as long as usual. */
+  seconds?: number;
 }
 
 const sky = (title: string, icon?: Icon, text?: string): Notice => ({
@@ -58,6 +60,9 @@ export const ofGuest = (guest: Guest) =>
 /** Its name stands beside its health already, so this only tells what to do. */
 export const ofBoss = (boss: Boss) => sky("Catch The Embers!", { kind: "boss", boss });
 
+export const enraged = (boss: Boss, round: number) =>
+  sky(round === 1 ? "Now It Is Angry!" : "Last Round!", { kind: "boss", boss });
+
 export const beaten = (boss: Boss) => sky(`Beaten! +${SPOILS.feathers}`, { kind: "boss", boss });
 
 export const escaped = (boss: Boss) => sky("It Got Away", { kind: "boss", boss });
@@ -71,6 +76,7 @@ export const ofZone = (zone: ZoneName) =>
 
 export const ofAward = ({ name, trophy }: Achievement): Notice => ({
   look: "card",
+  ...(trophy.tier === "platinum" ? { seconds: 6 } : {}),
   title: name,
   text: TIERS[trophy.tier].title,
   trophy,
@@ -125,7 +131,7 @@ export class Notices {
 
     if (this.left <= 0) {
       this.shown = this.waiting.shift();
-      this.left = this.shown ? STAYS : 0;
+      this.left = this.shown ? (this.shown.seconds ?? STAYS) : 0;
     }
 
     return this.shown;

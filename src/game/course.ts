@@ -1,21 +1,9 @@
-import { type Boss, BOSSES, type Fight } from "./bosses";
-import { DRIFTS, type Hazard, isOverhead, widthOf } from "./bodies";
+import { type Hazard, isOverhead } from "./bodies";
+import { type Boss, BOSSES, type Fight, planFight } from "./bosses";
 import { type Guest, type Happening, HAPPENINGS, type Spell } from "./happenings";
+import { breath, FULL_SPEED, leadOf, METER, roomOf, speedAt } from "./pace";
 import { randomFrom } from "./random";
 import { zoneAt } from "./zones";
-
-/** Lengths are in units of the stage on which Pyro is drawn: standing, Pyro is about 65 high. */
-const SLOWEST = 235;
-const FASTEST = 540;
-
-/** Units that make one meter on the board. */
-export const METER = 20;
-
-/** The run gets faster until here, in meters. */
-const FULL_SPEED = 4_000;
-
-/** What comes towards Pyro sets out when it is this near. */
-export const WAKES = 460;
 
 export const POWERS = [
   "egg",
@@ -72,9 +60,6 @@ export type Thing = Obstacle | Feather | Gift | Visit | Ember;
 const BOSSES_FROM = 900;
 const BOSS_BREAK = { least: 650, more: 500 };
 
-/** How long a fight lasts, and how long the way is free while a boss arrives, in seconds. */
-const FIGHT = { seconds: 19, entrance: 1.7 };
-
 /** Obstacles that follow each other in one breath, and from which meter on. */
 const PATTERNS: readonly { from: number; hazards: readonly Hazard[] }[] = [
   { from: 150, hazards: ["rock", "rock"] },
@@ -87,19 +72,6 @@ const PATTERNS: readonly { from: number; hazards: readonly Hazard[] }[] = [
   { from: 2_400, hazards: ["low", "low", "high", "rock"] },
   { from: 3_000, hazards: ["lake", "high", "lake"] },
 ];
-
-/** The shortest time between two of them, from the first to the second, in seconds: a jump with its
- * landing takes longer than ducking. */
-const breath = (first: Hazard, next: Hazard) =>
-  isOverhead(first) ? 0.56 : isOverhead(next) ? 0.7 : 0.8;
-
-/** How fast Pyro runs after so many METERS, in units for each second. */
-export function speedAt(meters: number): number {
-  const part = Math.min(1, meters / FULL_SPEED);
-
-  // Quickly at first and then slower, so the start is never dull and the end never impossible.
-  return SLOWEST + (FASTEST - SLOWEST) * (1 - (1 - part) ** 1.7);
-}
 
 /** Each comes once before any comes again. */
 function draw<Item>(bag: Item[], all: readonly Item[], random: () => number): Item {
@@ -119,6 +91,8 @@ export class Course {
   private next = 520;
   private last: Hazard | undefined;
   private queue: Hazard[] = [];
+  /** What a fight still brings, in its order. */
+  private laid: Thing[] = [];
   private giftAt: number;
   private spellAt = 420;
   private guest: Guest | undefined;
@@ -126,7 +100,6 @@ export class Course {
   private readonly happenings: Happening[] = [];
   private readonly bosses: Boss[] = [];
   private bossAt = BOSSES_FROM;
-  private attacks = 0;
 
   constructor(
     seed: number,
@@ -150,23 +123,28 @@ export class Course {
   until(x: number): Thing[] {
     const things: Thing[] = [];
 
-    while (this.next < x) things.push(...this.stretch());
+    while (this.next < x) {
+      things.push(...this.laid.splice(0));
+      if (this.isChallenged()) this.challenge();
+      else things.push(...this.stretch());
+    }
+
+    const later = this.laid.findIndex((thing) => thing.x >= x);
+
+    things.push(...this.laid.splice(0, later < 0 ? this.laid.length : later));
 
     return things;
   }
 
   /** One obstacle with what lies around it, and the way to the next. */
   private stretch(): Thing[] {
-    this.challenge();
-
     const { next: x, random } = this;
     const meters = x / METER;
 
     this.plan(meters);
 
     const spell = this.spellIn(meters)?.kind;
-    const fight = this.fightIn(meters);
-    const hazard = this.queue.shift() ?? (fight ? this.attack(fight) : this.choose(meters, spell));
+    const hazard = this.queue.shift() ?? this.choose(meters, spell);
     const following = this.queue[0];
     const speed = speedAt(meters);
     const things: Thing[] = [{ kind: "hazard", hazard, x }];
@@ -177,13 +155,12 @@ export class Course {
     const slack = spell === "moon" ? 1.45 : spell === "storm" ? 1.3 : 1;
 
     // Whatever comes towards Pyro is met earlier, and must not close up on what stands before it.
-    const drift = following ? this.leadOf(following, speed) : 60;
-    const way = speed * seconds * slack + (widthOf(hazard) + 40) / 2 + drift;
+    const drift = following ? leadOf(following, speed) : 60;
+    const way = speed * seconds * slack + roomOf(hazard) + drift;
 
     things.push(...this.feathers(x, hazard, way, spell));
 
     if (!following) things.push(...this.extras(x + way / 2, meters));
-    if (!following && fight) things.push(...this.ember(x, hazard, way, fight));
 
     this.next += way;
     this.last = hazard;
@@ -191,51 +168,45 @@ export class Course {
     return things;
   }
 
-  /** How far HAZARD comes towards Pyro until they meet. */
-  private leadOf(hazard: Hazard, speed: number) {
-    const drift = DRIFTS[hazard] ?? 0;
-
-    return (WAKES * drift) / (speed + drift);
-  }
-
-  /** Lets a boss come when it is time, and nothing else is going on. */
-  private challenge() {
+  /** Whether it is time for a boss, and nothing else is going on. */
+  private isChallenged() {
     const from = this.next / METER;
-    const isBusy = this.queue.length > 0 || this.spellIn(from) !== undefined;
 
-    if (from < this.bossAt || isBusy) return;
-
-    const { least, more } = BOSS_BREAK;
-    const speed = speedAt(from);
-    const to = from + (speed * FIGHT.seconds) / METER;
-    const boss = draw(this.bosses, Object.keys(BOSSES) as Boss[], this.fate);
-
-    this.fights.push({ boss, from, to });
-    this.next += speed * FIGHT.entrance;
-    this.attacks = 0;
-    this.bossAt = to + least + this.fate() * more;
-    this.spellAt = Math.max(this.spellAt, to + 80);
+    return from >= this.bossAt && this.queue.length === 0 && this.spellIn(from) === undefined;
   }
 
-  private attack({ boss }: Fight): Hazard {
-    const { attacks } = BOSSES[boss];
-    const hazards = attacks[Math.floor(this.fate() * attacks.length)]!;
+  /** Lays out everything that lies on the way while a boss is there. */
+  private challenge() {
+    const { fate, random } = this;
+    const boss = draw(this.bosses, Object.keys(BOSSES) as Boss[], fate);
 
-    this.queue = hazards.slice(1);
+    const { fight, throws, embers, gifts, end } = planFight(
+      boss,
+      this.next,
+      this.fights.length,
+      fate,
+    );
 
-    return hazards[0]!;
-  }
+    this.fights.push(fight);
+    this.next = end;
+    this.last = throws.at(-1)!.hazard;
+    this.bossAt = fight.to + BOSS_BREAK.least + fate() * BOSS_BREAK.more;
+    this.spellAt = Math.max(this.spellAt, fight.to + 80);
+    this.giftAt = Math.max(this.giftAt, fight.to + 60);
 
-  /** Three of four attacks bring one: over or under what comes, or high up behind it. */
-  private ember(x: number, hazard: Hazard, way: number, { to }: Fight): Thing[] {
-    this.attacks += 1;
-
-    const turn = this.attacks % 4;
-    const place = turn === 1 ? x : x + way / 2;
-
-    if (turn === 0 || place > to * METER) return [];
-
-    return [{ kind: "ember", x: place, above: turn === 1 && isOverhead(hazard) ? 16 : 98 }];
+    this.laid = [
+      ...throws.flatMap(({ hazard, x, way }): Thing[] => [
+        { kind: "hazard", hazard, x },
+        ...this.feathers(x, hazard, way),
+      ]),
+      ...embers.map((ember): Thing => ({ kind: "ember", ...ember })),
+      ...gifts.map((x): Thing => ({
+        kind: "gift",
+        power: draw(this.powers, POWERS, random),
+        x,
+        above: 34,
+      })),
+    ].sort((one, other) => one.x - other.x);
   }
 
   /** Decides early enough what comes over the land next. */

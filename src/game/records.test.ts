@@ -197,7 +197,7 @@ describe("achievements", () => {
     expect(second.totals.victories).toBe(6);
   });
 
-  it("count the fiftieth boss, and tell a clean win from another", () => {
+  it("count the twenty-fifth boss, and tell a clean win from another", () => {
     const at = (victories: number) => ({
       ...emptyBook(),
       totals: { ...emptyBook().totals, victories },
@@ -205,8 +205,8 @@ describe("achievements", () => {
 
     const won = finished({ victories: 1 });
 
-    expect(write(at(48), won).achievements).not.toContain("chain");
-    expect(write(at(49), won).achievements).toContain("chain");
+    expect(write(at(23), won).achievements).not.toContain("chain");
+    expect(write(at(24), won).achievements).toContain("chain");
     expect(write(at(0), won).achievements).not.toContain("clean");
     expect(write(at(0), finished({ cleanVictories: 1 })).achievements).toContain("clean");
   });

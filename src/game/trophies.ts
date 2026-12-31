@@ -10,7 +10,8 @@ import { pixelFont } from "./font";
 import { paintHazard } from "./hazards";
 import { guestParts } from "./signs";
 
-/** The metals, from what most will win to what hardly anybody has. */
+/** The metals, from what most will win to what hardly anybody has. There is only one platinum, for all
+ * the others together. */
 export const TIERS = {
   bronze: { title: "Bronze", rarity: "Common" },
   silver: { title: "Silver", rarity: "Rare" },

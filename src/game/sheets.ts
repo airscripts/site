@@ -42,11 +42,14 @@ export function showBoard(list: HTMLElement, book: Book, day?: string) {
 /** So many cups are painted before the next picture, so the sheet opens at once. */
 const PAINTED = 6;
 
-/** The achievements by their metal, the easiest first. */
+/** The achievements by their metal: the one for all of them on top, and then the easiest first. */
 export function showAwards(sheet: HTMLElement, book: Book) {
   const cups: (() => void)[] = [];
 
-  const groups = (Object.keys(TIERS) as Tier[]).map((tier, index) => {
+  const tiers = Object.keys(TIERS) as Tier[];
+
+  const groups = [tiers.at(-1)!, ...tiers.slice(0, -1)].map((tier) => {
+    const index = tiers.indexOf(tier);
     const group = element("section", "", tier);
     const list = element("ul");
     const all = achievements.filter(({ trophy }) => trophy.tier === tier);

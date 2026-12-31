@@ -329,6 +329,137 @@ function meteor(turn: number): SpritePart[] {
   ];
 }
 
+/** Sharp slabs of stone that burst out of the ground, taller than a short jump. */
+function pillar(): SpritePart[] {
+  /** A slab from its foot to its broken edge, with a lit crack down its front. */
+  const slab = (
+    group: string,
+    points: readonly (readonly [number, number])[],
+    crack: readonly (readonly [number, number])[],
+  ): SpritePart[] => [
+    {
+      material: "stone",
+      group,
+      shape: polygon(points.map(([x, up]) => [X + x, Y - up] as const)),
+    },
+    {
+      material: "fire",
+      group,
+      within: true,
+      shape: tube(crack.map(([x, up]) => [X + x, Y - up, 0.8] as const)),
+    },
+  ];
+
+  return [
+    ...slab(
+      "far",
+      [
+        [1, 0],
+        [6, 30],
+        [13, 42],
+        [14, 24],
+        [17, 0],
+      ],
+      [
+        [12, 32],
+        [10, 20],
+        [13, 8],
+      ],
+    ),
+    ...slab(
+      "tall",
+      [
+        [-11, 0],
+        [-10, 24],
+        [-12, 38],
+        [-3, 55],
+        [-1, 46],
+        [4, 50],
+        [6, 28],
+        [10, 0],
+      ],
+      [
+        [-4, 45],
+        [-6, 34],
+        [0, 25],
+        [-3, 13],
+        [1, 4],
+      ],
+    ),
+    ...slab(
+      "near",
+      [
+        [-17, 0],
+        [-19, 15],
+        [-12, 23],
+        [-6, 9],
+        [-2, 0],
+      ],
+      [
+        [-14, 15],
+        [-12, 8],
+        [-13, 2],
+      ],
+    ),
+    { material: "leaf", group: "far", within: true, shape: oval(X + 13, Y - 42, 5, 5) },
+    { material: "leaf", group: "tall", within: true, shape: oval(X - 11, Y - 40, 6, 5) },
+  ];
+}
+
+/** A breaker of glowing ground that a stomp sent out. Its crest curls over towards Pyro. */
+function wave(turn: number): SpritePart[] {
+  const roll = Math.sin(turn * Math.PI * 2);
+
+  /** What it tears up on its way. */
+  const rubble = (x: number, up: number, size: number, index: number): SpritePart => ({
+    material: "stone",
+    group: `rubble ${index}`,
+    shape: polygon([
+      [X + x - size, Y - up],
+      [X + x - size * 0.4, Y - up - size * 1.5],
+      [X + x + size * 0.8, Y - up - size],
+      [X + x + size, Y - up + size * 0.4],
+    ]),
+  });
+
+  /** The curl, SIZE times as large around its foot. */
+  const curl = (size: number): SpritePart["shape"] => {
+    const at = (x: number, up: number) => [X + 2 + x * size, Y + 1 - up * size] as const;
+
+    return rounded([
+      at(20, 0),
+      at(13, 6),
+      at(7, 13),
+      at(-1, 17.5 + roll * 0.6),
+      at(-9, 16.5 + roll * 0.6),
+      at(-15, 11),
+      at(-15.5, 6.5),
+      at(-11, 9.5),
+      at(-7, 9),
+      at(-6.5, 5),
+      at(-11, 0),
+    ]);
+  };
+
+  return [
+    { material: "fire", group: "curl", shape: curl(1) },
+    { material: "gold", group: "curl", within: true, shape: curl(0.68) },
+    {
+      material: "white",
+      group: "curl",
+      within: true,
+      shape: tube([
+        [X - 12, Y - 13.5 - roll * 0.6, 1.3],
+        [X - 5, Y - 16.5 - roll * 0.6, 1.5],
+        [X + 3, Y - 15.5 - roll * 0.6, 1],
+      ]),
+    },
+    rubble(-15 - roll, 1, 2.6, 0),
+    rubble(14 + roll, 9 + roll * 2, 2.8, 1),
+    rubble(21 - roll, 3 - roll, 2.2, 2),
+  ];
+}
+
 function partsOf(hazard: Hazard, turn: number, zone: ZoneName): SpritePart[] {
   switch (hazard) {
     case "rock":
@@ -358,6 +489,10 @@ function partsOf(hazard: Hazard, turn: number, zone: ZoneName): SpritePart[] {
       return flyer(turn, "fire");
     case "meteor":
       return meteor(turn);
+    case "pillar":
+      return pillar();
+    case "wave":
+      return wave(turn);
   }
 }
 
@@ -377,6 +512,8 @@ export const HAZARD_FRAMES: Record<Hazard, number> = {
   high: 8,
   swift: 8,
   meteor: 4,
+  pillar: 1,
+  wave: 4,
 };
 
 export function paintHazard(

@@ -1,18 +1,10 @@
 import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, POSES, sized } from "./bodies";
-import { type Boss, type Fight, HEALTH, SPOILS } from "./bosses";
-import {
-  Course,
-  type Feather,
-  METER,
-  type Obstacle,
-  type Power,
-  speedAt,
-  type Thing,
-  WAKES,
-} from "./course";
+import { type Boss, type Fight, SPOILS } from "./bosses";
+import { Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
 import { type Stage, stageAt } from "./growth";
 import { type Guest, GUESTS, type Happening } from "./happenings";
 import { feathersFor, Hatching } from "./hatching";
+import { METER, speedAt, WAKES } from "./pace";
 import { emptyKit, extraSeconds, type Kit, luckOf } from "./shop";
 import { lapAt, zoneAt, type ZoneName } from "./zones";
 
@@ -111,7 +103,7 @@ export type Event =
   | { kind: "smash"; x: number; above: number }
   | { kind: "power"; power: Power }
   | { kind: "grown"; stage: Stage }
-  | { kind: "boss" | "beaten" | "escaped"; boss: Boss }
+  | { kind: "boss" | "attack" | "rage" | "beaten" | "escaped"; boss: Boss }
   | { kind: "ember"; x: number; above: number }
   | { kind: "end"; hazard: Hazard };
 
@@ -185,6 +177,8 @@ export class Run {
   private spell: Happening | undefined;
   private fight: Fight | undefined;
   private thrown = 0;
+  /** How many paths of the fight have begun. */
+  private begun = 0;
   private isScratched = false;
   /** Where Pyro is. */
   zone: ZoneName | undefined;
@@ -194,7 +188,7 @@ export class Run {
   /** The feathers that warm the next egg. */
   private warming = 0;
   private isPacked: boolean;
-  /** How many eggs the feathers of this run have warmed. */
+  /** How many eggs this run has used up. */
   private warmed = 0;
   private fellBy: Hazard | undefined;
   private stage = stageAt(0);
@@ -237,7 +231,7 @@ export class Run {
 
   /** Who is there right now and not beaten yet. */
   get boss() {
-    return this.thrown < HEALTH ? this.fight?.boss : undefined;
+    return this.fight && this.thrown < this.fight.health ? this.fight.boss : undefined;
   }
 
   /** Who will be there in a moment. */
@@ -247,7 +241,12 @@ export class Run {
 
   /** How much of the boss is left, from 0 to 1. */
   get health() {
-    return 1 - this.thrown / HEALTH;
+    return this.fight ? 1 - this.thrown / this.fight.health : 1;
+  }
+
+  /** The round of the fight, from 0 to 2: the higher, the angrier. */
+  get round() {
+    return Math.max(0, Math.floor((this.begun - 1) / 2));
   }
 
   get grounded() {
@@ -656,14 +655,14 @@ export class Run {
   /** Pyro falls, and what counts now is the egg that was kept warm. */
   private fall(hazard: Hazard) {
     this.fellBy = hazard;
-    this.hatching = new Hatching();
+    this.hatching = new Hatching(this.warmed);
 
-    // The one from the shop goes first, and what the feathers warm stays warm.
+    // The one from the shop goes first, and what the feathers warm stays warm. Either way the next
+    // one takes more.
     if (this.isPacked) this.isPacked = false;
-    else {
-      this.warming = 0;
-      this.warmed += 1;
-    }
+    else this.warming = 0;
+
+    this.warmed += 1;
 
     this.powers.clear();
     this.combo = 0;
@@ -775,14 +774,28 @@ export class Run {
   private meetBoss(events: Event[]) {
     const fight = this.course.fightIn(this.x / METER);
 
-    if (fight === this.fight) return;
+    if (fight === this.fight) return this.provoke(events);
 
     if (this.boss) events.push({ kind: "escaped", boss: this.boss });
 
     this.fight = fight;
     this.thrown = 0;
+    this.begun = 0;
     this.isScratched = false;
     if (fight) events.push({ kind: "boss", boss: fight.boss });
+  }
+
+  /** The boss moves when what it throws comes into sight. */
+  private provoke(events: Event[]) {
+    const { boss, fight } = this;
+    const next = fight?.paths[this.begun];
+
+    if (!boss || next === undefined || this.x + WAKES < next * METER) return;
+
+    const isRound = this.begun > 0 && this.begun % 2 === 0;
+
+    this.begun += 1;
+    events.push({ kind: isRound ? "rage" : "attack", boss });
   }
 
   /** From 0 to 1 and back to 0 while something comes over the land. */

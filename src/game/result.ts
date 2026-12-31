@@ -1,5 +1,5 @@
-import type { Achievement } from "./achievements";
-import { find, say, show } from "./page";
+import { type Achievement, isLast } from "./achievements";
+import { download, find, say, show } from "./page";
 import { paintPostcard, toBlob } from "./postcard";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
@@ -21,7 +21,11 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
     ? `${show(next.score - run.score)} more and you pass ${next.name}.`
     : "Nobody is ahead of you. Rex Machina wants a word.";
 
-  find("over-title").textContent = isRecord ? "New Best!" : "Extinct. Almost.";
+  find("over-title").textContent = won.some(isLast)
+    ? "Platinum!"
+    : isRecord
+      ? "New Best!"
+      : "Extinct. Almost.";
   find("result").textContent = show(run.score);
   find("meters").textContent = show(run.meters);
   find("feathers").textContent = show(run.feathers);
@@ -91,12 +95,5 @@ export async function share(run: Run, look: Look) {
 export async function savePicture(run: Run, look: Look) {
   const blob = await toBlob(paintPostcard(run, look));
 
-  if (!blob) return;
-
-  const link = document.createElement("a");
-
-  link.href = URL.createObjectURL(blob);
-  link.download = `pyro-run-${run.score}.png`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  if (blob) download(blob, `pyro-run-${run.score}.png`);
 }

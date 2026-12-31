@@ -53,25 +53,54 @@ export const feather = (): SpritePart[] => {
   ];
 };
 
-/** A piece of the volcano that still glows. */
-export const ember = (): SpritePart[] => [
-  {
-    material: "gold",
-    group: "flame",
-    shape: polygon([
-      [X - 8, Y - 9],
-      [X - 6, Y - 20],
-      [X - 2, Y - 15],
-      [X + 1, Y - 25],
-      [X + 4, Y - 16],
-      [X + 7, Y - 19],
-      [X + 8, Y - 8],
-    ]),
-  },
-  { material: "fire", group: "ember", shape: oval(X, Y - 8, 8.6, 8.4) },
-  { material: "gold", group: "ember", within: true, shape: oval(X - 1, Y - 6, 4.8, 4.4) },
-  { material: "white", group: "ember", within: true, shape: oval(X - 1.4, Y - 5, 2.2, 2) },
-];
+/** How many pictures the ember has. */
+export const EMBER_FRAMES = 6;
+
+/** Living fire, white at its heart, with a tongue that bends in the wind and sparks that rise. TURN
+ * goes from 0 to 1 and moves it. Its pink rim tells it from the fire that hurts. */
+export function ember(turn = 0): SpritePart[] {
+  const wind = Math.sin(turn * Math.PI * 2);
+  const lick = Math.cos(turn * Math.PI * 2);
+
+  /** A drop with its tip bent over, SIZE times as large, standing at a height of LOW. */
+  const flame = (size: number, low: number): SpritePart["shape"] => {
+    const at = (x: number, up: number) => [X + x * size, Y - low - up * size] as const;
+
+    return rounded([
+      at(0, 0),
+      at(-7.5, 2),
+      at(-10.5, 8),
+      at(-8.5, 14),
+      at(-4.5, 18.5 + lick),
+      at(-1 + wind, 24),
+      at(5 + wind * 2.4, 29 + lick * 1.4),
+      at(4 + wind, 21),
+      at(8.5, 15),
+      at(10.5, 8),
+      at(7.5, 2),
+    ]);
+  };
+
+  /** Each one rises, gets smaller, and begins again below. */
+  const spark = (side: number, offset: number): SpritePart => {
+    const way = (turn + offset) % 1;
+
+    return {
+      material: "gold",
+      group: `spark ${offset}`,
+      shape: oval(X + side * (10 + way * 3), Y - 13 - way * 15, 1.7 - way, 1.7 - way),
+    };
+  };
+
+  return [
+    spark(-1, 0),
+    spark(1, 0.5),
+    { material: "body", group: "flame", shape: flame(1, 0) },
+    { material: "fire", group: "flame", within: true, shape: flame(0.76, 1.2) },
+    { material: "gold", group: "flame", within: true, shape: flame(0.54, 2.2) },
+    { material: "white", group: "flame", within: true, shape: flame(0.27, 3.6) },
+  ];
+}
 
 /** A round token whose sign tells the power without its color. */
 export function token(power: Power): SpritePart[] {

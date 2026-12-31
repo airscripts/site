@@ -92,8 +92,9 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Story:** the volcano woke up. Pyro takes the last egg on its back and runs, and the lava comes
   after it. In Beyond one is safe for a moment, then it begins again.
 - **Hatching:** feathers warm the egg. When Pyro falls, a warm egg opens by tapping or holding, before
-  the lava is there. The hatchling is small and slower, and grows in steps. It works in the Daily
-  Run too, because everybody has to earn it there.
+  the lava is there. The hatchling is small and slower, and grows in steps. Each egg takes three times
+  as many feathers as the one before and leaves less time, so no run goes on from egg to egg.
+  It works in the Daily Run too, because everybody has to earn it there.
 - **Powers:** nine, and each changes how one plays: a ride on a ptero, a giant that shakes the ground,
   chicks that run along. A new one needs its rule in `run.ts`, a sign in `signs.ts`, and a text in
   `powers.ts`.
@@ -113,21 +114,28 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   where a meteor will land.
 - **Growing:** Pyro begins as a hatchling and grows up on the way, in five steps to the Alpha
   (`growth.ts`).
-- **Bosses:** from 900 meters on, one of six comes now and then and throws what it has. Embers lie
-  among it, and three of them chase it away. Every fight brings more embers than it needs. They are
-  drawn like Pyro, with one curve for a limb, light, and stripes, in `src/world/beasts/`. Nothing
-  covers an eye.
-- **Trophies:** every achievement has a cup with a sign of its own, in bronze, silver, gold, or
-  platinum. The metal is our judgment of how hard it is, with a word and up to four squares beside it.
-  No number of players is claimed, because nobody is counted. Give a new achievement a new sign in
-  `emblems.ts`; a test refuses the same one twice.
+- **Bosses:** from 900 meters on, one of six comes now and then. A fight has three rounds, and each
+  brings two paths of obstacles without a rest, written out for each boss in `bosses.ts`. After a path
+  comes an opening with embers to jump for, and one more lies within the path. The first boss takes
+  nine embers of eighteen, and later ones up to thirteen. A power lies on the way only between the
+  rounds. The crag and the shock wave belong to bosses alone. A robot that goes for the embers must
+  win every fight. Bosses are drawn like Pyro, with one curve for a limb, light, and stripes, in
+  `src/world/beasts/`. Nothing covers an eye.
+- **Ember:** living fire with a pink rim, which tells it from the fire that hurts.
+- **Trophies:** every achievement has a cup with a sign of its own, in bronze, silver, or gold. There
+  is one platinum, for all the others together, with a sound and a card of its own. The metal is our
+  judgment of how hard it is, with a word and up to four squares beside it. No number of players is
+  claimed, because nobody is counted. Give a new achievement a new sign in `emblems.ts`; a test
+  refuses the same one twice.
 - **The Nest:** feathers buy longer powers and things for one run. Never money. The Daily Run takes
   nothing along, so it is the same for everybody.
 - **Flashing:** nothing flashes more than three times in a second.
 - **Sound:** off until the visitor turns it on. A combo adds voices to the tune.
 - **Start screen:** one key, one word, and one short line for each move. Everything else is a button.
 - **Shared picture:** the name, the score, and the address, in the pixel letters, and nothing else.
-- **Kept in the browser:** records, feathers, and settings. The rivals are invented, and the board
+- **Kept in the browser:** records, feathers, and settings. A save goes to another browser as a file,
+  which is checked before it is read, asks before it replaces anything, and leaves sound and motion as
+  they are on that device. The rivals are invented, and the board
   says so.
 - **Doors:** `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 

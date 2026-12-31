@@ -234,6 +234,48 @@ test("settings stay, and records are deleted only after a second yes", async ({ 
   await expect(page.locator("#best")).toBeHidden();
 });
 
+test("a save moves to another browser as a file, and never replaces records unasked", async ({
+  page,
+  browser,
+}) => {
+  await remember(page, BOOK);
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Settings" }).click();
+
+  const download = page.waitForEvent("download");
+
+  await page.getByRole("button", { name: "Export Save" }).click();
+
+  const file = await download;
+
+  expect(file.suggestedFilename()).toMatch(/^pyro-run-\d{4}-\d\d-\d\d\.json$/);
+
+  const path = await file.path();
+  const clean = await browser.newPage({ baseURL: new URL(page.url()).origin });
+
+  await clean.goto("/game/");
+  await clean.getByRole("button", { name: "Settings" }).click();
+  await clean.locator("#save-file").setInputFiles(path);
+  await expect(clean.locator("#records-hint")).toContainText("Welcome back!");
+  expect(await saved(clean)).toMatchObject({ runs: 4, scores: [2100, 700] });
+  await expect(clean.locator("#best")).toContainText("2,100");
+
+  // A second time there is something to lose.
+  await clean.locator("#save-file").setInputFiles(path);
+  await expect(clean.locator("#records-hint")).toContainText("4 runs, best 2,100");
+  await clean.getByRole("button", { name: "Yes, Replace Mine" }).click();
+  await expect(clean.locator("#records-hint")).toContainText("Welcome back!");
+
+  await clean.locator("#save-file").setInputFiles({
+    name: "other.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"runs": 9}'),
+  });
+  await expect(clean.locator("#records-hint")).toContainText("no save of Pyro Run");
+  expect(await saved(clean)).toMatchObject({ runs: 4 });
+  await clean.close();
+});
+
 test("nothing is cut off, however small the screen or large the text", async ({ page }) => {
   await remember(page, BOOK);
 

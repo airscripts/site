@@ -279,6 +279,16 @@
   image-rendering: pixelated;
 }
 
+/* There is one of these, and it shines from afar. */
+.awards .platinum li {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.awards .platinum canvas {
+  width: 96px;
+  height: 96px;
+}
+
 .awards h4 {
   align-self: end;
   margin: 0;

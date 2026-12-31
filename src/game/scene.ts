@@ -3,14 +3,15 @@ import { clamp } from "../world/math";
 import { FLIES } from "./bodies";
 import { Foe } from "./foe";
 import { SPOILS } from "./bosses";
-import { METER, type Obstacle } from "./course";
+import type { Obstacle } from "./course";
+import { METER } from "./pace";
 import { pixelFont } from "./font";
 import { moodAt } from "./moods";
 import { Lava } from "./lava";
 import type { Event, Run } from "./run";
 import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
-import { ember, feather, GUEST_FRAMES, guestParts, token } from "./signs";
+import { ember, EMBER_FRAMES, feather, GUEST_FRAMES, guestParts, token } from "./signs";
 import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
 import { zoneAt } from "./zones";
@@ -101,6 +102,19 @@ export class Scene {
     }
   }
 
+  /** For the greatest moment there is: sparks over the whole land. */
+  celebrate() {
+    const { particles, view } = this.landscape;
+
+    for (let part = 0.1; part < 1; part += 0.1) {
+      particles.burst(
+        view.width * part,
+        view.ground * (0.3 + (Math.round(part * 10) % 3) * 0.14),
+        26,
+      );
+    }
+  }
+
   /** Sparks and dust for what just happened. */
   show(event: Event, run: Run, calm: boolean) {
     const { particles, view } = this.landscape;
@@ -174,9 +188,16 @@ export class Scene {
         this.foe.throw(event.above);
         break;
       }
+      case "attack":
+        this.foe.act("attack");
+        break;
+      case "rage":
+        this.foe.act("rage");
+        if (!calm) this.shaken = 0.8;
+        break;
       case "beaten":
         say(view.width * 0.62, view.ground - 92 * this.scale, `+${SPOILS.points}`);
-        if (!calm) this.shaken = 0.4;
+        if (!calm) this.shaken = 0.8;
         break;
       case "crack":
         particles.burst(this.stand, middle, 6);
@@ -240,6 +261,7 @@ export class Scene {
     if (!posing) {
       this.foe.follow(run, step);
       this.foe.prepare(run, view);
+      if (!calm) this.foe.glow(place, particles, step);
     }
 
     const edge = this.foe.edge(place);
@@ -260,8 +282,11 @@ export class Scene {
         const y = ground - (thing.above - 10 + sway) * scale;
 
         if (thing.kind === "feather") sprites.sign(context, x, y, "feather", feather);
-        else if (thing.kind === "ember") sprites.sign(context, x, y, "ember", ember);
-        else if (thing.kind === "gift") {
+        else if (thing.kind === "ember") {
+          const turn = calm ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
+
+          sprites.sign(context, x, y, `ember ${turn}`, () => ember(turn / EMBER_FRAMES));
+        } else if (thing.kind === "gift") {
           sprites.sign(context, x, y, thing.power, () => token(thing.power));
         } else {
           const { guest } = thing;

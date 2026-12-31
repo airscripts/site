@@ -13,7 +13,10 @@ export type Hazard =
   | "low"
   | "high"
   | "swift"
-  | "meteor";
+  | "meteor"
+  /** Only a boss has these two: a stone that takes a full jump, and a shock that runs along. */
+  | "pillar"
+  | "wave";
 
 /** A part of a body, around the place where it stands: from left to right, and from low to high. */
 export type Box = readonly [left: number, right: number, low: number, high: number];
@@ -50,13 +53,19 @@ export const BODIES: Record<Hazard, readonly Box[]> = {
   high: [[-20, 13, 57, 70]],
   swift: [[-20, 13, 57, 70]],
   meteor: [[-9, 9, 0, 17]],
+  pillar: [
+    [-16, 14, 0, 18],
+    [-10, 9, 16, 38],
+    [-8, 4, 36, 50],
+  ],
+  wave: [[-13, 11, 0, 14]],
 };
 
 /** How far above the ground a flying one is drawn. */
 export const FLIES: Partial<Record<Hazard, number>> = { low: 10, high: 51, swift: 51 };
 
 /** How fast some of them come towards Pyro, in units for each second. */
-export const DRIFTS: Partial<Record<Hazard, number>> = { roller: 85, swift: 130 };
+export const DRIFTS: Partial<Record<Hazard, number>> = { roller: 85, swift: 130, wave: 150 };
 
 export const isOverhead = (hazard: Hazard) => hazard === "high" || hazard === "swift";
 

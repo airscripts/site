@@ -17,7 +17,7 @@ const SWITCHES = [
 /** It is no power, but one wants to read about it in the same place. */
 const WARM_EGG = {
   name: "Warm Egg",
-  text: "Feathers warm it. Fall, and it hatches.",
+  text: "Feathers warm it, and it hatches when you fall. Each one takes more.",
 };
 
 /** What a key, or a finger, does. */
@@ -352,11 +352,18 @@ const MOVES = [
         <button type="button" data-open="guide">
           The Powers
         </button>
+        <button type="button" id="export">
+          Export Save
+        </button>
+        <button type="button" id="import">
+          Import Save
+        </button>
         <button type="button" id="forget">
           Delete Records
         </button>
       </p>
-      <p class="fine" id="forget-hint" role="status">
+      <input type="file" id="save-file" accept=".json,application/json" hidden />
+      <p class="fine" id="records-hint" role="status">
         Records are kept only in this browser.
       </p>
     </dialog>

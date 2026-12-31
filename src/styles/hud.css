@@ -127,6 +127,15 @@
   transform-origin: left;
 }
 
+/* What is left of a boss is what one looks at most. */
+.rival.fight {
+  min-width: 13rem;
+}
+
+.fight .chase {
+  height: 12px;
+}
+
 .fight .chase i {
   background: repeating-linear-gradient(90deg, #ffd447 0 6px, #ff8c2b 0 12px);
 }
@@ -264,6 +273,20 @@
 
 .toast[data-look="card"] span {
   padding-left: 0;
+}
+
+.toast[data-tier="platinum"] {
+  border-color: #9deee6;
+}
+
+.toast[data-tier="platinum"] canvas {
+  width: 96px;
+  height: 96px;
+}
+
+.toast[data-tier="platinum"] b {
+  color: #9deee6;
+  font-size: 2.25rem;
 }
 
 /* A light runs over the card once. */

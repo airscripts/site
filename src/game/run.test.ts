@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { BODIES, DRIFTS, gapBetween, isOverhead, LEGS, POSES, widthOf } from "./bodies";
-import { BOSSES, HEALTH, SPOILS } from "./bosses";
-import { Course, METER, type Obstacle, speedAt, type Thing } from "./course";
+import { type Boss, BOSSES, HEALTH, healthOf, planFight, SPOILS } from "./bosses";
+import { Course, type Obstacle, type Thing } from "./course";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
+import { feathersFor, Hatching } from "./hatching";
+import { METER, speedAt } from "./pace";
 import { dayOf, seedOf } from "./random";
 import { type Event, type Input, Run, TICK } from "./run";
 import { emptyKit } from "./shop";
@@ -40,6 +42,30 @@ function plan(run: Run): Input {
   if (!run.grounded && isPast && isHurried) return { jump: false, duck: true };
 
   return { jump: run.grounded ? until < lead : run.rise > 0, duck: false };
+}
+
+/** The same one, who also jumps for embers while nothing else is near. */
+function hunt(run: Run): Input {
+  const input = plan(run);
+  const isNear = ({ kind, x }: Thing) =>
+    kind === "hazard" && x > run.x - 20 && x < run.x + run.speed * 0.8;
+
+  if (run.things.some(isNear)) return input;
+
+  const ember = run.things.find(
+    (thing) => thing.kind === "ember" && thing.above > 70 && thing.x > run.x - 10,
+  );
+
+  if (!ember || ember.kind !== "ember") return input;
+
+  const isHigh = ember.above > 110;
+
+  if (run.grounded) {
+    return { jump: (ember.x - run.x - 10) / run.speed < (isHigh ? 0.42 : 0.3), duck: false };
+  }
+
+  // Letting go for a moment at the top makes the next press a flap.
+  return { jump: run.rise > 60 || (isHigh && run.rise < 30), duck: false };
 }
 
 function play(run: Run, meters: number, think: (run: Run) => Input): Event[] {
@@ -107,7 +133,7 @@ describe("a course", () => {
     // Written out for the same reason as the first obstacles.
     expect(fights.slice(0, 2).map(({ boss, from }) => [boss, Math.round(from)])).toEqual([
       ["anky", 942],
-      ["ptera", 2464],
+      ["ptera", 2376],
     ]);
     expect(new Set(first.map(({ boss }) => boss)).size).toBe(first.length);
 
@@ -126,9 +152,46 @@ describe("a course", () => {
           ({ kind, x }) => kind === "ember" && x > from * METER && x < to * METER,
         );
 
-        expect(embers.length, `seed ${seed}, ${from} m`).toBeGreaterThan(HEALTH + 1);
+        expect(embers.length, `seed ${seed}, ${from} m`).toBeGreaterThan(HEALTH.most + 2);
       }
     }
+  });
+
+  it("lets whoever goes for the embers beat every boss, also as the last one", () => {
+    const lost: string[] = [];
+
+    for (const boss of Object.keys(BOSSES) as Boss[]) {
+      for (const [from, before] of [
+        [1_200, 0],
+        [6_000, 5],
+      ] as const) {
+        const { fight, throws, embers } = planFight(boss, from * METER, before, () => 0.4);
+        const run = new Run(3);
+
+        run.x = (from - 1) * METER;
+
+        // Only this fight is on the way.
+        Object.assign(run, {
+          course: { until: () => [], spellIn: () => undefined, fightIn: () => fight },
+        });
+        run.things = [
+          ...throws.map(({ hazard, x }): Thing => ({ kind: "hazard", hazard, x })),
+          ...embers.map((ember): Thing => ({ kind: "ember", ...ember })),
+        ].sort((one, other) => one.x - other.x);
+
+        play(run, fight.to, hunt);
+
+        const isWon = !run.over && run.victories === 1;
+
+        if (!isWon) lost.push(`${boss} after ${before}, ended by ${run.endedBy}`);
+      }
+    }
+
+    expect(lost).toEqual([]);
+  });
+
+  it("asks for more embers each time, up to a limit", () => {
+    expect([0, 1, 2, 3, 9].map(healthOf)).toEqual([9, 11, 13, 13, 13]);
   });
 
   it("lets a boss come in first, and puts embers where one can reach them", () => {
@@ -391,7 +454,8 @@ describe("a run", () => {
     while (!run.hatching) run.step(REST);
     seconds(run, 9, () => ({ jump: true, duck: false }));
 
-    expect(run.warmth).toBeCloseTo(0.4);
+    // The next one takes three times as many as a first one.
+    expect(run.warmth).toBeCloseTo(40 / 360);
   });
 
   it("begins small after hatching, and grows up again", () => {
@@ -409,7 +473,7 @@ describe("a run", () => {
     expect([run.growth, run.size]).toEqual([1, 1]);
   });
 
-  it("warms the egg with a hundred feathers, and the next one with two hundred", () => {
+  it("takes more feathers and leaves less time for each egg", () => {
     const run = new Run(1);
 
     const eat = (count: number) => {
@@ -422,16 +486,22 @@ describe("a run", () => {
     };
 
     run.step(REST);
-    eat(99);
-    expect(run.warmth).toBeCloseTo(0.99);
+    eat(119);
+    expect(run.warmth).toBeLessThan(1);
     eat(1);
     expect(run.warmth).toBe(1);
 
     run.things = [{ kind: "hazard", hazard: "rock", x: run.x + 40 }];
     while (!run.hatching) run.step(REST);
     seconds(run, 9, () => ({ jump: true, duck: false }));
-    eat(100);
+    eat(180);
     expect(run.warmth).toBe(0.5);
+    expect([0, 1, 2, 3].map(feathersFor)).toEqual([120, 360, 1_080, 3_240]);
+
+    const times = [0, 1, 2, 9].map((before) => new Hatching(before).left);
+
+    // Holding takes two seconds, so it is always enough.
+    expect(times).toEqual([4, 3.6, 3.2, 2.8]);
   });
 
   it("flies over everything on a ptero, up and down, through feathers", () => {
@@ -723,9 +793,9 @@ describe("a boss", () => {
     const run = fight();
     const { boss, feathers, warmth, points } = run;
 
-    for (let thrown = 1; thrown < HEALTH; thrown += 1) catchEmber(run);
+    for (let thrown = 1; thrown < HEALTH.first; thrown += 1) catchEmber(run);
     expect(run.boss).toBe(boss);
-    expect(run.health).toBeCloseTo(1 / HEALTH);
+    expect(run.health).toBeCloseTo(1 / HEALTH.first);
 
     const events = catchEmber(run);
 
@@ -740,11 +810,11 @@ describe("a boss", () => {
   it("leaves feathers instead of what it still had", () => {
     const run = fight();
 
-    for (let thrown = 0; thrown < HEALTH; thrown += 1) catchEmber(run);
+    for (let thrown = 0; thrown < HEALTH.first; thrown += 1) catchEmber(run);
 
     run.things = [
       { kind: "hazard", hazard: "rock", x: run.x + 120 },
-      { kind: "hazard", hazard: "rock", x: run.x + 9_000 },
+      { kind: "hazard", hazard: "rock", x: run.x + 60_000 },
     ];
     run.step(REST);
 
@@ -752,6 +822,21 @@ describe("a boss", () => {
 
     expect(near.map(({ kind }) => kind)).toEqual(["feather", "feather", "feather"]);
     expect(run.things.some(({ kind }) => kind === "hazard")).toBe(true);
+  });
+
+  it("gets angrier from round to round", () => {
+    const run = fight();
+    const told: string[] = [];
+
+    while (run.boss) {
+      run.things = [];
+
+      for (const { kind } of run.step(REST)) {
+        if (kind === "attack" || kind === "rage") told.push(`${kind} ${run.round}`);
+      }
+    }
+
+    expect(told).toEqual(["attack 0", "attack 0", "rage 1", "attack 1", "rage 2", "attack 2"]);
   });
 
   it("gets away when embers are missed, and comes back whole", () => {
@@ -777,7 +862,7 @@ describe("a boss", () => {
     run.step(REST);
     expect(run.saves).toBe(1);
 
-    for (let thrown = 0; thrown < HEALTH; thrown += 1) catchEmber(run);
+    for (let thrown = 0; thrown < HEALTH.first; thrown += 1) catchEmber(run);
 
     expect([run.victories, run.cleanVictories]).toEqual([1, 0]);
   });

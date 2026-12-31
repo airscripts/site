@@ -1,8 +1,10 @@
 import { BEAST_FRAMES } from "../world/beasts";
+import { YELLOW } from "../world/palette";
+import type { Particles } from "../world/particles";
 import type { View } from "../world/view";
 import type { Boss } from "./bosses";
 import type { Run } from "./run";
-import { ember } from "./signs";
+import { ember, EMBER_FRAMES } from "./signs";
 import type { Sprites } from "./sprites";
 
 /** How far it stands from the right edge, and how far from Pyro at most, in units. */
@@ -20,6 +22,13 @@ const ARRIVES = 0.9;
 const FLIGHT = 0.32;
 const HURTS = 0.4;
 
+/** How long it lunges when it throws something, and how long it rears up when it gets angry. */
+const MOVES = { attack: 0.5, rage: 1.1 };
+
+/** An angry one glows: so many sparks a second for each round. */
+const GLOWS = 16;
+const GLOW = [YELLOW, "#ff7a3c", "#ff5c9f"];
+
 interface Place {
   view: View;
   scale: number;
@@ -33,6 +42,8 @@ export class Foe {
   private here = 0;
   private hurt = 0;
   private isBeaten = false;
+  private move: { kind: keyof typeof MOVES; left: number } | undefined;
+  private round = 0;
   private flights: { age: number; from: number }[] = [];
   private run: Run | undefined;
   private drawn = 0;
@@ -44,17 +55,29 @@ export class Foe {
     this.flights.push({ age: 0, from });
   }
 
+  /** It moves when it throws something, and more so when it gets angry. */
+  act(kind: keyof typeof MOVES) {
+    this.move = { kind, left: MOVES[kind] };
+  }
+
   follow(run: Run, step: number) {
     if (run !== this.run) {
       this.run = run;
       this.here = 0;
       this.flights = [];
+      this.move = undefined;
+    }
+
+    if (this.move) {
+      this.move.left -= step;
+      if (this.move.left <= 0) this.move = undefined;
     }
 
     if (run.boss) {
       this.boss = run.boss;
       this.isBeaten = false;
-    } else if (this.flights.length === 0) this.isBeaten = run.health === 0;
+      this.round = run.round;
+    } else if (this.flights.length === 0) this.isBeaten ||= run.health === 0;
 
     const isStaying = run.boss !== undefined || this.flights.length > 0;
     const by = step / ARRIVES;
@@ -97,6 +120,43 @@ export class Foe {
     }
   }
 
+  /** Sparks of anger, and many more of them once it is beaten. */
+  glow(place: Place, particles: Particles, step: number) {
+    const { boss, here, isBeaten, round } = this;
+
+    if (!boss || here < 0.1) return;
+    if (Math.random() > step * GLOWS * (isBeaten ? 4 : round)) return;
+
+    const { view, scale } = place;
+    const x = this.at(place) + (Math.random() * 90 - 45) * scale;
+    const y = view.ground - (12 + Math.random() * 70) * scale;
+
+    if (isBeaten) return particles.burst(x, y, 9);
+
+    particles.add({
+      x,
+      y,
+      speedX: 0.3,
+      speedY: -0.5 - Math.random() * 0.6,
+      size: Math.random() < 0.5 ? 2 : 1,
+      life: 0,
+      color: GLOW[Math.floor(Math.random() * GLOW.length)]!,
+    });
+  }
+
+  /** How far its move takes it towards Pyro and up, in units. */
+  private get stir() {
+    if (!this.move) return { ahead: 0, up: 0 };
+
+    const { kind, left } = this.move;
+    const part = 1 - left / MOVES[kind];
+
+    // An angry one stamps twice.
+    if (kind === "rage") return { ahead: 10, up: Math.abs(Math.sin(part * Math.PI * 2)) * 24 };
+
+    return { ahead: Math.sin(part * Math.PI) * 34, up: Math.sin(part * Math.PI) * 5 };
+  }
+
   draw(place: Place, time: number, isStill: boolean) {
     const { boss, here, hurt } = this;
 
@@ -105,23 +165,34 @@ export class Foe {
     const { view, scale, stand } = place;
     const { context, ground, night } = view;
     const x = this.at(place);
-    const frame = isStill ? 1 : BEAST_FRAMES - 1 - (Math.floor(time * 11) % BEAST_FRAMES);
+    const frame = isStill
+      ? 1
+      : BEAST_FRAMES - 1 - (Math.floor(time * (11 + this.round * 2)) % BEAST_FRAMES);
     const height = boss === "ptera" ? 30 + (isStill ? 0 : Math.sin(time * 3) * 7) : 0;
 
     // It steps backwards, as fast as the ground passes. Who is beaten leaves with a jump.
     const jump = this.isBeaten ? Math.sin(here * Math.PI) * 46 : 0;
-    const shove = 14 * (hurt / HURTS);
+    const { ahead, up } = isStill ? { ahead: 0, up: 0 } : this.stir;
+    const shove = 14 * (hurt / HURTS) - ahead;
 
-    this.sprites.boss(context, x + shove * scale, ground + 1 - (height + jump) * scale, boss, {
+    this.sprites.boss(context, x + shove * scale, ground + 1 - (height + jump + up) * scale, boss, {
       frame,
       night,
     });
 
+    const turn = Math.floor(time * 12) % EMBER_FRAMES;
+
     for (const { age, from } of this.flights) {
       const part = age / FLIGHT;
-      const up = from + (48 + height * 0.6 - from) * part + Math.sin(part * Math.PI) * 26;
+      const rise = from + (48 + height * 0.6 - from) * part + Math.sin(part * Math.PI) * 26;
 
-      this.sprites.sign(context, stand + (x - stand) * part, ground - up * scale, "ember", ember);
+      this.sprites.sign(
+        context,
+        stand + (x - stand) * part,
+        ground - rise * scale,
+        `ember ${turn}`,
+        () => ember(turn / EMBER_FRAMES),
+      );
     }
   }
 }

@@ -152,6 +152,7 @@ export class Hud {
     }
 
     this.toast.dataset.look = notice.look;
+    this.toast.dataset.tier = notice.trophy?.tier ?? "";
     put(this.title, notice.title);
     put(this.text, notice.text ?? "");
     this.text.hidden = !notice.text;

@@ -105,7 +105,7 @@ const feats: readonly Achievement[] = [
   reach("ultra", { tier: "gold", sign: "flag", plaque: "5K" }, "Ultra Marathon", 5_000),
   reach(
     "continental",
-    { tier: "platinum", sign: "continents", plaque: "10K" },
+    { tier: "gold", sign: "continents", plaque: "10K" },
     "Continental Drift",
     10_000,
   ),
@@ -113,7 +113,7 @@ const feats: readonly Achievement[] = [
   {
     ...enter(
       "night",
-      { tier: "silver", sign: "moon" },
+      { tier: "bronze", sign: "moon" },
       "Night Owl",
       "pass",
       "Reach the Frozen Pass.",
@@ -129,7 +129,7 @@ const feats: readonly Achievement[] = [
   ),
   enter(
     "beyond",
-    { tier: "gold", sign: "planet" },
+    { tier: "silver", sign: "planet" },
     "Beyond",
     "beyond",
     "Reach what lies after the Lava Fields.",
@@ -147,8 +147,8 @@ const feats: readonly Achievement[] = [
     ...score("legend", { tier: "gold", sign: "star", plaque: "20K" }, "Living Legend", 20_000),
     plumage: "legend",
   },
-  score("myth", { tier: "platinum", sign: "temple", plaque: "60K" }, "Myth", 60_000),
-  score("deity", { tier: "platinum", sign: "sun", plaque: "150K" }, "Local Deity", 150_000),
+  score("myth", { tier: "gold", sign: "temple", plaque: "60K" }, "Myth", 60_000),
+  score("deity", { tier: "gold", sign: "sun", plaque: "150K" }, "Local Deity", 150_000),
 
   collect("fluffy", { tier: "bronze", sign: "feather", plaque: "150" }, "Fluffy", 150),
   collect("feathered", { tier: "silver", sign: "feathers", plaque: "400" }, "Overdressed", 400),
@@ -156,12 +156,7 @@ const feats: readonly Achievement[] = [
     ...gather("pillow", { tier: "silver", sign: "pillow", plaque: "1K" }, "Pillow Factory", 1_000),
     plumage: "moss",
   },
-  gather(
-    "mattress",
-    { tier: "platinum", sign: "mattress", plaque: "25K" },
-    "Mattress Empire",
-    25_000,
-  ),
+  gather("mattress", { tier: "gold", sign: "mattress", plaque: "25K" }, "Mattress Empire", 25_000),
 
   {
     id: "shave",
@@ -209,7 +204,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "weather",
-    trophy: { tier: "gold", sign: "umbrella" },
+    trophy: { tier: "silver", sign: "umbrella" },
     name: "All Weather",
     text: "Get through every kind of event.",
     isMet: (run, book) => hasAll(HAPPENINGS, book.totals.survived, run.survived),
@@ -244,17 +239,17 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "rush",
-    trophy: { tier: "platinum", sign: "swords", plaque: "5" },
+    trophy: { tier: "gold", sign: "swords", plaque: "3" },
     name: "Boss Rush",
-    text: "Beat five bosses in one run.",
-    isMet: (run) => run.victories >= 5,
+    text: "Beat three bosses in one run.",
+    isMet: (run) => run.victories >= 3,
   },
   {
     id: "chain",
-    trophy: { tier: "platinum", sign: "bone", plaque: "50" },
+    trophy: { tier: "gold", sign: "bone", plaque: "25" },
     name: "Food Chain",
-    text: "Beat 50 bosses in all.",
-    isMet: (run, book) => book.totals.victories + run.victories >= 50,
+    text: "Beat 25 bosses in all.",
+    isMet: (run, book) => book.totals.victories + run.victories >= 25,
   },
 
   {
@@ -294,7 +289,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "powers",
-    trophy: { tier: "gold", sign: "bag" },
+    trophy: { tier: "silver", sign: "bag" },
     name: "Power Tour",
     text: "Find every power there is.",
     isMet: (run, book) =>
@@ -302,14 +297,14 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "ride",
-    trophy: { tier: "silver", sign: { hazard: "low", size: 0.62 } },
+    trophy: { tier: "bronze", sign: { hazard: "low", size: 0.62 } },
     name: "Frequent Flyer",
     text: "Collect 25 feathers on one Ptero Ride.",
     isMet: (run) => run.bestRide >= 25,
   },
   {
     id: "rex",
-    trophy: { tier: "gold", sign: { hazard: "bones", size: 0.5 } },
+    trophy: { tier: "silver", sign: { hazard: "bones", size: 0.5 } },
     name: "Rextinction",
     text: "Break ten things in one Rex Mode. Bigger Bones help.",
     isMet: (run) => run.bestRex >= 10,
@@ -323,7 +318,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "parent",
-    trophy: { tier: "silver", sign: "chicks" },
+    trophy: { tier: "bronze", sign: "chicks" },
     name: "Helicopter Parent",
     text: "Bring both chicks through a whole Pack.",
     isMet: (run) => run.families >= 1,
@@ -338,7 +333,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "early",
-    trophy: { tier: "gold", sign: "dawn" },
+    trophy: { tier: "silver", sign: "dawn" },
     name: "Early Bird",
     text: "Hatch with two and a half seconds to spare.",
     isMet: (run) => run.earliest >= 2.5,
@@ -352,10 +347,10 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "phoenix",
-    trophy: { tier: "platinum", sign: "phoenix", plaque: "50" },
+    trophy: { tier: "gold", sign: "phoenix", plaque: "25" },
     name: "Phoenix",
-    text: "Hatch 50 times in all.",
-    isMet: (run, book) => book.totals.hatched + run.hatched >= 50,
+    text: "Hatch 25 times in all.",
+    isMet: (run, book) => book.totals.hatched + run.hatched >= 25,
   },
 
   {
@@ -367,7 +362,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "minimalist",
-    trophy: { tier: "silver", sign: "dotted" },
+    trophy: { tier: "bronze", sign: "dotted" },
     name: "Minimalist",
     text: "Run 150 meters without a feather.",
     isMet: (run) => (run.bareMeters ?? run.meters) >= 150,
@@ -381,7 +376,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "hangtime",
-    trophy: { tier: "silver", sign: "glass" },
+    trophy: { tier: "bronze", sign: "glass" },
     name: "Hang Time",
     text: "Stay in the air for two seconds.",
     isMet: (run) => run.longestAir >= 2,
@@ -396,21 +391,16 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "tycoon",
-    trophy: { tier: "platinum", sign: "hat" },
+    trophy: { tier: "gold", sign: "hat" },
     name: "Feather Tycoon",
     text: "Buy every upgrade in The Nest.",
     isMet: (_, book) => isComplete(book.levels),
   },
 
   streak("habit", { tier: "bronze", sign: "calendar", plaque: "3" }, "Daily Habit", 3),
-  streak("month", { tier: "platinum", sign: "month", plaque: "30" }, "Creature Of Habit", 30),
+  streak("month", { tier: "gold", sign: "month", plaque: "30" }, "Creature Of Habit", 30),
   times("again", { tier: "silver", sign: "again", plaque: "50" }, "One More", 50),
-  times(
-    "evolution",
-    { tier: "platinum", sign: "helix", plaque: "500" },
-    "Evolution Takes Time",
-    500,
-  ),
+  times("evolution", { tier: "gold", sign: "helix", plaque: "500" }, "Evolution Takes Time", 500),
 
   {
     id: "gravity",
@@ -438,7 +428,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "selection",
-    trophy: { tier: "platinum", sign: "skull" },
+    trophy: { tier: "gold", sign: "skull" },
     name: "Natural Selection",
     text: "Let everything that can end a run end one.",
     secret: true,
@@ -470,7 +460,7 @@ const feats: readonly Achievement[] = [
   },
   {
     id: "guests",
-    trophy: { tier: "gold", sign: "balloons" },
+    trophy: { tier: "silver", sign: "balloons" },
     name: "Good Company",
     text: "Meet every guest there is.",
     secret: true,
@@ -483,12 +473,15 @@ const everything: Achievement = {
   id: "everything",
   trophy: { tier: "platinum", sign: "crown" },
   name: "Apex",
-  text: "Do everything else on this list.",
+  text: "Win every other trophy.",
   isMet: (run, book) =>
     feats.every(({ id, isMet }) => book.achievements.includes(id) || isMet(run, book)),
 };
 
 export const achievements: readonly Achievement[] = [...feats, everything];
+
+/** The one trophy that asks for all the others. */
+export const isLast = ({ trophy }: Achievement) => trophy.tier === "platinum";
 
 /** What RUN has just earned and BOOK does not list yet. */
 export const earned = (run: Run, book: Book) =>
