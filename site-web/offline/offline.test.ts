@@ -79,13 +79,19 @@ const visit = (path: string) => ({
   request: { method: "GET", mode: "navigate", url: `${HOST}${path}` },
 });
 
+/** Puts VERSION online, in place of the one before. */
+function publish(version: string) {
+  browser.pages["/"] = `<script src="/_astro/${version}.js">`;
+  browser.pages[`/_astro/${version}.js`] = version;
+}
+
 const release = (version: string) => ({ VERSION: version, FILES: ["/", `/_astro/${version}.js`] });
 
 let browser: Browser;
 
 beforeEach(() => {
   browser = new Browser();
-  Object.assign(browser.pages, { "/": '<script src="/_astro/a.js">', "/_astro/a.js": "a" });
+  publish("a");
 });
 
 it("shows what it saved when there is no connection", async () => {
@@ -100,7 +106,7 @@ it("shows what it saved when there is no connection", async () => {
 it("saves nothing when another version goes online meanwhile", async () => {
   browser.pages["/"] = '<script src="/_astro/b.js">';
 
-  await expect(browser.start("worker", release("a"))("install")).rejects.toThrow("another version");
+  await expect(browser.start("worker", release("a"))("install")).rejects.toThrow("Another version");
   expect([...browser.stores.keys()]).toEqual([]);
 });
 
@@ -114,13 +120,38 @@ it("leaves the site online when the storage of the browser is broken", async () 
 
 it("keeps the version in use and the newest one, while a page stays open", async () => {
   for (const version of ["a", "b", "c", "d"]) {
-    browser.pages["/"] = `<script src="/_astro/${version}.js">`;
-    browser.pages[`/_astro/${version}.js`] = version;
-
+    publish(version);
     await browser.start("worker", release(version))("install");
   }
 
   expect([...browser.stores.keys()]).toEqual(["airscript-a", "airscript-d"]);
+});
+
+it("keeps what waits when a newer version cannot be saved", async () => {
+  for (const version of ["a", "b"]) {
+    publish(version);
+    await browser.start("worker", release(version))("install");
+  }
+
+  await expect(browser.start("worker", release("c"))("install")).rejects.toThrow();
+  expect([...browser.stores.keys()]).toEqual(["airscript-a", "airscript-b"]);
+});
+
+it("keeps the version in use when the site returns to it without a connection", async () => {
+  await browser.start("worker", release("a"))("install");
+  delete browser.pages["/"];
+  await browser.start("worker", release("a"))("install");
+
+  expect(browser.stores.get("airscript-a")?.size).toBe(2);
+});
+
+it("clears older versions, and leaves a newer one that is on its way", async () => {
+  for (const key of ["airscript-a", "airscript-b", "airscript-c"])
+    browser.stores.set(key, new Map());
+
+  await browser.start("worker", release("b"))("activate");
+
+  expect([...browser.stores.keys()]).toEqual(["airscript-b", "airscript-c"]);
 });
 
 it("forgets everything of the site, and nothing else, once it is switched off", async () => {

@@ -29,34 +29,46 @@ self.addEventListener("fetch", (event) => {
   else if (FILES.includes(pathname)) event.respondWith(answerFile(request, pathname));
 });
 
-/** All files or none, so that pages never meet the files of another version. */
+/** All files or none, so that pages never meet the files of another version. What is saved already
+ * goes only once that has worked, because it may still be needed. */
 async function save() {
-  await dropWaiting();
-
   const cache = await caches.open(CACHE);
 
+  // After a return to an earlier version, its files may be there and in use.
+  if (!(await isWhole(cache))) await fill(cache);
+
+  await dropWaiting();
+}
+
+async function fill(cache) {
   try {
     await cache.addAll(
       // A file with a hash in its name never changes. Anything else is asked for anew.
       FILES.map((path) => (isFixed(path) ? path : new Request(path, { cache: "no-cache" }))),
     );
 
-    await checkPages(cache);
+    // A release that arrives meanwhile would leave pages whose files are missing.
+    if (!(await isWhole(cache))) throw new Error("Another version went online");
   } catch (error) {
     await caches.delete(CACHE);
     throw error;
   }
 }
 
-/** A release that arrives while this one is saved would leave pages whose files are missing. */
-async function checkPages(cache) {
-  for (const path of FILES.filter((path) => path.endsWith("/"))) {
-    const page = await cache.match(path);
-    const named = (await page.text()).match(/\/_astro\/[\w./-]+/g) ?? [];
+/** Whether every file is there, and every page names only files of this version. */
+async function isWhole(cache) {
+  for (const path of FILES) {
+    const file = await cache.match(path);
 
-    if (!named.every((file) => FILES.includes(file)))
-      throw new Error(`${path} is of another version`);
+    if (!file) return false;
+    if (!path.endsWith("/")) continue;
+
+    const named = (await file.text()).match(/\/_astro\/[\w./-]+/g) ?? [];
+
+    if (!named.every((name) => FILES.includes(name))) return false;
   }
+
+  return true;
 }
 
 const isFixed = (path) => path.startsWith("/_astro/");
@@ -72,8 +84,10 @@ async function dropWaiting() {
   await Promise.all(waiting.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
 }
 
+/** Only what came before this version: a newer one may be on its way at this moment. */
 async function clearOld() {
-  const old = (await savedNames()).filter((name) => name !== CACHE);
+  const names = await savedNames();
+  const old = names.slice(0, Math.max(names.indexOf(CACHE), 0));
 
   await Promise.all(old.map((name) => caches.delete(name)));
 }
