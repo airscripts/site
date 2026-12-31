@@ -35,7 +35,16 @@ const drawings: Drawing[] = [];
 let before = 0;
 let wasCalm = isCalm();
 
-const drawStill = ({ draw, time }: Drawing) => draw({ time, step: 0, still: true });
+/** A drawing that fails must not stop those after it. */
+function show({ draw, time }: Drawing, step: number, still: boolean) {
+  try {
+    draw({ time, step, still });
+  } catch (error) {
+    reportError(error);
+  }
+}
+
+const drawStill = (drawing: Drawing) => show(drawing, 0, true);
 
 function loop(now: number) {
   requestAnimationFrame(loop);
@@ -57,7 +66,7 @@ function loop(now: number) {
 
   for (const drawing of drawings) {
     drawing.time += step;
-    drawing.draw({ time: drawing.time, step, still: false });
+    show(drawing, step, false);
   }
 
   rhythm.took(performance.now() - begun);

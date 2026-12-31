@@ -98,6 +98,18 @@ describe("the pictures of what moves", () => {
     expect(roll(sprites, FRAME * 1.5, 0)).toEqual([{ name: next!.name, alpha: 1 }]);
   });
 
+  it("goes on with whatever has arrived, so that nothing stands still for long", () => {
+    roll(sprites, 0, 0);
+    roll(sprites, FRAME * 1.5, 0);
+    roll(sprites, FRAME * 2.5, 0);
+
+    const [second, third] = painter.finish();
+
+    // The one of now is still missing, but both of the moments before it are there.
+    expect(roll(sprites, FRAME * 3.5, 0)).toEqual([{ name: third!.name, alpha: 1 }]);
+    expect(second!.name).not.toBe(third!.name);
+  });
+
   it("never flashes into daylight while one of both lights is missing", () => {
     const dusk = roll(sprites, 0, 0.8);
 

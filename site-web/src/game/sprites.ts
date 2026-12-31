@@ -19,6 +19,9 @@ const RECIPES = 110;
 /** So many things in motion are remembered as they were shown last. */
 const FAMILIES = 60;
 
+/** So many moments of one thing are waited for at once. */
+const AWAITED = 12;
+
 /** Without another thread, one picture ahead of time for so many that are shown. */
 const PREPARES = 4;
 
@@ -94,6 +97,8 @@ export class Sprites {
   private readonly recipes = new Map<string, Subject>();
   /** The last pictures of each thing, for the moment in which the next one is not ready. */
   private readonly latest = new Map<string, Shot>();
+  /** The moments of each thing that were ordered and could not be shown yet, the newest first. */
+  private readonly awaited = new Map<string, (readonly Subject[])[]>();
   private scale = 0;
   private turn = 0;
   /** Whether the painter has shown that it can paint. */
@@ -116,6 +121,7 @@ export class Sprites {
     this.pictures.clear();
     this.recipes.clear();
     this.latest.clear();
+    this.awaited.clear();
   }
 
   /** Whether this is a moment to paint something ahead of time. It is asked once for each picture
@@ -221,36 +227,63 @@ export class Sprites {
     }
   }
 
-  /** The pictures of SUBJECTS, or for a moment the last ones of the same thing. */
+  /** The pictures of SUBJECTS, or for a moment others of the same thing. */
   private shotOf(subjects: readonly Subject[], night: number): Shot {
     const main = subjects.at(-1)!;
     const lights = lightsOf(night);
     const family = familyOf(main);
 
-    const isMissing = subjects.some((subject) =>
-      lights.some((light) => !this.pictures.has(nameAt(subject, light))),
-    );
-
     if (hasNight(main)) subjects.forEach((one) => keep(this.recipes, nameOf(one), one, RECIPES));
 
-    if (isMissing && this.isProven && this.painter?.isWorking) {
-      const last = this.latest.get(family);
+    if (!this.isReady(subjects, lights) && this.isProven && this.painter?.isWorking) {
+      const other = this.standIn(family, subjects, night);
 
-      if (last && isLike(last, night)) {
-        for (const subject of subjects) {
-          for (const light of lights) this.request(subject, light);
-        }
-
-        return last;
-      }
+      if (other) return other;
     }
 
-    // Both lights always show the same moment, or whatever moves would flash into daylight.
+    this.awaited.delete(family);
+
+    return this.compose(family, subjects, lights);
+  }
+
+  /** What is shown while SUBJECTS are painted: the newest moment that has arrived meanwhile, so that
+   * legs go on, or else what was shown last. */
+  private standIn(family: string, subjects: readonly Subject[], night: number): Shot | undefined {
+    const last = this.latest.get(family);
+
+    if (!last || !isLike(last, night)) return undefined;
+
+    const lights = lightsOf(night);
+    const awaited = this.awaited.get(family) ?? [];
+    const newest = awaited.findIndex((moment) => this.isReady(moment, lights));
+
+    for (const subject of subjects) {
+      for (const light of lights) this.request(subject, light);
+    }
+
+    const isNew = !awaited.some((moment) => nameOf(moment.at(-1)!) === nameOf(subjects.at(-1)!));
+
+    // Whatever is older than the newest is of no use any more.
+    const left = newest < 0 ? awaited : awaited.slice(0, newest + 1);
+
+    this.awaited.set(family, (isNew ? [subjects, ...left] : left).slice(0, AWAITED));
+
+    return newest < 0 ? last : this.compose(family, awaited[newest]!, lights);
+  }
+
+  private isReady(subjects: readonly Subject[], lights: readonly number[]) {
+    return subjects.every((subject) =>
+      lights.every((light) => this.pictures.has(nameAt(subject, light))),
+    );
+  }
+
+  /** Both lights always show the same moment, or whatever moves would flash into daylight. */
+  private compose(family: string, subjects: readonly Subject[], lights: readonly number[]): Shot {
     const layers = subjects.map((subject) =>
       LIGHTS.map((light) => (lights.includes(light) ? this.pictureOf(subject, light) : undefined)),
     );
 
-    const shot = { layers, ...placeIn(main, this.scale) };
+    const shot = { layers, ...placeIn(subjects.at(-1)!, this.scale) };
 
     keep(this.latest, family, shot, FAMILIES);
 
