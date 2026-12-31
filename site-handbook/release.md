@@ -18,7 +18,7 @@ without a change in the repository, and the Actions page turns it on again.
 | `deploy.yml` | Puts the same files online, only from `main` |
 
 What the first three need first is in `.github/actions/setup`. Actions are pinned to a commit, so nobody
-can change what they do from outside.
+can change them from outside.
 
 The deployment needs two secrets of the repository: `CLOUDFLARE_API_TOKEN`, which may only edit Pages, and
 `CLOUDFLARE_ACCOUNT_ID`.
