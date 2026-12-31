@@ -52,9 +52,9 @@ export const chapters: readonly Chapter[] = [
     aside: "The turtle is not late. It is on turtle time.",
   },
   {
-    title: "Dreams Unlocked",
-    text: "In my free time I could only build small projects, until AI made bigger ones possible. That is how Krabb was born, my open source project to run AI agents on your own machine. One day I want it to belong to its community.",
-    aside: "Next in the queue: video games, and books.",
+    title: "Here And Now",
+    text: "These days I build what was out of my reach for years. AI made big projects possible, even in my free time: open source tools, this site, and the game in it. I share them because open source is the most honest way I know to make software.",
+    aside: "Next in the queue: more games, and books.",
   },
   {
     title: "The Next Egg",
