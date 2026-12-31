@@ -1,5 +1,5 @@
 import { paintIcon } from "./icons";
-import { type Notice, passed, WARM } from "./notices";
+import { type Notice, WARM } from "./notices";
 import { find, put, show } from "./page";
 import { POWER_NAMES } from "./powers";
 import { type Entry, nextRival } from "./rivals";
@@ -11,6 +11,9 @@ const TOAST_SECONDS = 2.6;
 export class Hud {
   private readonly score = find("score");
   private readonly rival = find("rival");
+  private readonly rank = find("rank");
+  private readonly rivalName = find("rival-name");
+  private readonly chase = find("chase");
   private readonly feathers = find("gathered");
   private readonly powers = find("powers");
   private readonly warmth = find("warmth");
@@ -24,6 +27,8 @@ export class Hud {
 
   private others: readonly Entry[] = [];
   private ahead: Entry | undefined;
+  /** The score of the one who was passed last, where the chase of the next one begins. */
+  private passedAt = 0;
   private waiting: Notice[] = [];
   private shown: Notice | undefined;
   private left = 0;
@@ -31,9 +36,17 @@ export class Hud {
   /** What stays until it is done. */
   private urgent: Notice | undefined;
 
+  constructor() {
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("#hud [data-icon]")) {
+      paintIcon(canvas, { kind: canvas.dataset.icon as "feather" | "egg" });
+    }
+  }
+
   begin(others: readonly Entry[]) {
     this.others = others;
     this.ahead = nextRival(others, 0);
+    this.passedAt = 0;
+    this.showRival();
     this.waiting = [];
     this.left = 0;
     this.isWarm = false;
@@ -62,7 +75,7 @@ export class Hud {
     if (this.left > 0 && this.shown) this.waiting.unshift(this.shown);
 
     this.left = 0;
-    this.display(number > 0 ? { look: "sky", title: String(number) } : undefined);
+    this.display(number > 0 ? { look: "call", title: String(number) } : undefined);
   }
 
   hideToast() {
@@ -72,18 +85,22 @@ export class Hud {
 
   show(run: Run, step: number) {
     put(this.score, show(run.score));
-    put(this.feathers, `${show(run.feathers)} ${run.feathers === 1 ? "feather" : "feathers"}`);
+    put(this.feathers, show(run.feathers));
 
     if (this.ahead && run.score >= this.ahead.score) {
-      this.announce(passed(this.ahead.name));
+      this.passedAt = this.ahead.score;
       this.ahead = nextRival(this.others, run.score);
+      this.showRival();
+      replay(this.rival);
     }
 
-    const { ahead } = this;
+    const { ahead, passedAt } = this;
+    const done = ahead ? (run.score - passedAt) / (ahead.score - passedAt) : 1;
 
-    put(this.rival, ahead ? `Next: ${ahead.name} ${show(ahead.score)}` : "Nobody is ahead");
+    this.chase.style.scale = `${Math.min(1, done).toFixed(3)} 1`;
 
-    this.warmth.style.scale = `${run.warmth.toFixed(2)} 1`;
+    // The egg fills with color from below.
+    this.warmth.style.clipPath = `inset(${((1 - run.warmth) * 100).toFixed(0)}% 0 0)`;
 
     if (run.warmth === 1 && !this.isWarm) this.announce(WARM);
     this.isWarm = run.warmth === 1;
@@ -96,6 +113,14 @@ export class Hud {
     this.showToast(step);
   }
 
+  private showRival() {
+    const { ahead, others } = this;
+    const rank = ahead ? others.filter(({ score }) => score > ahead.score).length + 1 : 1;
+
+    put(this.rank, `#${rank}`);
+    put(this.rivalName, ahead ? ahead.name : "All yours");
+  }
+
   private showPowers(run: Run) {
     const { powers } = run;
 
@@ -106,8 +131,13 @@ export class Hud {
 
       const lines = [...powers.keys()].map((power) => {
         const line = document.createElement("li");
+        const icon = document.createElement("canvas");
+        const name = document.createElement("span");
 
-        line.append(POWER_NAMES[power].name, document.createElement("i"));
+        paintIcon(icon, { kind: "power", power });
+        name.className = "hide";
+        name.textContent = POWER_NAMES[power].name;
+        line.append(icon, name, document.createElement("i"));
 
         return line;
       });
@@ -151,10 +181,14 @@ export class Hud {
     this.icon.hidden = !notice.icon;
     if (notice.icon) paintIcon(this.icon, notice.icon);
 
-    // Each one comes in anew, also right after another.
-    for (const motion of this.toast.getAnimations({ subtree: true })) {
-      motion.cancel();
-      motion.play();
-    }
+    replay(this.toast);
+  }
+}
+
+/** Lets what moves in ELEMENT come in anew, also right after the last time. */
+function replay(element: HTMLElement) {
+  for (const motion of element.getAnimations({ subtree: true })) {
+    motion.cancel();
+    motion.play();
   }
 }

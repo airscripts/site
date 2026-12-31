@@ -15,38 +15,37 @@ const LINE = pack(parse("#5a2a6e"));
 const SPOTS = 9;
 
 /** How far each pixel is from the picture, in pixels. Two passes, each with the steps to four
- * neighbors, come close enough to a circle. */
+ * neighbors, come close enough to a circle. It runs while Pyro does, so the steps are written out:
+ * a list of them for every pixel takes many times as long. */
 function distances(image: ImageData, most: number): Float32Array {
   const { width, height, data } = image;
+  const opaque = new Uint32Array(data.buffer);
   const far = new Float32Array(width * height).fill(most);
 
-  const look = (pixel: number, x: number, y: number, back: 1 | -1) => {
-    let least = far[pixel]!;
+  // The picture has room on all sides, so its outermost pixels need no look.
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let at = y * width + 1; at < (y + 1) * width - 1; at += 1) {
+      if (opaque[at] !== 0) {
+        far[at] = 0;
+        continue;
+      }
 
-    for (const [across, down, step] of [
-      [-1, 0, 1],
-      [0, -1, 1],
-      [-1, -1, Math.SQRT2],
-      [1, -1, Math.SQRT2],
-    ] as const) {
-      const nearX = x + across * back;
-      const nearY = y + down * back;
+      const straight = Math.min(far[at - 1]!, far[at - width]!) + 1;
+      const slanted = Math.min(far[at - width - 1]!, far[at - width + 1]!) + Math.SQRT2;
 
-      if (nearX < 0 || nearX >= width || nearY < 0 || nearY >= height) continue;
-
-      least = Math.min(least, far[nearY * width + nearX]! + step);
+      far[at] = Math.min(most, straight, slanted);
     }
-
-    far[pixel] = least;
-  };
-
-  for (let pixel = 0; pixel < far.length; pixel += 1) {
-    if (data[pixel * 4 + 3]! > 0) far[pixel] = 0;
-    else look(pixel, pixel % width, Math.floor(pixel / width), 1);
   }
 
-  for (let pixel = far.length - 1; pixel >= 0; pixel -= 1) {
-    look(pixel, pixel % width, Math.floor(pixel / width), -1);
+  for (let y = height - 2; y > 0; y -= 1) {
+    for (let at = (y + 1) * width - 2; at > y * width; at -= 1) {
+      if (far[at] === 0) continue;
+
+      const straight = Math.min(far[at + 1]!, far[at + width]!) + 1;
+      const slanted = Math.min(far[at + width + 1]!, far[at + width - 1]!) + Math.SQRT2;
+
+      far[at] = Math.min(far[at]!, straight, slanted);
+    }
   }
 
   return far;

@@ -11,6 +11,7 @@ export type Icon =
   | { kind: "spell"; spell: Happening }
   | { kind: "guest"; guest: Guest }
   | { kind: "medal" }
+  | { kind: "feather" }
   | { kind: "egg" };
 
 /** The size of an icon in pixels. The page shows each of them larger. */
@@ -109,6 +110,8 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
       return draw(guestParts(icon.guest, 1), 0.9, icon.guest === "golden" ? ICON - 6 : ICON - 3);
     case "medal":
       return draw(medal(), 1.1);
+    case "feather":
+      return draw(feather(), 1.3);
     case "egg":
       return draw(egg(), 1.25, ICON - 4);
     case "spell": {

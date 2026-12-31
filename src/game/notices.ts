@@ -7,58 +7,57 @@ import { ZONES, type ZoneName } from "./zones";
 
 /** Something to read for a moment while Pyro runs. */
 export interface Notice {
-  /** How it looks: large letters on the sky, or a card for what one has won. */
-  look: "sky" | "card";
+  /** Small letters in the corner, a card for what one has won, or a large call in the middle, which
+   * is only for moments in which nothing moves. */
+  look: "sky" | "card" | "call";
   title: string;
   text?: string;
   icon?: Icon;
 }
 
-const sky = (title: string, text?: string, icon?: Icon): Notice => ({
+const sky = (title: string, icon?: Icon, text?: string): Notice => ({
   look: "sky",
   title,
   ...(text ? { text } : {}),
   ...(icon ? { icon } : {}),
 });
 
-export const START = sky("Run!", "The lava is coming");
-export const WARM = sky("Your Egg Is Warm", "It can hatch when you fall", { kind: "egg" });
-export const TAP = sky("Tap To Hatch!", "Before the lava is here");
-export const BROKEN = sky("Phew!", "That one is forgiven");
+export const START = sky("Run!");
+export const WARM = sky("Your Egg Is Warm", { kind: "egg" });
+export const BROKEN = sky("Phew!");
 
-export const passed = (name: string) => sky(`You Passed ${name}`);
+export const TAP: Notice = {
+  look: "call",
+  title: "Tap To Hatch!",
+  text: "Before the lava is here",
+};
 
 export const hatched = (feathers: number) =>
-  sky("Hatched!", feathers > 0 ? `Quick! +${feathers} feathers` : "Run, little one");
+  sky(feathers > 0 ? `Hatched! +${feathers}` : "Hatched!", { kind: "egg" });
 
+/** Only the ride is steered in another way, so only that one needs words. */
 export const ofPower = (power: Power) =>
-  sky(POWER_NAMES[power].name, POWER_NAMES[power].text, { kind: "power", power });
+  sky(
+    POWER_NAMES[power].name,
+    { kind: "power", power },
+    power === "ride" ? POWER_NAMES.ride.text : undefined,
+  );
 
 export const ofSpell = (spell: Happening) =>
-  sky(HAPPENINGS[spell].title, HAPPENINGS[spell].text, { kind: "spell", spell });
+  sky(HAPPENINGS[spell].title, { kind: "spell", spell }, HAPPENINGS[spell].text);
 
 export const ofGuest = (guest: Guest) =>
-  sky(GUESTS[guest].title, `${GUESTS[guest].text} +${GUESTS[guest].feathers} feathers`, {
-    kind: "guest",
-    guest,
-  });
+  sky(`${GUESTS[guest].title} +${GUESTS[guest].feathers}`, { kind: "guest", guest });
 
-export function ofZone(zone: ZoneName) {
-  const index = ZONES.findIndex(({ name }) => name === zone);
+export const ofZone = (zone: ZoneName) =>
+  sky(
+    ZONES.find(({ name }) => name === zone)!.title,
+    undefined,
+    zone === "beyond" ? "Safe! For a moment" : undefined,
+  );
 
-  const text =
-    zone === "beyond"
-      ? "Safe! For a moment"
-      : zone === "meadow"
-        ? "The volcano wakes up again"
-        : `Land ${index + 1} of ${ZONES.length}`;
-
-  return sky(ZONES[index]!.title, text);
-}
-
-export const ofAward = ({ name, text, plumage }: Achievement): Notice => ({
+export const ofAward = ({ name }: Achievement): Notice => ({
   look: "card",
   title: name,
-  text: plumage ? "New feathers for Pyro!" : text,
   icon: { kind: "medal" },
 });

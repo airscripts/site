@@ -1,0 +1,235 @@
+/* The terminal: a conversation above, and the field to write in below. */
+.terminal {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--view, 100svh) - var(--bar));
+  overflow: hidden;
+  background: var(--terminal);
+}
+
+.talk {
+  width: 100%;
+  max-width: 47.5rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 1.5rem);
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.log:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The room at the end is for Pyro, who stands on the dock. */
+.log .talk {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.25rem;
+  min-height: 100%;
+  padding-block: 1.625rem 6.5rem;
+}
+
+.ask {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.6875rem 0.9375rem;
+  background: var(--pink);
+  color: var(--ink);
+  font: 700 0.9375rem/1.45 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+}
+
+.reply p {
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+.rows {
+  width: 100%;
+  border-top: var(--pixel) solid var(--rule);
+}
+
+.row {
+  display: block;
+  width: 100%;
+  padding: 0.8125rem 0.125rem;
+  border: 0;
+  border-bottom: var(--pixel) solid var(--rule);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  transition: padding 0.15s steps(3);
+}
+
+.row b {
+  display: block;
+  color: var(--row);
+  font: 700 1rem/1.4 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.row span {
+  display: block;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+a.row:hover,
+button.row:hover {
+  padding-inline-start: 0.75rem;
+  background: var(--dock);
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.6875rem;
+}
+
+.dots i {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  background: var(--pink);
+}
+
+.dock {
+  position: relative;
+  padding-bottom: 0.75rem;
+  border-top: var(--pixel) solid var(--hot);
+  background: var(--dock);
+}
+
+.dock canvas {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.suggestions {
+  display: flex;
+  gap: 0.5rem;
+  min-height: 4.25rem;
+  padding: 0.75rem 0 0.625rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.suggestions button {
+  flex: none;
+  min-height: var(--control);
+  padding: 0 0.9375rem;
+  border: var(--pixel) solid var(--rule);
+  background: none;
+  color: var(--row);
+  font: 0.875rem/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.suggestions button:hover {
+  border-color: var(--row);
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.dock form {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline-start: 0.875rem;
+  border: var(--pixel) solid var(--field);
+  background: var(--terminal);
+}
+
+.dock form:focus-within {
+  border-color: var(--row);
+}
+
+.dock form > span {
+  color: var(--row);
+  font: 700 1.0625rem/1 var(--font-mono);
+}
+
+.dock input {
+  flex: 1;
+  min-height: 3.125rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  caret-color: var(--hot);
+  color: var(--text);
+  font: 1rem/1 var(--font-mono);
+}
+
+/* The frame around the field shows the focus. */
+.dock input:focus {
+  outline: 0;
+}
+
+.dock input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+
+.dock form button {
+  display: grid;
+  place-items: center;
+  width: 3.125rem;
+  height: 3.125rem;
+  border: 0;
+  background: var(--yellow);
+  cursor: pointer;
+}
+
+.dock form i {
+  border: 9px solid transparent;
+  border-right: 0;
+  border-left: 14px solid #1d1238;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ask,
+  .reply > * {
+    animation: arrive 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .dots i {
+    animation: nod 0.7s infinite;
+  }
+
+  .dots i:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  .dots i:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+}
+
+@keyframes nod {
+  50% {
+    translate: 0 -6px;
+  }
+}

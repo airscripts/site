@@ -50,11 +50,13 @@ const MOVES = [
     </div>
 
     <div class="hud" id="hud" hidden>
-      <ul class="powers" id="powers" aria-label="Powers"></ul>
+      <div class="effects">
+        <ul class="powers" id="powers" aria-label="Powers"></ul>
 
-      <div class="combo" id="combo" hidden>
-        <b id="multiplier"></b>
-        <i id="combo-time"></i>
+        <div class="combo" id="combo" hidden>
+          <b id="multiplier"></b>
+          <i id="combo-time"></i>
+        </div>
       </div>
 
       <div class="tally">
@@ -64,24 +66,40 @@ const MOVES = [
             0
           </output>
         </p>
-        <p class="rival" id="rival"></p>
-        <p id="gathered"></p>
-        <i class="warmth" id="warmth"></i>
+        <p class="loot">
+          <canvas data-icon="feather"></canvas>
+          <b id="gathered"></b>
+          <span class="hide">feathers</span>
+          <span class="nest-egg">
+            <canvas data-icon="egg"></canvas>
+            <canvas data-icon="egg" id="warmth"></canvas>
+          </span>
+        </p>
+        <div class="rival" id="rival">
+          <b class="rank" id="rank"></b>
+          <p>
+            <span id="rival-name"></span>
+          </p>
+          <i class="chase">
+            <i id="chase"></i>
+          </i>
+        </div>
       </div>
 
       <button class="tool" id="pause" type="button" aria-label="Pause">
         <i></i>
         <i></i>
       </button>
+
+      <div class="toast" id="toast" aria-hidden="true" hidden>
+        <canvas width="36" height="36"></canvas>
+        <p>
+          <b></b>
+          <span></span>
+        </p>
+      </div>
     </div>
 
-    <div class="toast" id="toast" aria-hidden="true" hidden>
-      <canvas width="36" height="36"></canvas>
-      <p>
-        <b></b>
-        <span></span>
-      </p>
-    </div>
     <p class="hide" id="status" role="status"></p>
 
     <div class="pads">

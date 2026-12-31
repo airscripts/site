@@ -28,13 +28,20 @@
 /* What one reads while running lies on the sky, so it brings its own ground. It stands on the
  * right, because Pyro jumps on the left. */
 .hud {
+  --edge: 2px;
+  --around:
+    var(--edge) 0 #1d1238, calc(var(--edge) * -1) 0 #1d1238, 0 var(--edge) #1d1238,
+    0 calc(var(--edge) * -1) #1d1238, var(--edge) var(--edge) #1d1238,
+    calc(var(--edge) * -1) var(--edge) #1d1238, var(--edge) calc(var(--edge) * -1) #1d1238,
+    calc(var(--edge) * -1) calc(var(--edge) * -1) #1d1238;
+
   position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 0.5rem 0.75rem;
+  inset: 0;
+  display: grid;
+  grid-template: "toast effects tally pause" auto / minmax(0, 1fr) auto auto auto;
+  align-content: start;
+  align-items: start;
+  gap: 0.75rem;
   padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) 0
     max(0.75rem, env(safe-area-inset-left));
   color: #ffffff;
@@ -42,49 +49,135 @@
   pointer-events: none;
 }
 
+/* The score and the chase of whoever is next on the leaderboard. */
 .tally {
-  padding: 0.375rem 0.75rem 0.5rem;
-  text-align: right;
-  background: rgb(18 7 38 / 82%);
+  display: grid;
+  grid-area: tally;
+  justify-items: end;
+  gap: 0.375rem;
 }
 
 .score {
   color: var(--yellow);
-  font: min(2.5rem, 13svh, 15vw) / 1 var(--font-pixel);
+  font: min(3rem, 14svh, 15vw) / 0.8 var(--font-pixel);
   font-variant-numeric: tabular-nums;
+  text-shadow:
+    var(--around),
+    0 6px #1d1238;
+}
+
+.loot {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.loot canvas {
+  display: block;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.loot b {
+  font: 1.5rem/1 var(--font-pixel);
+  text-shadow: var(--around);
+}
+
+.nest-egg {
+  position: relative;
+}
+
+/* The cold egg stands behind the warm one, which grows over it. */
+.nest-egg canvas:first-child {
+  filter: brightness(0.3) saturate(0.6);
+}
+
+.nest-egg canvas + canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.rival {
+  display: grid;
+  grid-template-columns: auto minmax(6.5rem, auto);
+  border: var(--pixel) solid #1d1238;
+  background: #1d1238;
+}
+
+.rank {
+  display: grid;
+  grid-row: span 2;
+  place-content: center;
+  min-width: 2.25rem;
+  padding: 0 0.375rem 0.125rem;
+  background: var(--yellow);
+  color: #1d1238;
+  font: 1.25rem/1 var(--font-pixel);
+}
+
+.rival p {
+  padding: 0.25rem 0.5rem 0.3125rem;
+  font: 1.125rem/1 var(--font-pixel);
+}
+
+.chase {
+  display: block;
+  height: 6px;
+  background: #4b2e78;
+}
+
+/* Steps like the pixels of the land. */
+.chase i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #ff85b7 0 6px, #ff5fa0 0 12px);
+  scale: 0 1;
+  transform-origin: left;
+}
+
+/* What works right now, and for how long. */
+.effects {
+  display: flex;
+  grid-area: effects;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.5rem;
 }
 
 .powers {
-  display: grid;
-  gap: 0.375rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.powers li,
-.combo {
-  padding: 0.375rem 0.625rem;
-  background: rgb(18 7 38 / 82%);
+.powers canvas {
+  display: block;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
 }
 
 .powers i,
 .combo i {
   display: block;
-  height: 4px;
-  margin-top: 0.25rem;
+  height: 6px;
+  margin-top: 0.125rem;
+  border: 1px solid #1d1238;
   background: var(--yellow);
   transform-origin: left;
 }
 
-.combo {
-  min-width: 3.5rem;
-}
-
 .combo b {
+  display: block;
   color: #ff85b7;
-  font: 1.75rem/1 var(--font-pixel);
+  font: 2.25rem/1 var(--font-pixel);
+  text-shadow: var(--around);
 }
 
 .tool {
   display: flex;
+  grid-area: pause;
   align-items: center;
   justify-content: center;
   gap: 5px;
@@ -103,19 +196,40 @@
   background: currentcolor;
 }
 
-/* What just happened: letters on the sky, with an edge like those on the shared picture. */
+/* What just happened: letters on the sky, with an edge like those on the shared picture. It stays in
+ * the corner behind Pyro, because one looks ahead. */
 .toast {
+  display: flex;
+  grid-area: toast;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  justify-self: start;
+  max-width: 24rem;
+}
+
+/* The score needs the first row for itself. */
+@container game (max-width: 44rem) {
+  .hud {
+    grid-template:
+      "effects tally pause" auto
+      "toast toast toast" auto / minmax(0, 1fr) auto auto;
+  }
+}
+
+/* A call in the middle comes only while nothing moves. */
+.toast[data-look="call"] {
   position: absolute;
+  grid-area: auto;
   top: 34%;
   left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
   width: max-content;
   max-width: calc(100% - 1.5rem);
   translate: -50%;
-  color: #ffffff;
-  pointer-events: none;
+  text-align: center;
+}
+
+.hud:has([data-look="call"]:not([hidden])) :is(.effects, .rival) {
+  visibility: hidden;
 }
 
 .toast canvas,
@@ -125,64 +239,42 @@
 }
 
 .toast canvas {
-  width: 72px;
-  height: 72px;
+  width: 36px;
+  height: 36px;
 }
 
 .toast b {
-  --edge: 3px;
-
   display: block;
   color: var(--yellow);
-  font: clamp(2rem, 7cqi, 3.5rem) / 1 var(--font-pixel);
-  text-shadow:
-    var(--edge) 0 #1d1238,
-    calc(var(--edge) * -1) 0 #1d1238,
-    0 var(--edge) #1d1238,
-    0 calc(var(--edge) * -1) #1d1238,
-    var(--edge) var(--edge) #1d1238,
-    calc(var(--edge) * -1) var(--edge) #1d1238,
-    var(--edge) calc(var(--edge) * -1) #1d1238,
-    calc(var(--edge) * -1) calc(var(--edge) * -1) #1d1238,
-    calc(var(--edge) * 2) calc(var(--edge) * 2) #1d1238;
+  font: 1.5rem/1 var(--font-pixel);
+  text-shadow: var(--around);
+}
+
+.toast[data-look="call"] b {
+  font-size: clamp(2rem, 7cqi, 3.5rem);
 }
 
 .toast span {
   display: inline-block;
-  margin-top: 0.375rem;
-  padding: 0.125rem 0.625rem 0.1875rem;
+  margin-top: 0.25rem;
+  padding: 0.0625rem 0.5rem 0.125rem;
   background: #1d1238;
-  font: 0.875rem/1.45 var(--font-mono);
-}
-
-/* Without an icon the letters stand in the middle. */
-.toast:has(canvas[hidden]) {
-  text-align: center;
+  font: 0.8125rem/1.4 var(--font-mono);
 }
 
 /* What one has won comes as a card, so it is never taken for something on the way. */
 .toast[data-look="card"] {
+  position: relative;
   overflow: hidden;
-  padding: 0.5rem 1.25rem 0.625rem 0.625rem;
+  padding: 0.375rem 1rem 0.5rem 0.5rem;
   border: var(--pixel) solid var(--yellow);
   background: #1d1238;
   box-shadow: 6px 6px 0 rgb(18 7 38 / 60%);
 }
 
 .toast[data-look="card"] b {
-  font-size: clamp(1.75rem, 5cqi, 2.25rem);
+  font-size: 1.5rem;
   text-shadow: none;
-}
-
-.toast[data-look="card"] p::before {
-  color: #ff9dc2;
-  font: 700 0.75rem/1.6 var(--font-mono);
-  content: "Achievement";
-}
-
-.toast[data-look="card"] span {
-  margin: 0;
-  padding: 0;
 }
 
 /* A light runs over the card once. */
@@ -213,10 +305,22 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .game:not([data-calm]) .rival {
+    animation: pass 0.36s steps(4);
+  }
+}
+
+@keyframes pass {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateX(3rem);
+    transform: translateX(-3rem);
   }
 }
 
@@ -242,7 +346,7 @@
 /* Very large letters on a small screen: only what one needs now, so the course stays in sight. */
 @container game (max-width: 14rem) {
   .rival,
-  #gathered,
+  .loot,
   .powers {
     display: none;
   }
@@ -260,16 +364,6 @@
   .toast[data-look="card"] b {
     font-size: 1.25rem;
   }
-}
-
-/* How warm the egg is that waits for a fall. */
-.warmth {
-  display: block;
-  height: 4px;
-  margin-top: 0.375rem;
-  background: #ff85b7;
-  scale: 0 1;
-  transform-origin: right;
 }
 
 /* On a touch screen the buttons have a strip of their own, so nothing on the way hides behind them. */
@@ -902,12 +996,13 @@
     gap: 0.375rem 1rem;
   }
 
-  .toast {
-    top: 14%;
+  .loot canvas {
+    width: 24px;
+    height: 24px;
   }
 
-  .toast b {
-    font-size: 2rem;
+  .toast[data-look="call"] {
+    top: 14%;
   }
 }
 

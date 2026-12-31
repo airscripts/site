@@ -99,6 +99,10 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   `powers.ts`.
 - **Egg Shield:** a shell that follows the outline of Pyro in every pose (`shell.ts`) and a piece on
   the head. Nothing ever covers the face.
+- **Messages:** simple first. What just happened stands small in the top left corner, as a drawing and
+  a title, with a second line only when it says what to do. The score and the chase of the next rival
+  stand on the right. Nothing is said in two places. Nothing covers the middle while Pyro runs:
+  only the countdown and "Tap To Hatch!" may, because nothing moves then.
 - **Fair:** `bodies.ts` follows what is drawn, less a hair's breadth and what is thin. What looks like
   a hit is one. Change a picture and its body together. A robot in the tests must pass every course.
 - **Hard:** the run gets faster for 4,000 meters, obstacles come in groups, and some come closer.
