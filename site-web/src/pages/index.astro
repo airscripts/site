@@ -1,0 +1,300 @@
+---
+import Band from "../components/Band.astro";
+import { questions } from "../data/faq";
+import { links } from "../data/links";
+import { projects } from "../data/projects";
+import { services } from "../data/services";
+import { site } from "../data/site";
+import { roles } from "../data/work";
+import { values } from "../data/values";
+import SiteFooter from "../components/SiteFooter.astro";
+import Base from "../layouts/Base.astro";
+import { month } from "../lib/month";
+import { posts, sources } from "../lib/posts";
+import { slug } from "../lib/slug";
+
+const SHOWN = 5;
+
+/** How search engines and assistants learn who this is. */
+const person = {
+  "@type": "ProfilePage",
+  mainEntity: {
+    "@type": "Person",
+    name: "Francesco",
+    alternateName: site.title,
+    description: site.summary,
+    url: Astro.site!.href,
+    image: new URL("/images/portrait.png", Astro.site).href,
+    jobTitle: ["Chief Technology Officer", "AI Engineer"],
+    worksFor: { "@type": "Organization", name: "Beelzebub", url: "https://beelzebub.ai" },
+    knowsAbout: services.map(({ title }) => title),
+    sameAs: links.map(({ url }) => url),
+  },
+};
+
+/** The same questions for search engines and assistants. */
+const faq = {
+  "@type": "FAQPage",
+  mainEntity: questions.map(({ ask, answer }) => ({
+    "@type": "Question",
+    name: ask,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  })),
+};
+
+const direct = links.filter(({ isDirect }) => isDirect);
+
+const command = (name: string) => `open ${slug(name)}`;
+---
+
+<Base facts={{ "@graph": [person, faq] }}>
+  <section class="hero" id="home">
+    <canvas class="landscape" aria-hidden="true"></canvas>
+
+    <div class="wrap hello">
+      <h1>
+        <span class="big">{site.greeting}</span>
+        <span class="sub">{site.introduction}</span>
+      </h1>
+
+      <p>{site.about}</p>
+
+      <p class="actions">
+        <a class="button" href="/story/">
+          Hatch My Story
+        </a>
+        <a class="button plain" href="#contact">
+          Let's Build Together
+        </a>
+      </p>
+    </div>
+
+    {/* Scripts show these buttons, and keep each one over what it stands for. */}
+    <button class="light" type="button" aria-label="Switch Day And Night" hidden></button>
+    <button class="volcano" type="button" aria-label="Wake The Volcano" hidden></button>
+    <button class="pyro" type="button" aria-label="Say Hello To Pyro" hidden></button>
+
+    <p class="bubble" aria-hidden="true"></p>
+    <p class="status hide" role="status"></p>
+
+    <script>
+      import { startHero } from "../scripts/hero";
+
+      startHero();
+    </script>
+  </section>
+
+  <Band id="about" title="What I Care About" tone="paper">
+    <ul class="grid four">
+      {values.map(({ title, text, scene }) => (
+        <li class="pane">
+          <div class="scene" aria-hidden="true">
+            <canvas data-scene={scene}></canvas>
+          </div>
+
+          <div class="inside">
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </Band>
+
+  <Band id="projects" title="Projects" tone="first">
+    <ul class="grid five">
+      {projects.map(({ name, text, note, url }) => (
+        <li class="pane">
+          <div class="tab" aria-hidden="true">
+            {command(name)}
+          </div>
+
+          <div class="inside">
+            <h3>
+              <a href={url}>{name}</a>
+            </h3>
+
+            <p>{text}</p>
+            <p class="mono">{note}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </Band>
+
+  <Band id="work" title="Work" tone="deep">
+    <div class="split">
+      <p class="large">{site.work}</p>
+
+      <div class="scene bare" aria-hidden="true">
+        <canvas data-scene="launch"></canvas>
+      </div>
+    </div>
+
+    <ul class="roles">
+      {roles.map(({ sign, title, text, link }) => (
+        <li>
+          <h3>
+            <span class="sign">{sign}</span> {title}
+          </h3>
+
+          <p>{text}</p>
+
+          {link && (
+            <p>
+              <a href={link.url}>{link.name}</a>
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </Band>
+
+  <Band id="services" title="How I Can Help" tone="tint">
+    <ul class="services">
+      {services.map(({ sign, title, text }) => (
+        <li>
+          <canvas data-sign={sign} width="48" height="48" aria-hidden="true"></canvas>
+
+          <div>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <p class="actions">
+      <a class="button" href="#contact">
+        Tell Me Your Idea
+      </a>
+    </p>
+  </Band>
+
+  <Band id="writing" title="Latest Writing" tone="paper">
+    <div class="filter" role="group" aria-label="Show Posts From" hidden>
+      <button type="button" data-filter="all" aria-pressed="true">
+        All
+      </button>
+
+      {sources(posts).map((source) => (
+        <button type="button" data-filter={source} aria-pressed="false">
+          {source}
+        </button>
+      ))}
+    </div>
+
+    <ul class="posts" data-shown={SHOWN}>
+      {posts.map(({ title, date, source, url }, index) => (
+        <li data-from={source} hidden={index >= SHOWN}>
+          <a class="title" href={url}>
+            {title}
+          </a>
+
+          <span class="chip">{source}</span>
+          <time class="mono" datetime={date}>
+            {month(date)}
+          </time>
+        </li>
+      ))}
+    </ul>
+
+    <p class="actions">
+      <button class="button" id="more" type="button" hidden>
+        Load More
+      </button>
+      <a class="button plain" href="https://blog.airscript.it">
+        Open The Blog
+      </a>
+    </p>
+
+    <script>
+      import { startFilter } from "../scripts/filter";
+
+      startFilter();
+    </script>
+  </Band>
+
+  <Band id="faq" title="Common Questions" tone="tint">
+    <div class="faq">
+      {questions.map(({ ask, answer }) => (
+        <details name="faq">
+          <summary>
+            <h3>{ask}</h3>
+          </summary>
+
+          <p>{answer}</p>
+        </details>
+      ))}
+    </div>
+  </Band>
+
+  <section class="band play" id="play" aria-labelledby="play-title">
+    <div class="edge" aria-hidden="true"></div>
+
+    <div class="view" aria-hidden="true">
+      <canvas data-scene="chase"></canvas>
+    </div>
+
+    <div class="wrap">
+      <h2 id="play-title">Save Pyro From Extinction</h2>
+      <p class="large">{site.play}</p>
+
+      <p class="actions">
+        <a class="button" href="/game/">
+          Play Pyro Run
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <Band id="contact" title="Let's Build Something Together" tone="second">
+    <div class="meet">
+      <img
+        src="/images/portrait.png"
+        alt="Francesco, drawn in pixels in front of the rising sun"
+        width="80"
+        height="80"
+        loading="lazy"
+      />
+
+      <div>
+        <p class="large">{site.contact}</p>
+
+        <ul class="direct">
+          {direct.map(({ name, url }) => (
+            <li>
+              <a href={url} rel="me">
+                {name}
+              </a>
+            </li>
+          ))}
+
+          <li hidden>
+            <button type="button" aria-live="polite" data-mail>
+              Email
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="scene ending" slot="after" aria-hidden="true">
+      <canvas data-scene="ending"></canvas>
+    </div>
+  </Band>
+
+  <script>
+    import { startEdges } from "../scripts/edges";
+    import { startMail } from "../scripts/mail";
+    import { startReveal } from "../scripts/reveal";
+    import { startScenes } from "../scripts/scenes";
+
+    startEdges();
+    startMail();
+    startReveal();
+    startScenes(document.querySelector("main")!);
+  </script>
+
+  <SiteFooter slot="footer" />
+</Base>

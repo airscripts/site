@@ -1,4 +1,4 @@
 .PHONY: precommit
 
 precommit:
-	pnpm verify
+	cd site-web && pnpm verify

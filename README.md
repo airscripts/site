@@ -16,7 +16,7 @@ Follow the steps below to make use of Site.
 Clone this repository and install its packages with Node.js 24 and pnpm:
 ```bash
 git clone https://github.com/airscripts/site.git
-cd site
+cd site/site-web
 pnpm install
 ```
 
@@ -26,23 +26,20 @@ Start a local server that follows your changes:
 pnpm dev
 ```
 
-Run every check before a pull request:
+Run every check before a pull request, from the root of the repository:
 ```bash
 make precommit
 ```
 
-Three things on the page are made by scripts:
-
-| Command | What It Makes |
+| Folder | Holds |
 | --- | --- |
-| `pnpm posts` | The list of the latest posts, from the blog and dev.to |
-| `pnpm share` | The picture that shows beside a shared link, while `pnpm preview` runs |
-| `pnpm curtain` | The pixels that fall between two pages |
+| [`site-web/`](site-web/README.md) | The site itself, with its tests and its tools |
+| [`site-assets/`](site-assets/README.md) | The logo, in color, black, and white |
+| [`site-handbook/`](site-handbook/README.md) | How it is built, changed, and put online |
 
-A push to `main` puts the site online. It is also built once a day, so new posts arrive by themselves.
-GitHub turns that daily build off after 60 days without a change here. The Actions page turns it on
-again.
-The look and the reasons behind it are in [DESIGN.md](DESIGN.md).
+A push to `main` puts the site online.
+[PRODUCT.md](PRODUCT.md) says what it stands for, [DESIGN.md](DESIGN.md) how it looks and why, and
+[COPYWRITING.md](COPYWRITING.md) how it speaks.
 
 ## Resources
 - Astro: https://astro.build

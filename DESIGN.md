@@ -1,7 +1,7 @@
 # Design
 
-How the site looks and moves, and why. `src/styles/global.css` holds the values of the page, and
-`src/world/palette.ts` those of the drawings. Change them there first, and this file with them.
+How the site looks and moves, and why. `site-web/src/styles/global.css` holds the values of the page, and
+`site-web/src/world/palette.ts` those of the drawings. Change them there first, and this file with them.
 
 ## Brand
 
@@ -13,6 +13,18 @@ over the eyes. Pyro walks, looks around, greets, and runs. Pyro never carries in
 text does not have.
 
 The name is always written "Airscript", or "airscript" in addresses and handles.
+
+## Logo
+
+**The Plume** is an A that is one upright feather, with cuts in its rim as a real feather has them. It
+carries the colors of dawn, from yellow at the tip to violet at the foot. The files and what each is for
+are in [site-assets](site-assets/README.md).
+
+- Leave free space around it, a quarter of its height at least.
+- On a picture it stands on a tile of ink, never on the sky.
+- Where only one color is possible, use the black or the white one, and never another color.
+- Do not turn it, stretch it, or add an outline or a shadow.
+- At 32 pixels and less use the favicon, which has fewer cuts.
 
 ## Colors
 
@@ -36,7 +48,7 @@ Contrast is at least 4.5 for text and 3 for the borders of controls:
 ## Type
 
 - **Jersey 10** for titles only, and from 1.5 rem up, because its pixels blur when they are small.
-- **Instrument Sans** for everything one reads.
+- **Space Grotesk** for everything one reads.
 - **Martian Mono** for labels, buttons, dates, and the terminal.
 
 The fonts come with the site, so no other server hears of a visitor. Titles, buttons, and labels are
@@ -48,7 +60,8 @@ in Title Case.
 - All boxes of a group have the same height, whatever is in them, and stand symmetrically.
 - Lines and frames are 3 pixels wide, corners are square, and shadows are hard.
 - Controls are at least 44 pixels high.
-- Everything works from 320 pixels up, and with text at 200 percent.
+- Everything works from 320 pixels up, and with text at 200 percent. Below that a page keeps its width
+  and scrolls, instead of being squeezed.
 
 ## Pixel Art
 
@@ -60,8 +73,8 @@ Drawings are made in code, so they are sharp on every screen and weigh little:
 - **One light.** It comes from the sun or the moon, and moves with them.
 - **An outline** in ink around characters, and none around the landscape.
 
-`src/world/` has the tools for shapes, colors, and the drawings themselves, `src/world/scenes/` the
-small scenes beside the values, and `src/story/` what grows in the story.
+`site-web/src/world/` has the tools for shapes, colors, and the drawings themselves, `site-web/src/world/scenes/` the
+small scenes beside the values, and `site-web/src/story/` what grows in the story.
 
 ## Motion
 
@@ -76,16 +89,25 @@ small scenes beside the values, and `src/story/` what grows in the story.
 
 ## Pages
 
-- **Home** introduces, and leads to everything else. No two bands that follow each other have the same
+- **Home** begins with who this is, and ends with the game and the ways to write. No two bands that follow each other have the same
   shape: cards for values and projects, a picture and large signs for the work, drawings without a box
-  for services, the game from edge to edge, a list for the writing, and plain links to say hello.
+  for services, a list for the writing, the game from edge to edge, and plain links to say hello.
+- **The bar** turns to glass once a page moves below it, unless somebody asked for less transparency. A
+  line runs along its top while a page arrives.
+- **Back to top** shows from half a screen down. Lava rises in it, as far as the page was read.
+- **Questions** open one at a time, and all have one size while they are closed.
+- **Contact** shows who answers: a portrait in the site's pixels and colors, the only face beside Pyro's. It
+  is LinkedIn, Telegram, and email; the profiles are something else, and stand in the
+  footer. The address for email is in no page: a script puts it together after a click
+  (`site-web/src/lib/mail.ts`), opens the mail app, and copies it.
 - **Rows** are counted, never left to chance: four values in 4, 2 or 1 columns, and at most five
   projects as three above two, with the last row in the middle. Boxes that repeat have one size,
   whatever they hold, here and in the game.
 - **Menu** of small screens: eight tiles of one size, each with its drawing, over the hills where Pyro
   walks by. Its pictures load when somebody opens it.
-- **Footer**: every page and every profile, on the ground that Pyro stands on. The story, the terminal,
-  and the game fill the screen and have none.
+- **Footer**: every page and every profile, on the ground that Pyro stands on. The name closes the page
+  from side to side, as a sunrise in the colors of the logo. The story, the terminal, and the game fill
+  the screen and have none.
 - **Story** shows one chapter at a time, by wheel, swipe, key, or button. Where a card does not fit
   the screen, it is a list that scrolls.
 - **Terminal**, at `/terminal/`, fills the screen with nothing but a terminal, and is a conversation:
@@ -96,26 +118,23 @@ small scenes beside the values, and `src/story/` what grows in the story.
   answer has a head with a drawing, and its list is lines, cards of one size, a table, or files. A long
   one is read from its start, and Pyro steps aside meanwhile. The game has no way to it, because
   nothing interrupts a run.
-- **Home** begins with who this is, and ends with the game and the ways to write. Contact is LinkedIn,
-  Telegram, and email; the profiles are something else, and stand in the footer. The address for email
-  is in no page: a script puts it together after a click (`src/lib/mail.ts`).
 - **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
   `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
-- **Cursor:** a mouse gets an arrow and a hand in the colors of dawn (`public/cursors/`). Fields and
+- **Cursor:** a mouse gets an arrow and a hand in the colors of dawn (`site-web/public/cursors/`). Fields and
   touch screens keep what the system has.
 - **For machines**: `sitemap-index.xml`, `robots.txt`, facts in the words of schema.org, and
-  `llms.txt`, which says the whole site in plain words. All of them come from `src/data/`.
+  `llms.txt`, which says the whole site in plain words. All of them come from `site-web/src/data/`.
 
 ## Pyro Run
 
-The game is part of the site: the same Pyro, the same landscape, and no server. `src/game/` holds the
+The game is part of the site: the same Pyro, the same landscape, and no server. `site-web/src/game/` holds the
 rules, which know nothing of the browser, and what draws them. Both are plain TypeScript.
 
 - **Story:** the volcano woke up. Pyro takes the last egg on its back and runs, and the lava comes
   after it. In Beyond one is safe for a moment, then it begins again.
 - **The end** (`finale.ts`): Pyro lays the egg into a nest, it moves, and it hatches, each with a few
   words. From the first step of the story on one sees the egg on its back, so everybody knows whose it
-  is.
+  is. In the other modes it shows once it is warm.
 - **Story mode:** The Last Egg has six chapters (`saga.ts`), each a land of its own with one boss at its
   end that is always the same. Nobody passes a boss that got away: it comes back. Behind the last one
   lies a valley without obstacles, where the egg hatches and the meteor misses. Everybody runs the same
@@ -154,7 +173,7 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   first boss takes nine embers of eighteen, and later ones up to thirteen. A power lies on the way only
   between the rounds. The crag and the shock wave belong to bosses alone. A robot that goes for the
   embers must win every fight. Bosses are drawn like Pyro, with one curve for a limb, light, and
-  stripes, in `src/world/beasts/`. Nothing covers an eye.
+  stripes, in `site-web/src/world/beasts/`. Nothing covers an eye.
 - **Feathers:** pink ones show the safe way. Golden ones are worth three, and lie where only a risk
   leads: at the top of a flap, close before or behind an obstacle, or over a ptero one could duck
   under. Both are often there at once, so one has to choose.

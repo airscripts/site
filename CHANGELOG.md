@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * feat: meet Pyro, a pyroraptor in a landscape that moves
 * feat: tell the story in steps, from an egg to today
 * feat: list the latest posts of the blog and dev.to by themselves
+* feat: carry a new logo, the Plume, with icons and a picture beside every shared link
+* docs: explain the site in a handbook, and sort it into site-web, site-assets, and site-handbook
+* feat: answer common questions, and lead back to the top
 * feat: point at things with an arrow and a hand in the colors of dawn
 * feat: show services, values, every profile, and three ways to write, with an address that spam does not find
 * feat: hide something for those who look around, and count what they find
