@@ -39,6 +39,17 @@
   white-space: nowrap;
 }
 
+/* Beside a keyboard, a phone held sideways has room for the answer or for suggestions. */
+@media (max-height: 30em) {
+  .console.covered .suggestions {
+    display: none;
+  }
+
+  .console.covered .log {
+    max-height: calc(100svh - var(--bar) - 6rem - var(--covered));
+  }
+}
+
 .fold {
   position: absolute;
   top: 0;

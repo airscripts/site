@@ -8,6 +8,9 @@ const KEY = "mode";
 /** No way across the page takes longer than this, in milliseconds. Not every browser says when it ends. */
 const LONGEST = 1_500;
 
+/** The keys that scroll a page. */
+const SCROLLERS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+
 const root = document.documentElement;
 
 const isOn = () => root.dataset.mode === "terminal";
@@ -226,6 +229,13 @@ export function startMode() {
 
   addEventListener("scrollend", arrive);
 
+  // Whoever scrolls by hand no longer follows the command.
+  for (const kind of ["wheel", "touchmove"]) addEventListener(kind, arrive, { passive: true });
+
+  addEventListener("keydown", ({ key, target }) => {
+    if (SCROLLERS.includes(key) && !(target instanceof HTMLInputElement)) arrive();
+  });
+
   // The keyboard of some phones lies over the page, and the prompt has to stand on top of it.
   const view = window.visualViewport;
 
@@ -233,6 +243,7 @@ export function startMode() {
     const covered = view.scale > 1.01 ? 0 : innerHeight - view.height - view.offsetTop;
 
     console.style.setProperty("--covered", `${Math.max(0, covered)}px`);
+    console.classList.toggle("covered", covered > 0);
   });
 
   addEventListener("keydown", ({ key }) => {
