@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { IS_OFFLINE } from "../offline/switch";
+
+test.skip(!IS_OFFLINE, "The site is switched to work with a connection only.");
 test.use({ serviceWorkers: "allow" });
 
 /** Opens the site once with a connection, and waits until it is saved. */

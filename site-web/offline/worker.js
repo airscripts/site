@@ -25,33 +25,68 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin) return;
 
   if (request.mode === "navigate") event.respondWith(answerPage(request, pathname));
-  else if (pathname.startsWith("/_astro/")) event.respondWith(answerFixed(request, pathname));
+  else if (isFixed(pathname)) event.respondWith(answerFixed(request, pathname));
   else if (FILES.includes(pathname)) event.respondWith(answerFile(request, pathname));
 });
 
 /** All files or none, so that pages never meet the files of another version. */
 async function save() {
+  await dropWaiting();
+
   const cache = await caches.open(CACHE);
 
-  await cache.addAll(
-    // A file with a hash in its name never changes. Anything else is asked for anew.
-    FILES.map((path) =>
-      path.startsWith("/_astro/") ? path : new Request(path, { cache: "no-cache" }),
-    ),
-  );
+  try {
+    await cache.addAll(
+      // A file with a hash in its name never changes. Anything else is asked for anew.
+      FILES.map((path) => (isFixed(path) ? path : new Request(path, { cache: "no-cache" }))),
+    );
+
+    await checkPages(cache);
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
+}
+
+/** A release that arrives while this one is saved would leave pages whose files are missing. */
+async function checkPages(cache) {
+  for (const path of FILES.filter((path) => path.endsWith("/"))) {
+    const page = await cache.match(path);
+    const named = (await page.text()).match(/\/_astro\/[\w./-]+/g) ?? [];
+
+    if (!named.every((file) => FILES.includes(file)))
+      throw new Error(`${path} is of another version`);
+  }
+}
+
+const isFixed = (path) => path.startsWith("/_astro/");
+
+async function savedNames() {
+  return (await caches.keys()).filter((name) => name.startsWith(PREFIX));
+}
+
+/** Versions that never took over, while a page stayed open for days. The oldest one is in use. */
+async function dropWaiting() {
+  const [, ...waiting] = await savedNames();
+
+  await Promise.all(waiting.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
 }
 
 async function clearOld() {
-  const names = await caches.keys();
-  const old = names.filter((name) => name.startsWith(PREFIX) && name !== CACHE);
+  const old = (await savedNames()).filter((name) => name !== CACHE);
 
   await Promise.all(old.map((name) => caches.delete(name)));
 }
 
+/** What is saved for PATH. A browser whose storage is broken has nothing, and still gets the site. */
 async function savedAt(path) {
-  const cache = await caches.open(CACHE);
+  try {
+    const cache = await caches.open(CACHE);
 
-  return cache.match(path);
+    return await cache.match(path);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Pages are asked for first, so that a new version always wins. */

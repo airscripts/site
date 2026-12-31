@@ -54,9 +54,11 @@ The site can be installed, and every page works offline after one visit.
   connection, or no answer within three seconds. Files with a hash in their name never change, so they come
   from the saved ones first.
 - A new version is saved as a whole beside the old one, which goes when its last page is closed.
-- What a page needs must be in the lists of `scripts/offline.ts`. A test in `tests/` finds what is missing.
-- **To switch it off:** set `IS_OFFLINE` to `false` and release. Every browser then forgets what it saved.
-  Never just delete the worker, because browsers would keep it.
+- Pages and files outside `_astro` must be in the lists of `scripts/offline.ts`. A test in `tests/` finds
+  what is missing.
+- **To switch it off:** set `IS_OFFLINE` in `offline/switch.ts` to `false` and release. Every browser then
+  forgets what it saved. Never just delete the worker, and never go back to a version before 2.1.0 for
+  this, because browsers would keep it.
 
 ## Privacy And Safety
 
@@ -64,4 +66,5 @@ The site can be installed, and every page works offline after one visit.
   without its hash, no other origin.
 - Texts reach the page as text, never as HTML.
 - The browser remembers the light, the riddles that were solved, and the game, in `localStorage`. All of
-  it is checked when it is read, because anybody can change it.
+  it is checked when it is read, because anybody can change it. A copy of the public files of the site is in
+  its cache, and nothing about the visitor.

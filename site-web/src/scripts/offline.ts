@@ -1,3 +1,5 @@
+import { IS_OFFLINE } from "../../offline/switch";
+
 /** Late enough that it never competes with what the visitor came for, in milliseconds. */
 const LATER = 3000;
 
@@ -9,8 +11,10 @@ interface Connection {
 export function startOffline() {
   const { connection } = navigator as Navigator & { connection?: Connection };
 
+  if (!IS_OFFLINE || !import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+
   // Whoever wants to save data did not ask for pages that they may never open.
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator) || connection?.saveData) return;
+  if (connection?.saveData) return;
 
   const register = () => {
     // A browser that refuses, as some do in a private window, simply has no saved site.

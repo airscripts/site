@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+
+import { IS_OFFLINE } from "../offline/switch";
 
 const read = (path: string) => readFileSync(`dist/${path}`, "utf8");
 
@@ -152,28 +154,37 @@ test("every page has a title of its own and a picture for shared links", () => {
   }
 });
 
-test("everything that a saved page loads is saved with it", () => {
-  const saved = JSON.parse(read("sw.js").match(/^const FILES = (.+);$/m)![1]!) as string[];
+describe.runIf(IS_OFFLINE)("what is saved in a browser", () => {
+  const fileOf = (path: string) => `${path.slice(1)}${path.endsWith("/") ? "index.html" : ""}`;
 
-  for (const path of saved) {
-    expect(existsSync(`dist${path}${path.endsWith("/") ? "index.html" : ""}`), path).toBe(true);
-  }
+  const savedFiles = () =>
+    JSON.parse(read("sw.js").match(/^const FILES = (.+);$/m)![1]!) as string[];
 
-  for (const page of saved.filter((path) => path.endsWith("/"))) {
-    for (const [, file] of read(`${page.slice(1)}index.html`).matchAll(/src="(\/[^"]+)"/g)) {
-      expect(saved, page).toContain(file);
+  test("holds every page", () => {
+    const built = pages.filter((page) => page !== "404.html").sort();
+    const saved = savedFiles().filter((path) => path.endsWith("/"));
+
+    expect(saved.map(fileOf).sort()).toEqual(built);
+  });
+
+  test("holds everything that these pages load", () => {
+    const saved = savedFiles();
+
+    for (const page of saved.filter((path) => path.endsWith("/"))) {
+      const html = read(fileOf(page));
+
+      const loaded = [
+        ...html.matchAll(/\/_astro\/[\w./-]+/g),
+        ...html.matchAll(/(?<=src="|url\(["']?)\/[^"')]+/g),
+      ];
+
+      for (const [file] of loaded) expect(saved, page).toContain(file);
     }
-  }
-});
+  });
 
-test("what is saved in a browser stays small", () => {
-  const saved = JSON.parse(read("sw.js").match(/^const FILES = (.+);$/m)![1]!) as string[];
+  test("stays small", () => {
+    const sizes = savedFiles().map((path) => gzipSync(readFileSync(`dist/${fileOf(path)}`)).length);
 
-  const size = saved.reduce((sum, path) => {
-    const file = `dist${path}${path.endsWith("/") ? "index.html" : ""}`;
-
-    return sum + gzipSync(readFileSync(file)).length;
-  }, 0);
-
-  expect(size).toBeLessThan(400 * 1024);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(400 * 1024);
+  });
 });

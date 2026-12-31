@@ -3,15 +3,13 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
-/** Set this to false and release, and every browser forgets what it has saved. */
-const IS_OFFLINE = true;
+import { IS_OFFLINE } from "../offline/switch.ts";
 
 const PAGES = ["", "story/", "terminal/", "game/", "offline/"];
 
 /** What the pages need beside the files with a hash in their name. */
 const FILES = [
   "theme.js",
-  "posts.json",
   "images/portrait.png",
   "images/favicon.svg",
   "images/favicon-96x96.png",
