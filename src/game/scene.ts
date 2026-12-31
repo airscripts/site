@@ -27,7 +27,7 @@ import {
 import { feather } from "../world/feather";
 import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
-import { worthAt } from "./worth";
+import { KEEPSAKES } from "./keepsakes";
 import { zoneAt } from "./zones";
 
 /** How many units one wants to see at least, across and upwards. */
@@ -247,6 +247,7 @@ export class Scene {
         particles.burst(this.stand, middle, 70);
         if (!calm) this.shaken = 0.2;
         break;
+      case "keepsake":
       case "legend": {
         const { x, y } = at(event.x, event.above);
 
@@ -271,6 +272,13 @@ export class Scene {
         if (!calm) this.shaken = 0.35;
         break;
     }
+  }
+
+  /** Paints one picture of the first land, and tells whether there was one to paint. */
+  warm(run: Run, dark: boolean): boolean {
+    this.fit();
+
+    return this.landscape.prepare(moodAt(run.x / METER, dark, run.road).to);
   }
 
   draw(run: Run, step: number, { time, plumage, dark, calm, waiting, posing = false }: Look) {
@@ -353,7 +361,7 @@ export class Scene {
         const y = ground - (thing.above - 10 + sway) * scale;
 
         if (thing.kind === "feather") {
-          const material = thing.isGold ? "gold" : worthAt(thing.x / METER).material;
+          const material = thing.isGold ? "gold" : run.worthOf(thing.x).material;
 
           sprites.sign(
             context,
@@ -375,6 +383,12 @@ export class Scene {
         } else if (thing.kind === "legend") {
           sprites.sign(context, x, y, "legend", (inner, middle, ground, scale) =>
             drawSprite(inner, legend(), middle, ground, scale * LEGEND_SIZE),
+          );
+        } else if (thing.kind === "keepsake") {
+          const { parts } = KEEPSAKES[thing.keepsake];
+
+          sprites.sign(context, x, y, thing.keepsake, (inner, middle, ground, scale) =>
+            drawSprite(inner, parts, middle, ground, scale * LEGEND_SIZE),
           );
         } else if (thing.kind === "gift") {
           sprites.sign(

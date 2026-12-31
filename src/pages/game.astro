@@ -1,6 +1,5 @@
 ---
 import "../styles/hud.css";
-import "../styles/sheets.css";
 import "../styles/game.css";
 
 import Base from "../layouts/Base.astro";
@@ -266,6 +265,12 @@ const MOVES = [
           <button type="button" data-open="awards">
             Achievements
           </button>
+          <button type="button" data-open="guide">
+            Field Guide
+          </button>
+          <button type="button" data-open="settings">
+            Settings
+          </button>
           <button type="button" id="share">
             Share
           </button>
@@ -322,9 +327,18 @@ const MOVES = [
         </button>
       </form>
       <h2 id="nest-title">The Nest</h2>
-      <p class="purse">
-        <b id="purse">0</b> feathers and <b id="legends">0</b> legendary ones
-      </p>
+      <ul class="purse">
+        <li>
+          <canvas data-icon="feather"></canvas>
+          <b id="purse">0</b>
+          <span>Feathers</span>
+        </li>
+        <li>
+          <canvas data-icon="legend"></canvas>
+          <b id="legends">0</b>
+          <span>Legendary</span>
+        </li>
+      </ul>
 
       <h3>To Keep</h3>
       <ul class="offers">
@@ -445,11 +459,15 @@ const MOVES = [
           <input type="radio" name="page" value="creatures" checked /> Animals
         </label>
         <label>
+          <input type="radio" name="page" value="keepsakes" /> Keepsakes
+        </label>
+        <label>
           <input type="radio" name="page" value="powers-page" /> Powers
         </label>
       </fieldset>
 
       <ul class="creatures" id="creatures"></ul>
+      <ul class="creatures" id="keepsakes" hidden></ul>
 
       <dl class="legend" id="powers-page" hidden>
         {Object.entries({ ...POWER_NAMES, warm: WARM_EGG }).map(([power, { name, text }]) => (

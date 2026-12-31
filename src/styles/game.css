@@ -239,7 +239,7 @@
 }
 
 @container (min-width: 26rem) {
-  :is(#ready, #over) .tiles {
+  #ready .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

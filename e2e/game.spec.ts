@@ -158,12 +158,38 @@ test("the field guide shows whom one met, and keeps the others secret", async ({
 
   await expect(guide.locator("#creatures li")).toHaveCount(12);
   await expect(guide.locator(".met")).toContainText(["Queen Ptera", "Pyro"]);
-  await expect(guide).toContainText("Met 3 times.");
+  await expect(guide).toContainText("Met 3 times");
   await expect(guide).not.toContainText("Tyrannosaurus");
+
+  // What is not met yet has the same parts at the same size, so nothing is out of line.
+  const sizes = await guide.locator("#creatures li").evaluateAll((pages) =>
+    pages.map((page) => {
+      const { width, height } = page.querySelector(".portrait")!.getBoundingClientRect();
+
+      return [page.childElementCount, Math.round(width), Math.round(height)].join(" ");
+    }),
+  );
+
+  expect(new Set(sizes).size).toBe(1);
 
   await guide.getByLabel("Powers").check();
   await expect(guide).toContainText("Golden Touch");
   await expect(guide.locator("#creatures")).toBeHidden();
+});
+
+test("the field guide opens after a run too, and shows what somebody kept", async ({ page }) => {
+  await remember(page, { ...BOOK, keepsakes: ["key"] });
+  await page.goto("/game/");
+  await page.keyboard.press("Space");
+  await lose(page);
+  await page.locator("#over").getByRole("button", { name: "Field Guide" }).click();
+
+  const guide = page.getByRole("dialog", { name: "Field Guide" });
+
+  await guide.getByLabel("Keepsakes").check();
+  await expect(guide.locator("#keepsakes li")).toHaveCount(6);
+  await expect(guide.locator("#keepsakes .met")).toContainText("Software should be free");
+  await expect(guide).not.toContainText("The Lantern");
 });
 
 test("the story goes on from the chapter one reached", async ({ page }) => {
@@ -456,11 +482,15 @@ test("the bar, ten clicks, and a shortcut lead to the terminal", async ({ page }
     await page.locator("button.pyro").dispatchEvent("click");
   }
 
-  await expect(page.getByRole("region", { name: "Terminal Mode" })).toBeVisible();
+  await expect(page).toHaveURL("/terminal/");
+
+  // The same place in the bar leads out again.
+  await page.getByRole("link", { name: "Exit The Terminal" }).click();
+  await expect(page).toHaveURL("/");
 
   // Nothing interrupts a run.
   await page.goto("/game/");
-  await expect(page.locator(".bar .mode")).toHaveCount(0);
+  await expect(page.locator(".bar .shell")).toHaveCount(0);
   await page.keyboard.press("Control+Backquote");
   await page.waitForTimeout(300);
   await expect(page).toHaveURL("/game/");

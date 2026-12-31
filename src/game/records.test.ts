@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { achievements, earned, isUnlocked } from "./achievements";
 import { type Boss, BOSSES } from "./bosses";
 import {
+  bookIn,
   bestOf,
   type Book,
   buyPlumage,
@@ -17,6 +18,8 @@ import {
   turnTo,
   unpack,
   without,
+  wantedOf,
+  withKeepsake,
   write,
 } from "./records";
 import { board, LINES, nextRival, rivals, rivalsOf } from "./rivals";
@@ -214,6 +217,15 @@ describe("the book", () => {
 
     expect(book).toMatchObject({ runs: 2, feathers: 14, multiplier: 3, scores: [300, 100] });
     expect(book.daily.scores).toEqual([]);
+  });
+
+  it("keeps a keepsake once, and drops what is none", () => {
+    const book = withKeepsake(withKeepsake(emptyBook(), "claw"), "claw");
+
+    expect(book.keepsakes).toEqual(["claw"]);
+    expect(wantedOf(book)).not.toContain("claw");
+    expect(bookIn({ keepsakes: ["claw", "crown", 7] }).keepsakes).toEqual(["claw"]);
+    expect(bookIn({ keepsakes: "claw" }).keepsakes).toEqual([]);
   });
 
   it("keeps the best score of the Endless and of the Daily Run apart", () => {

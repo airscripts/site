@@ -7,6 +7,7 @@ import type { Boss } from "./bosses";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
 import { paintHazard } from "./hazards";
+import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
 import { drawGuest, legend, token } from "./signs";
 import { feather } from "../world/feather";
 
@@ -18,6 +19,7 @@ export type Icon =
   | { kind: "boss"; boss: Boss }
   | { kind: "feather"; material?: Material }
   | { kind: "legend" }
+  | { kind: "keepsake"; keepsake: KeepsakeName }
   | { kind: "egg" }
   /** Pyro at an AGE from 0 to 1. */
   | { kind: "pyro"; age: number };
@@ -67,7 +69,7 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
   canvas.height = ICON;
 
   const context = canvas.getContext("2d")!;
-  const draw = (parts: SpritePart[], scale: number, ground = ICON - 5) =>
+  const draw = (parts: readonly SpritePart[], scale: number, ground = ICON - 5) =>
     drawSprite(context, parts, MIDDLE, ground, scale);
 
   switch (icon.kind) {
@@ -91,6 +93,8 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
       return draw(feather(icon.material), 1.3);
     case "legend":
       return draw(legend(), 1.3);
+    case "keepsake":
+      return draw(KEEPSAKES[icon.keepsake].parts, 1.1);
     case "egg":
       return draw(egg(), 1.25, ICON - 4);
     case "spell": {

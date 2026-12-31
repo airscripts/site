@@ -6,6 +6,7 @@ import { CHAPTERS } from "./saga";
 import type { Worth } from "./worth";
 import { type Guest, GUESTS, type Happening, HAPPENINGS } from "./happenings";
 import type { Icon } from "./icons";
+import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
 import { POWER_NAMES } from "./powers";
 import { TIERS, type Trophy } from "./trophies";
 import { ZONES, type ZoneName } from "./zones";
@@ -49,6 +50,9 @@ export const ofStage = ({ name, age }: Stage) => sky(name, { kind: "pyro", age }
 export const BACK = sky("Back Again!", { kind: "legend" });
 
 export const LEGEND = sky("Legendary Feather!", { kind: "legend" });
+
+export const ofKeepsake = (keepsake: KeepsakeName) =>
+  sky(KEEPSAKES[keepsake].name, { kind: "keepsake", keepsake }, "Its story is in the Field Guide");
 
 export const HOME = sky("Home!", { kind: "egg" });
 

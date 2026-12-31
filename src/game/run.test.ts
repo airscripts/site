@@ -16,6 +16,7 @@ import {
 import { type Boss, BOSSES, HEALTH, healthOf, planFight, SPOILS } from "./bosses";
 import { Course, type Obstacle, type Power, type Thing } from "./course";
 import { along, FIGURE_COUNT, figureAt } from "./figures";
+import { KEEPSAKE_NAMES, KEEPSAKES } from "./keepsakes";
 import { CHAPTERS } from "./saga";
 import { STAGES } from "./growth";
 import { HAPPENINGS } from "./happenings";
@@ -1205,5 +1206,52 @@ describe("the later powers", () => {
 
     expect(below.over).toBe(false);
     expect(above.endedBy).toBe("rock");
+  });
+});
+
+describe("what lies on the way", () => {
+  it("is worth what the run is worth, not the chapter in which it began", () => {
+    const last = CHAPTERS.length - 1;
+    const run = new Run(1, undefined, last);
+    const at = (meters: number) => (CHAPTERS[last]!.from + meters) * METER;
+
+    expect(run.worthOf(at(10)).worth).toBe(1);
+    expect(run.worthOf(at(1_500)).worth).toBe(2);
+    expect(new Run(1).worthOf(4_000 * METER).worth).toBe(4);
+  });
+
+  /** The keepsakes on the first METERS of course SEED, on which WANTED are still to find. */
+  const keepsakesOn = (wanted: typeof KEEPSAKE_NAMES, meters: number, chapter?: number, seed = 3) =>
+    new Course(seed, 0, chapter, wanted)
+      .until(meters * METER)
+      .flatMap((thing) => (thing.kind === "keepsake" ? [thing] : []));
+
+  it("holds one keepsake in each run, in its own land, and each of them on most courses", () => {
+    for (const name of KEEPSAKE_NAMES) {
+      const seeds = Array.from({ length: 20 }, (_, seed) => seed);
+      const finds = seeds.flatMap((seed) => keepsakesOn([name], 6_000, undefined, seed));
+
+      expect(finds.length, name).toBeGreaterThan(12);
+      expect(finds.length, name).toBeLessThanOrEqual(seeds.length);
+
+      for (const { x } of finds) {
+        expect(zoneAt(x / METER, ENDLESS).name).toBe(KEEPSAKES[name].zone);
+      }
+    }
+
+    expect(keepsakesOn(KEEPSAKE_NAMES, 6_000)).toHaveLength(1);
+  });
+
+  it("holds the keepsake of the chapter with which a story begins", () => {
+    for (const [chapter, { from, zone }] of CHAPTERS.entries()) {
+      const [found] = keepsakesOn(KEEPSAKE_NAMES, from + 300, chapter);
+
+      expect(found && KEEPSAKES[found.keepsake].zone, `chapter ${chapter}`).toBe(zone);
+    }
+  });
+
+  it("holds none for whoever has them all, nor in a run that is the same for everybody", () => {
+    expect(keepsakesOn([], 6_000)).toEqual([]);
+    expect(new Course(3).until(6_000 * METER).some(({ kind }) => kind === "keepsake")).toBe(false);
   });
 });

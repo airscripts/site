@@ -3,6 +3,7 @@ import { type Boss, BOSSES, type Fight, planFight } from "./bosses";
 import { along, FIGURE_COUNT, figureAt } from "./figures";
 import { type Guest, type Happening, HAPPENINGS, type Spell } from "./happenings";
 import { breath, FULL_SPEED, leadOf, METER, roomOf, speedAt } from "./pace";
+import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
 import { randomFrom } from "./random";
 import { CHAPTERS, LENGTHS, roadFrom } from "./saga";
 import { ENDLESS, type Road, zoneAt } from "./zones";
@@ -72,7 +73,15 @@ interface Legend {
   above: number;
 }
 
-export type Thing = Obstacle | Feather | Gift | Visit | Ember | Legend;
+/** Something to keep, which lies as high as a Legendary Feather. */
+interface Find {
+  kind: "keepsake";
+  keepsake: KeepsakeName;
+  x: number;
+  above: number;
+}
+
+export type Thing = Obstacle | Feather | Gift | Visit | Ember | Legend | Find;
 
 /** The first boss comes at this meter, and the next ones so many meters after a fight, or up to that
  * many more. */
@@ -81,6 +90,9 @@ const BOSS_BREAK = { least: 650, more: 500 };
 
 /** The first Legendary Feather lies this far, or up to so much further, and so do the next ones. */
 const LEGENDS = { first: 600, least: 1_000, more: 900 };
+
+/** So many meters into its land lies what one can keep. */
+const DEEP = 60;
 
 /** Obstacles that follow each other in one breath, and from which meter on. */
 const PATTERNS: readonly { from: number; hazards: readonly Hazard[] }[] = [
@@ -135,6 +147,8 @@ export class Course {
   private readonly bosses: Boss[] = [];
   private bossAt = BOSSES_FROM;
   private legendAt: number;
+  /** The meter at which the run begins. */
+  private readonly from: number;
 
   constructor(
     seed: number,
@@ -142,6 +156,8 @@ export class Course {
     private readonly luck = 0,
     /** The chapter of the story with which it begins, unless it has no end. */
     private chapter?: number,
+    /** What is still to find. One of them lies on the way of each run. */
+    private wanted: readonly KeepsakeName[] = [],
   ) {
     this.random = randomFrom(seed);
     this.fate = randomFrom(seed ^ 0x5eed);
@@ -150,6 +166,7 @@ export class Course {
 
     const from = chapter === undefined ? 0 : CHAPTERS[chapter]!.from;
 
+    this.from = from;
     this.next += from * METER;
     this.spellAt += from;
     this.giftAt = from + 240 * (1 - luck);
@@ -415,7 +432,7 @@ export class Course {
     if (kind < 0.88 && isOpen) {
       const figure = Math.floor(random() * FIGURE_COUNT);
 
-      return figureAt(figure, x + way / 2, x / METER, way - FREE);
+      return figureAt(figure, x + way / 2, x / METER - this.from, way - FREE);
     }
 
     return [];
@@ -428,14 +445,20 @@ export class Course {
 
     this.next += 320;
 
-    return figureAt(figure, x, x / METER, 260);
+    return figureAt(figure, x, x / METER - this.from, 260);
   }
 
   private extras(x: number, meters: number): Thing[] {
     const { random } = this;
     const extras: Thing[] = [];
+    const land = zoneAt(meters, this.road);
+    const isInside = meters > land.from + DEEP;
+    const keepsake = this.wanted.find((name) => KEEPSAKES[name].zone === land.name);
 
-    if (meters > this.legendAt) {
+    if (keepsake && isInside) {
+      extras.push({ kind: "keepsake", keepsake, x, above: LANES.sky + 6 });
+      this.wanted = [];
+    } else if (meters > this.legendAt) {
       extras.push({ kind: "legend", x, above: LANES.sky + 6 });
       this.legendAt = meters + LEGENDS.least + this.fortune() * LEGENDS.more;
     } else if (meters > this.giftAt) {

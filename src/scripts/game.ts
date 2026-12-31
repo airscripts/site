@@ -20,6 +20,7 @@ import {
   ofSpell,
   ofStage,
   ofWorth,
+  ofKeepsake,
   ofZone,
   START,
   TAP,
@@ -31,6 +32,8 @@ import {
   bestOf,
   type Book,
   legendsOf,
+  wantedOf,
+  withKeepsake,
   loadBook,
   payComeback,
   saveBook,
@@ -47,6 +50,8 @@ import { CHAPTERS } from "../game/saga";
 import { comebackPrice, emptyKit } from "../game/shop";
 import { Scene } from "../game/scene";
 import { jingleOf, Sounds } from "../game/sounds";
+import sheets from "../styles/sheets.css?url";
+import { breathe } from "./clock";
 import { currentTheme } from "./theme";
 
 type State = "ready" | "running" | "paused" | "over";
@@ -83,7 +88,18 @@ const CHECK = 0.5;
 
 const prefersCalm = matchMedia("(prefers-reduced-motion: reduce)");
 
+/** Only what a button opens needs these styles, so the first screen does not wait for them. */
+function dressSheets() {
+  const link = document.createElement("link");
+
+  link.rel = "stylesheet";
+  link.href = sheets;
+  document.head.append(link);
+}
+
 export function startGame() {
+  dressSheets();
+
   const game = find("game");
   const stage = find("stage");
   const canvas = stage.querySelector("canvas")!;
@@ -183,10 +199,15 @@ export function startGame() {
 
     // What was packed waits for an Endless Run.
     if (typeof way === "number") {
-      return new Run(STORY, { levels: book.levels, supplies: emptyKit().supplies }, way);
+      return new Run(
+        STORY,
+        { levels: book.levels, supplies: emptyKit().supplies },
+        way,
+        wantedOf(book),
+      );
     }
 
-    return new Run(Math.floor(Math.random() * 2 ** 32), book);
+    return new Run(Math.floor(Math.random() * 2 ** 32), book, undefined, wantedOf(book));
   };
 
   const begin = (way: Way) => {
@@ -366,6 +387,11 @@ export function startGame() {
         break;
       case "legend":
         hud.notices.tell(LEGEND);
+        break;
+      case "keepsake":
+        // It is kept at once, whatever becomes of the run.
+        keep(withKeepsake(book, event.keepsake));
+        hud.notices.warn(ofKeepsake(event.keepsake));
         break;
       case "chapter":
         hud.notices.tell(ofChapter(event.chapter));
@@ -578,6 +604,13 @@ export function startGame() {
     if (persisted) reload();
   });
 
+  // Each picture is a task of its own, or a slow phone would stand still while the page opens.
+  const open = async () => {
+    while (state === "ready" && scene.warm(run, dark)) await breathe();
+
+    requestAnimationFrame(loop);
+  };
+
   use(book);
-  requestAnimationFrame(loop);
+  void open();
 }

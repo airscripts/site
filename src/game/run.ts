@@ -20,6 +20,7 @@ import { feathersFor, Hatching } from "./hatching";
 import { METER, speedAt, WAKES } from "./pace";
 import { emptyKit, extraSeconds, type Kit, luckOf } from "./shop";
 import { CHAPTERS } from "./saga";
+import type { KeepsakeName } from "./keepsakes";
 import { worthAt, type Worth } from "./worth";
 import { lapAt, zoneAt, type ZoneName } from "./zones";
 
@@ -138,6 +139,7 @@ export type Event =
   | { kind: "boss" | "attack" | "rage" | "beaten" | "escaped"; boss: Boss }
   | { kind: "ember" | "legend"; x: number; above: number }
   | { kind: "worth"; worth: Worth }
+  | { kind: "keepsake"; keepsake: KeepsakeName; x: number; above: number }
   | { kind: "chapter"; chapter: number }
   | { kind: "back" | "home" }
   | { kind: "end"; hazard: Hazard };
@@ -242,6 +244,7 @@ export class Run {
   private inRex = 0;
   private worth = worthAt(0);
   private rained = 0;
+  /** The meter at which it began. */
   private readonly start: number;
 
   constructor(
@@ -249,20 +252,26 @@ export class Run {
     private readonly kit: Kit = emptyKit(),
     /** The chapter of the story in which it begins, unless it has no end. */
     readonly chapter?: number,
+    wanted?: readonly KeepsakeName[],
   ) {
     const { levels, supplies } = kit;
 
-    this.course = new Course(seed, luckOf(levels), chapter);
+    this.course = new Course(seed, luckOf(levels), chapter, wanted);
     this.start = chapter === undefined ? 0 : CHAPTERS[chapter]!.from;
     this.x = this.start * METER;
     this.stage = stageAt(this.start);
-    this.worth = worthAt(this.start);
     this.isPacked = supplies.phoenix;
 
     this.taken = Object.values(supplies).filter(Boolean).length;
 
     if (supplies.egg) this.powers.set("egg", Infinity);
     if (supplies.start) this.powers.set("dash", HEAD_START);
+  }
+
+  /** What a feather at X is worth. Only the way that Pyro really ran counts, so nobody gets rich by
+   * beginning with the last chapter. */
+  worthOf(x: number): Worth {
+    return worthAt(x / METER - this.start);
   }
 
   /** How long POWER lasts in this run. */
@@ -702,6 +711,10 @@ export class Run {
           this.legends += 1;
           this.build(6);
           events.push({ kind: "legend", x: thing.x, above: thing.above });
+        } else if (thing.kind === "keepsake") {
+          const { keepsake, x, above } = thing;
+
+          events.push({ kind: "keepsake", keepsake, x, above });
         } else if (thing.kind === "ember") {
           if (this.boss) this.strike(this.boss, thing.x, thing.above, events);
         } else this.gather(thing, events);
@@ -855,7 +868,7 @@ export class Run {
 
   private gather({ x, above, isGold = false }: Feather, events: Event[]) {
     const warmth = (isGold ? GOLD_WORTH : 1) * (this.chicks > 0 ? 2 : 1);
-    const worth = (isGold ? GOLD_WORTH : 1) * worthAt(x / METER).worth;
+    const worth = (isGold ? GOLD_WORTH : 1) * this.worthOf(x).worth;
     const points = 5 * worth * this.multiplier;
     const count = worth * (this.chicks > 0 ? 2 : 1);
 
@@ -934,7 +947,7 @@ export class Run {
       events.push({ kind: "grown", stage });
     }
 
-    const worth = worthAt(place);
+    const worth = worthAt(this.meters);
 
     if (worth !== this.worth) {
       this.worth = worth;

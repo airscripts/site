@@ -20,6 +20,7 @@ import {
   showBoard,
   showChapters,
   showCreatures,
+  showKeepsakes,
   showPlumages,
   showShop,
   showStats,
@@ -122,7 +123,8 @@ export class Menus {
 
     for (const input of document.querySelectorAll<HTMLInputElement>('[name="page"]')) {
       input.addEventListener("change", () => {
-        for (const page of ["creatures", "powers-page"]) find(page).hidden = page !== input.value;
+        for (const page of ["creatures", "keepsakes", "powers-page"])
+          find(page).hidden = page !== input.value;
       });
     }
 
@@ -140,7 +142,11 @@ export class Menus {
     if (name === "stats") showStats(find("stats"), turnTo(this.options.read(), dayOf(new Date())));
     if (name === "awards") this.fillAwards();
     if (name === "nest") showShop(find("nest"), this.options.read());
-    if (name === "guide") showCreatures(find("creatures"), this.options.read());
+    if (name === "guide") {
+      showCreatures(find("creatures"), this.options.read());
+      showKeepsakes(find("keepsakes"), this.options.read());
+    }
+
     if (name === "story") showChapters(find("chapters"), this.options.read());
 
     find<HTMLDialogElement>(name).showModal();

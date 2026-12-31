@@ -3,7 +3,8 @@ import { achievements, isUnlocked, sourceOf } from "./achievements";
 import { show } from "./page";
 import { CREATURE_NAMES, CREATURES } from "./creatures";
 import { paintIcon } from "./icons";
-import { paintPortrait } from "./portraits";
+import { CLUE, KEEPSAKE_NAMES, KEEPSAKES } from "./keepsakes";
+import { paintKeepsake, paintPortrait } from "./portraits";
 import { bestOf, type Book, legendsOf, purseOf } from "./records";
 import { CHAPTERS } from "./saga";
 import { board, rivals, rivalsOf } from "./rivals";
@@ -291,24 +292,56 @@ export function showChapters(list: HTMLElement, { story }: Book) {
   list.replaceChildren(...lines);
 }
 
-/** Every animal, and for those one has not met only the outline. */
+/** One page of the Field Guide. What is not FOUND yet has the same parts, but only an outline. */
+function page(picture: HTMLCanvasElement, found: boolean, [name, kind, text, note]: string[]) {
+  const line = element("li", "", found ? "met" : "");
+  const frame = element("div", "", "portrait");
+
+  frame.append(picture);
+  if (!found) frame.append(element("b", "?"));
+
+  line.append(
+    frame,
+    element("h3", name),
+    element("small", kind),
+    element("p", text),
+    element("p", note, "times"),
+  );
+
+  return line;
+}
+
+/** Every animal, and for those one has not met only the outline and a rumor. */
 export function showCreatures(list: HTMLElement, { seen }: Book) {
   const lines = CREATURE_NAMES.map((creature) => {
-    const { name, kind, text } = CREATURES[creature];
+    const { name, kind, text, rumor } = CREATURES[creature];
     const times = creature === "pyro" ? 1 : (seen[creature] ?? 0);
-    const line = element("li", "", times > 0 ? "met" : "");
     const portrait = element("canvas");
-    const met = times > 1 ? `Met ${show(times)} times.` : "Met once.";
+
+    const met =
+      creature === "pyro" ? "Always there" : times === 1 ? "Met once" : `Met ${show(times)} times`;
 
     paintPortrait(portrait, creature);
-    line.append(portrait, element("h4", times > 0 ? name : "???"));
 
-    if (times > 0) {
-      line.append(element("small", kind), element("p", text));
-      if (creature !== "pyro") line.append(element("p", met, "times"));
-    } else line.append(element("p", "Not met yet."));
+    return times > 0
+      ? page(portrait, true, [name, kind, text, met])
+      : page(portrait, false, ["Unknown", "A Rumor", rumor, "Not met yet"]);
+  });
 
-    return line;
+  list.replaceChildren(...lines);
+}
+
+/** What one can find once, and where to look for the rest. */
+export function showKeepsakes(list: HTMLElement, { keepsakes }: Book) {
+  const lines = KEEPSAKE_NAMES.map((keepsake) => {
+    const { name, zone, text } = KEEPSAKES[keepsake];
+    const picture = element("canvas");
+
+    paintKeepsake(picture, keepsake);
+
+    return keepsakes.includes(keepsake)
+      ? page(picture, true, [name, placeOf(zone), text, "Found"])
+      : page(picture, false, ["Unknown", placeOf(zone), CLUE, "Not found yet"]);
   });
 
   list.replaceChildren(...lines);

@@ -1,3 +1,4 @@
+import { KEEPSAKE_NAMES, type KeepsakeName } from "./keepsakes";
 import { type Plumage, PLUMAGE_NAMES } from "../world/raptor/skins";
 import { achievements, earned, isUnlocked } from "./achievements";
 import { BODIES } from "./bodies";
@@ -85,6 +86,7 @@ export interface Book extends Settings, Kit {
   legendsSpent: number;
   owned: Plumage[];
   story: Story;
+  keepsakes: KeepsakeName[];
   /** How often Pyro met each animal. */
   seen: Partial<Record<Creature, number>>;
   totals: Totals;
@@ -108,6 +110,7 @@ export const emptyBook = (): Book => ({
   legendsSpent: 0,
   owned: [],
   story: { chapter: 0, finished: 0, best: 0 },
+  keepsakes: [],
   seen: {},
   totals: {
     meters: 0,
@@ -251,6 +254,7 @@ export function bookIn(saved: unknown): Book {
     legendsSpent: Math.min(count(saved.legendsSpent), count(saved.legends)),
     owned: those(saved.owned, Object.keys(PLUMAGE_PRICES)) as Plumage[],
     story: storyIn(saved.story),
+    keepsakes: those(saved.keepsakes, KEEPSAKE_NAMES) as KeepsakeName[],
     // An older book tells of the animals only through the bosses that were beaten.
     seen: { ...Object.fromEntries(totals.beaten.map((boss) => [boss, 1])), ...seenIn(saved.seen) },
     totals,
@@ -480,6 +484,14 @@ export function payComeback(book: Book, run: Run): Book | undefined {
 
   return { ...book, legendsSpent: book.legendsSpent + price };
 }
+
+/** What nobody with this BOOK has found yet. */
+export const wantedOf = (book: Book) =>
+  KEEPSAKE_NAMES.filter((name) => !book.keepsakes.includes(name));
+
+/** BOOK with the keepsake NAME, which nobody finds twice. */
+export const withKeepsake = (book: Book, name: KeepsakeName): Book =>
+  book.keepsakes.includes(name) ? book : { ...book, keepsakes: [...book.keepsakes, name] };
 
 const KEY = "pyro-run";
 

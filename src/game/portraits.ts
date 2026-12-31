@@ -4,7 +4,9 @@ import { BOSSES } from "./bosses";
 import type { Creature } from "./creatures";
 import type { Guest } from "./happenings";
 import { paintHazard } from "./hazards";
+import { KEEPSAKES, type KeepsakeName } from "./keepsakes";
 import { drawGuest } from "./signs";
+import { drawSprite } from "../world/sprite";
 
 /** The size of a portrait in pixels. The page shows it larger. */
 const WIDTH = 104;
@@ -15,12 +17,21 @@ const GROUND = HEIGHT - 5;
 
 const isBeast = (creature: Creature): creature is Beast => creature in BOSSES;
 
-/** Paints CREATURE as a whole, looking the way it does in the game. */
-export function paintPortrait(canvas: HTMLCanvasElement, creature: Creature) {
+function prepare(canvas: HTMLCanvasElement) {
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
 
-  const context = canvas.getContext("2d")!;
+  return canvas.getContext("2d")!;
+}
+
+/** Paints what one can keep, as large as the animals. */
+export function paintKeepsake(canvas: HTMLCanvasElement, keepsake: KeepsakeName) {
+  drawSprite(prepare(canvas), KEEPSAKES[keepsake].parts, MIDDLE, GROUND, 1.7);
+}
+
+/** Paints CREATURE as a whole, looking the way it does in the game. */
+export function paintPortrait(canvas: HTMLCanvasElement, creature: Creature) {
+  const context = prepare(canvas);
 
   if (isBeast(creature)) return drawBeast(context, creature, 1, MIDDLE, GROUND, 0.52);
 
@@ -36,6 +47,6 @@ export function paintPortrait(canvas: HTMLCanvasElement, creature: Creature) {
         zone: "meadow",
       });
     default:
-      return drawGuest(context, creature satisfies Guest, 1, MIDDLE, GROUND - 4, 1.5);
+      return drawGuest(context, creature satisfies Guest, 1, MIDDLE, GROUND - 4, 1.2);
   }
 }
