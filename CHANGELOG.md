@@ -62,8 +62,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/2.0.1...HEAD
-[2.0.1]: https://github.com/airscripts/site/compare/2.0.0...2.0.1
-[2.0.0]: https://github.com/airscripts/site/compare/1.1.0...2.0.0
-[1.1.0]: https://github.com/airscripts/site/compare/1.0.0...1.1.0
-[1.0.0]: https://github.com/airscripts/site/commits/1.0.0
+[Unreleased]: https://github.com/airscripts/site/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/airscripts/site/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/airscripts/site/compare/v1.1.0...v2.0.0
+[1.1.0]: https://github.com/airscripts/site/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/airscripts/site/commits/v1.0.0
