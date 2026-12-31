@@ -4,20 +4,20 @@
 .console {
   position: fixed;
   right: 0;
-  bottom: var(--covered, 0);
+  bottom: var(--covered, 0px);
   left: 0;
   z-index: 20;
 }
 
 .console .terminal {
   height: auto;
-  max-height: calc(100svh - var(--bar) - 1rem);
+  max-height: calc(100svh - var(--bar) - 1rem - var(--covered, 0px));
   overflow: visible;
   background: none;
 }
 
 .console .log {
-  max-height: min(22rem, 45svh);
+  max-height: min(22rem, 45svh, calc(100svh - var(--bar) - 11rem - var(--covered, 0px)));
   border-top: var(--pixel) solid var(--hot);
   background: var(--terminal);
 }
@@ -93,6 +93,11 @@
     z-index: 25;
     background: repeating-linear-gradient(transparent 0 3px, rgb(18 7 38 / 5%) 3px 4px);
     pointer-events: none;
+  }
+
+  /* The picture above stays as it is, and so do the words that fit it. */
+  & .hello {
+    font: 1.125rem/1.55 var(--font-text);
   }
 
   & .band {
@@ -182,6 +187,14 @@
     background: none;
     color: var(--soft);
     font: inherit;
+  }
+
+  & .posts .title {
+    display: block;
+  }
+
+  & .posts .chip {
+    margin-inline-end: 1ch;
   }
 
   & .direct a {

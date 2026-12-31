@@ -50,9 +50,69 @@ test("commands move the page, and the prompt knows where one is", async ({ page 
 
   await ask(page, "grep rust");
   await expect(page.getByRole("log").getByRole("link", { name: /Krabb/ })).toBeVisible();
+  expect(await page.evaluate(() => CSS.highlights.get("found")!.size)).toBeGreaterThan(2);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("log")).toBeHidden();
   await expect(terminal(page)).toBeVisible();
+});
+
+test("the last section is reached on a tall screen too, however quick one is", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1440 });
+  await page.goto("/");
+  await button(page).click();
+  await ask(page, "contact");
+  await expect(prompt(page)).toHaveText("~/contact $");
+
+  await ask(page, "home");
+  await expect(prompt(page)).toHaveText("~ $");
+  await ask(page, "next");
+  await ask(page, "next");
+  await expect(prompt(page)).toHaveText("~/projects $");
+});
+
+test("the pictures come back after a visit that began in the mode", async ({ page }) => {
+  const errors: string[] = [];
+
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await page.goto("/");
+  await button(page).click();
+  await page.reload();
+  await expect(terminal(page)).toBeVisible();
+  await ask(page, "exit");
+
+  const blank = () =>
+    page.locator("canvas[data-scene]").evaluateAll((all) =>
+      (all as HTMLCanvasElement[])
+        .filter((canvas) => {
+          const { width, height } = canvas;
+          const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+
+          return !data.some((value) => value > 0);
+        })
+        .map((canvas) => canvas.dataset.scene),
+    );
+
+  await expect.poll(blank).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("the mode works where nothing can be stored", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"]) {
+      Object.defineProperty(window, name, {
+        get: () => {
+          throw new DOMException("Blocked", "SecurityError");
+        },
+      });
+    }
+  });
+
+  await page.goto("/");
+  await button(page).click();
+  await ask(page, "projects");
+  await expect(prompt(page)).toHaveText("~/projects $");
+  await ask(page, "exit");
+  await expect(terminal(page)).toBeHidden();
 });
 
 for (const scheme of ["light", "dark"] as const) {

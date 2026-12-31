@@ -133,7 +133,8 @@ export function startScenes() {
 
   const drawStill = startClock((frame) => {
     for (const { canvas, draw } of scenes) {
-      if (frame.still || isOnScreen(canvas)) draw(frame);
+      // Terminal Mode has no pictures, and one without a size cannot be drawn.
+      if (canvas.parentElement!.clientWidth > 0 && (frame.still || isOnScreen(canvas))) draw(frame);
     }
   });
 
@@ -144,6 +145,11 @@ export function startScenes() {
   };
 
   drawSigns();
+
+  // They come back when the mode ends, also where nothing moves.
+  const watcher = new ResizeObserver(drawStill);
+
+  for (const { canvas } of scenes) watcher.observe(canvas.parentElement!);
 
   onThemeChange(() => {
     drawStill();

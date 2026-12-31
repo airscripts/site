@@ -22,6 +22,8 @@ const SUNSET = 3.2;
 /** How long Pyro keeps looking at a pointer that rests, in seconds. */
 const ATTENTION = 4;
 
+const hasRoom = matchMedia("(min-width: 62.5em)");
+
 /** Screen pixels for each pixel of the picture. */
 export const cellSize = () => (innerWidth < 700 ? 2 : innerWidth < 1900 ? 3 : 4);
 
@@ -131,7 +133,8 @@ export function startHero() {
       eruption.update(step);
       shootStar(step);
       pyro.update(step);
-      words.style.translate = `0 ${scrollY * 0.22}px`;
+      // Beside the moon there is room to drift, and above it there is none.
+      words.style.translate = hasRoom.matches ? `0 ${scrollY * 0.22}px` : "";
     }
 
     const watched = time - pointer.at < ATTENTION ? pointer.x : undefined;

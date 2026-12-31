@@ -257,7 +257,8 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
   [/\b(sun|day|light)\b/, () => say("Good morning.", ["moon", "projects", "home"], "day")],
   [/\bstory\b/, () => say("Taking you to the nest.", undefined, { goTo: "/story/" })],
   [/\b(home|exit|quit|bye)\b/, () => say("See you, Pyro waves.", undefined, { goTo: "/" })],
-  [/\b(projects?|work|build|krabb|keela|code)\b/, listProjects],
+  [/\bwork\b/, () => files.work!()],
+  [/\b(projects?|build|krabb|keela|code)\b/, listProjects],
   [/\b(blog|posts?|write|writing|read)\b/, listPosts],
   [
     /\b(services?|hire|help me|freelance|price|websites?|apps?|develop(er|ment)?)\b/,
@@ -281,10 +282,10 @@ function steer(first: string, rest: string, here: Place): Answer | undefined {
   const isAlone = rest === "";
 
   if (LEAVERS.includes(first)) {
-    return say("Back to the pretty version. I stay up there in the bar.", undefined, "leave");
+    return { parts: [], action: "leave" };
   }
 
-  if (first === "help" && isAlone) return help(here);
+  if ((first === "help" || first === "?") && isAlone) return help(here);
   if (first === "pwd") return say(`/home/airscript${pathOf(here).slice(1)}`);
 
   if (isAlone && (first === "next" || first === "back")) {
@@ -325,10 +326,19 @@ export function answer(text: string, posts: readonly Post[], here?: Place): Answ
   };
 }
 
+/** WORD without the marks at its end. A mark that stands alone is a word. */
+function bare(word: string): string {
+  let end = word.length;
+
+  while (end > 1 && "!?,.:;".includes(word[end - 1]!)) end -= 1;
+
+  return word.slice(0, end);
+}
+
 function reply(text: string, posts: readonly Post[]): Answer {
   const words = text.trim().toLowerCase();
   const [start = "", ...others] = words.split(/\s+/);
-  const first = start.replace(/(?<=.)[!?,.:;]+$/, "");
+  const first = bare(start);
   const rest = others.join(" ");
 
   const topic = topics.find(([pattern]) => pattern.test(words))?.[1];
