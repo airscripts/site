@@ -8,20 +8,19 @@ export interface Role {
 
 export const roles: readonly Role[] = [
   {
-    sign: "30+",
-    title: "Major Releases",
-    text: "Shipped with my team at Beelzebub in six months. As the CTO I lead the technical direction and stay close to the code.",
+    sign: "CTO",
+    title: "At Beelzebub",
+    text: "I lead the technical direction of AI-powered deception and autonomous security platforms. I built a software factory, and with it the team ships ten times more than before.",
     link: { name: "Visit Beelzebub", url: "https://beelzebub.ai" },
   },
   {
-    sign: "10x",
-    title: "Growth At hlpy",
-    text: "I joined the startup early and helped it grow from under one million euros a year to tens of millions, in several countries.",
-    link: { name: "Visit hlpy", url: "https://hlpy.co" },
+    sign: "10+",
+    title: "Years Of Experience",
+    text: "I began as a software engineer, and I am an AI engineer today. Along the way I built more than 15 complex systems for clients, from the first sketch to production.",
   },
   {
-    sign: "15+",
-    title: "Systems For Clients",
-    text: "Web apps, backends, and infrastructure in ten years, from the first sketch to what runs in production.",
+    sign: "S-XL",
+    title: "Teams Of Every Size",
+    text: "From a very small software house to fairly large scale-ups. I joined hlpy early, for example, and helped it grow across several countries.",
   },
 ];

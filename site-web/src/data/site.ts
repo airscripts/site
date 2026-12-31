@@ -9,7 +9,7 @@ export const site = {
   headline: "CTO and AI Engineer",
   summary:
     "I'm Francesco, known as Airscript on the web: CTO at Beelzebub, AI engineer, and author of open source projects such as Krabb and Keela.",
-  work: "I turn ideas into software that people use. At Beelzebub we build AI-powered deception and autonomous security platforms.",
+  work: "I turn ideas into software that people use. My ground is security, AI agents, infrastructure, and tools for developers.",
   game: "The volcano woke up, and Pyro carries the last egg. Run through seven lands, get past six bosses, and stay ahead of the lava. One thumb is enough.",
   play: "I grew up with the first PlayStation, and always wanted to make a game. Here it is: help Pyro save the last egg.",
   contact:
