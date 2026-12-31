@@ -5,11 +5,11 @@
 Only a version goes online. Pull requests and `main` are checked, built, and tested, so merging is safe and
 changes nothing that people see.
 
-1. On `main`, [CHANGELOG.md](../CHANGELOG.md) has an entry for the version, and `site-web/package.json` has
-   the same number.
+1. On `main`, [CHANGELOG.md](../CHANGELOG.md) has a section for the version with its date, and
+   `site-web/package.json` has the same number. Otherwise the release stops before anything goes online.
 2. Tag that commit with the number alone, and push the tag: `git tag 2.0.1 && git push origin 2.0.1`.
 3. The tag is built and tested once more, and the tested files go to Cloudflare Pages.
-4. Make a release on GitHub from the tag.
+4. The section of the changelog becomes the release on GitHub.
 
 Once a day the newest version is built again, so new posts arrive by themselves. What was merged after it
 waits for the next tag. GitHub turns that off after 60 days without a change in the repository, and the
@@ -26,6 +26,7 @@ a file of its own beside them:
 | `deploy.yml` | Puts the same files online, only for a version |
 
 `.github/scripts/version.sh` finds the commit of a version, and refuses one that is not on `main`.
+`notes.sh` beside it takes the notes of a version out of the changelog.
 Dependabot opens pull requests for packages each week and for actions each month.
 
 What the first three need first is in `.github/actions/setup`. Actions are pinned to a commit, so nobody
@@ -42,12 +43,17 @@ The deployment needs two secrets of the repository: `CLOUDFLARE_API_TOKEN`, whic
 
 ## Go Back
 
-Run the Release workflow by hand with the version before, such as `2.0.0`. Then fix the mistake on `main` and
-tag a new version soon, because the next daily build brings the newest version back.
+Run the Release workflow by hand with the version before, 2.0.0 or later. Then fix the mistake on `main` and
+tag a new version before 05:17 UTC, when the daily build brings the newest version back. When that is too
+soon, turn the Release workflow off on the Actions page until the new version is ready.
 
 When it has to be quicker, choose an earlier deployment on the Cloudflare Pages dashboard and roll back to
 it. The same daily build ends that, too.
 
 ## Versions
+
+The changelog follows Keep a Changelog. A change that people notice gets a line under `Unreleased`, below
+Added, Changed, Deprecated, Removed, Fixed, or Security, in words that a visitor understands. The pull
+request that raises the version moves these lines into its section.
 
 A version is a number such as `2.0.1`, without a letter before it. Addresses that were online once keep working, through `public/_redirects`.
