@@ -3,7 +3,7 @@ import { Pyro } from "../hero/pyro";
 import { Speech } from "../hero/speech";
 import { clamp } from "../world/math";
 import { Landscape } from "../world/landscape";
-import { type Frame, isCalm, startClock } from "./clock";
+import { type Frame, isCalm, startClock, breathe } from "./clock";
 import { openDoors } from "./doors";
 import { currentTheme, onThemeChange, setSunset, type Theme, toggleTheme } from "./theme";
 
@@ -146,7 +146,21 @@ export function startHero() {
     placeButtons();
   };
 
-  const drawStill = startClock(draw);
+  let drawStill = () => {};
+
+  // Each picture is a task of its own, or a slow phone would stand still while the page opens.
+  const open = async () => {
+    landscape.fit(cellSize());
+
+    while (landscape.warm()) await breathe();
+
+    drawStill = startClock(draw);
+
+    // Only now do they have a place and a size.
+    for (const button of [lightButton, volcanoButton, pyroButton]) button.hidden = false;
+  };
+
+  void open();
 
   // The slow sunset is for whoever can see it. Anywhere else a switch has to be a switch.
   setSunset((theme, change) => {
@@ -194,8 +208,6 @@ export function startHero() {
 
   // After the handler above, so its words win over the usual ones.
   openDoors(pyroButton, (text) => speech.answer(text));
-
-  for (const button of [lightButton, volcanoButton, pyroButton]) button.hidden = false;
 
   // The terminal sends people here who asked for the volcano.
   if (location.hash === "#volcano") {

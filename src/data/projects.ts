@@ -1,4 +1,4 @@
-/** The projects on the home page, the most important one first. */
+/** The projects on the home page, the most important one first: at most five, three above two. */
 export interface Project {
   name: string;
   text: string;
@@ -36,11 +36,5 @@ export const projects: readonly Project[] = [
     text: "Commands every repository as one fleet.",
     note: "Rust",
     url: "https://github.com/airscripts/gitfleet",
-  },
-  {
-    name: "LGTM",
-    text: "Because code review deserves more vocabulary.",
-    note: "TypeScript",
-    url: "https://github.com/airscripts/lgtm",
   },
 ];

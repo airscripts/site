@@ -287,7 +287,7 @@ canvas {
 .bar .wrap {
   display: flex;
   align-items: center;
-  gap: 0 min(1.625rem, 6.5vw);
+  gap: 0 min(1.625rem, 3.2vw);
   min-height: var(--bar);
 }
 
@@ -300,6 +300,11 @@ canvas {
   display: flex;
   gap: 0 1.5rem;
   margin-left: auto;
+}
+
+.bar nav a {
+  min-width: var(--control);
+  text-align: center;
 }
 
 .bar nav a:hover,
@@ -322,6 +327,8 @@ canvas {
   display: flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  min-width: min(var(--control), 14vw);
   gap: 0.5rem;
   min-height: var(--control);
   padding: 0 0.25rem;
@@ -336,11 +343,13 @@ canvas {
   color: var(--yellow);
 }
 
-/* The switch of Terminal Mode stands beside the one of the light. */
-.mode {
+/* The way into the terminal, and out of it, stands beside the switch of the light. */
+.shell {
   display: flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  min-width: min(var(--control), 14vw);
   gap: 0.5rem;
   min-height: var(--control);
   padding: 0 0.625rem;
@@ -351,19 +360,18 @@ canvas {
   cursor: pointer;
 }
 
-.mode svg {
+.shell svg {
   width: 1.375rem;
   height: 1.375rem;
   fill: currentcolor;
   shape-rendering: crispEdges;
 }
 
-.mode:hover,
-.mode[aria-current] {
+.shell:hover {
   color: var(--yellow);
 }
 
-.mode[aria-pressed="true"] {
+.shell.on {
   background: var(--yellow);
   color: var(--ink);
 }
@@ -407,7 +415,7 @@ canvas {
 
 /* On the narrowest screens with large text the menu matters more, and the footer leads to the terminal too. */
 @media (max-width: 14em) {
-  .mode {
+  .shell {
     display: none;
   }
 }
@@ -441,8 +449,8 @@ canvas {
   margin: 0;
   padding: calc(var(--bar) + 1.5rem) 1.5rem 1.5rem;
   border: 0;
-  background: var(--pink);
-  color: var(--ink);
+  background: var(--first);
+  color: var(--on);
 }
 
 .menu::backdrop {
@@ -451,12 +459,14 @@ canvas {
 
 .close {
   position: absolute;
+  z-index: 1;
   top: 0.5rem;
   right: 1rem;
   width: var(--control);
   height: var(--control);
   border: 0;
   background: none;
+  color: inherit;
   cursor: pointer;
 }
 
@@ -466,7 +476,7 @@ canvas {
   left: calc(50% - 0.875rem);
   width: 1.75rem;
   height: 4px;
-  background: var(--ink);
+  background: currentcolor;
   rotate: 45deg;
 }
 
@@ -474,14 +484,83 @@ canvas {
   rotate: -45deg;
 }
 
+.menu .view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
 .menu nav {
+  position: relative;
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.menu ul {
   display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .menu a {
-  font: 400 min(3.25rem, 16vw) / 1 var(--font-pixel);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  height: 100%;
+  min-height: min(6.75rem, 15svh);
+  padding: 0.5rem;
+  border: var(--pixel) solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: 400 1.75rem/1 var(--font-pixel);
   text-decoration: none;
+  transition: translate 0.12s steps(3);
+}
+
+.menu a canvas {
+  width: 48px;
+  height: 48px;
+}
+
+.menu a:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.menu a:is(:hover, :focus-visible) {
+  translate: 0 -4px;
+}
+
+@media (min-width: 36em) {
+  .menu ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 36em) and (min-height: 40em) {
+  .menu a {
+    min-height: 9.5rem;
+  }
+
+  .menu a canvas {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@media (max-width: 14em) {
+  .menu ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu li {
+    animation: arrive 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    animation-delay: calc(sibling-index() * 0.03s);
+  }
 }
 
 /* Without scripts the menu cannot open, so the links stay in the bar and scroll sideways. */
@@ -502,7 +581,7 @@ canvas {
     margin-right: auto;
   }
 
-  .mode span {
+  .shell span {
     display: none;
   }
 }
@@ -709,11 +788,50 @@ canvas {
 
 .four {
   gap: 2.25rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.375rem), 1fr));
 }
 
-.three {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19.375rem), 1fr));
+/* The columns are counted, so that no row is left with a hole on one side. */
+@media (min-width: 40em) {
+  .four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two in a row, and the last one in the middle. */
+  .five {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .five li {
+    grid-column: span 2;
+  }
+
+  .five li:last-child {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (min-width: 68.75em) {
+  .four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Narrow boxes: a short title leaves room for its second line, so the texts begin together. */
+  .four h3 {
+    min-height: 2lh;
+  }
+
+  /* Three above two. */
+  .five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .five li:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .five li:last-child {
+    grid-column: 4 / span 2;
+  }
 }
 
 .pane {
@@ -870,9 +988,14 @@ canvas {
 
 .roles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 2.5rem clamp(1.5rem, 5vw, 4rem);
   margin-top: 3rem;
+}
+
+@media (min-width: 56.25em) {
+  .roles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .roles p + p {
@@ -975,10 +1098,6 @@ canvas {
 }
 
 /* The newest post is a headline, and the others follow it. */
-.posts li:nth-child(1 of :not([hidden])) .title {
-  font: 400 clamp(2.25rem, 5vw, 3.5rem) / 1 var(--font-pixel);
-  text-decoration-thickness: 3px;
-}
 
 .direct {
   display: flex;
@@ -1044,13 +1163,28 @@ canvas {
 .footer .small {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0 1.5rem;
+  justify-content: center;
+  gap: 0 2rem;
   grid-column: 1 / -1;
   padding-top: 0.75rem;
   border-top: var(--pixel) solid #3a2466;
-  font: 0.8125rem/1.55 var(--font-mono);
+  font-size: 0.9375rem;
+}
+
+.footer .small p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 0.3em;
+}
+
+.footer .small p + p {
+  gap: 0 2rem;
+}
+
+.footer .small a {
+  text-decoration: underline;
 }
 
 @media (max-width: 56.24em) {

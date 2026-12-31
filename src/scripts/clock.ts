@@ -19,6 +19,9 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 export const isCalm = () => calm.matches;
 
+/** Lets the page answer to whoever uses it before the work goes on. */
+export const breathe = () => new Promise<void>((done) => setTimeout(done));
+
 /** Calls DRAW for every frame while the page is visible, or once for each change of the page when
  * the visitor asked for less motion. Returns a function that draws a still picture now. */
 export function startClock(draw: Draw): () => void {

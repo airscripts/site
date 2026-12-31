@@ -7,6 +7,7 @@ const pages = [
   ...navigation,
   { name: "Terminal", href: "/terminal/" },
 ];
+
 const year = new Date().getFullYear();
 ---
 
@@ -46,9 +47,15 @@ const year = new Date().getFullYear();
       </ul>
     </section>
 
-    <p class="small">
-      <span>{year} Airscript. No cookies, no trackers, one dinosaur.</span>
-      <a href="https://github.com/airscripts/site">Source Code</a>
-    </p>
+    <div class="small">
+      <p>
+        &copy; {year} Made With Claws By <a href="https://github.com/airscripts">Airscript</a>
+      </p>
+
+      <p>
+        <span>No Cookies</span>
+        <a href="https://github.com/airscripts/site">Source Code</a>
+      </p>
+    </div>
   </div>
 </footer>

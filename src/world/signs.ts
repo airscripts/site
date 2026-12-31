@@ -1,3 +1,4 @@
+import { feather } from "./feather";
 import { oval, polygon, type Shape, tube } from "./shapes";
 import { CENTER, drawSprite, FEET, type SpritePart } from "./sprite";
 
@@ -23,7 +24,7 @@ const gear = (centerX: number, centerY: number, radius: number, teeth: number): 
     }),
   );
 
-/** What stands beside each service. */
+/** What stands beside each service, and on each tile of the menu. */
 export const SIGNS = {
   terminal: [
     { material: "wing", group: "case", shape: plate(-14, -24, 14, -2) },
@@ -113,6 +114,47 @@ export const SIGNS = {
       within: true,
     },
     { material: "wing", group: "egg", shape: oval(X, Y - 7.5, 1.5, 1.5), within: true },
+  ],
+
+  feather: feather(),
+
+  letter: [
+    { material: "white", group: "sheet", shape: plate(-15, -23, 15, -3) },
+    {
+      material: "body",
+      group: "flap",
+      shape: polygon([
+        [X - 15, Y - 23],
+        [X + 15, Y - 23],
+        [X, Y - 11],
+      ]),
+    },
+    { material: "gold", group: "seal", shape: oval(X, Y - 12, 3.2, 3.2) },
+  ],
+
+  pad: [
+    { material: "wing", group: "pad", shape: oval(X - 9, Y - 10, 8, 9) },
+    { material: "wing", group: "pad", shape: oval(X + 9, Y - 10, 8, 9) },
+    { material: "wing", group: "pad", shape: plate(-9, -19, 9, -6) },
+    { material: "white", group: "pad", shape: plate(-12, -14, -6, -12), within: true },
+    { material: "white", group: "pad", shape: plate(-10, -16, -8, -10), within: true },
+    { material: "gold", group: "pad", shape: oval(X + 7, Y - 11, 2, 2), within: true },
+    { material: "body", group: "pad", shape: oval(X + 11.4, Y - 14, 2, 2), within: true },
+  ],
+
+  house: [
+    { material: "shell", group: "walls", shape: plate(-10, -15, 10, -1) },
+    { material: "wing", group: "walls", shape: plate(-3, -9, 3, -1), within: true },
+    { material: "gold", group: "walls", shape: plate(5, -11, 8, -8), within: true },
+    {
+      material: "body",
+      group: "roof",
+      shape: polygon([
+        [X, Y - 27],
+        [X + 14, Y - 14],
+        [X - 14, Y - 14],
+      ]),
+    },
   ],
 } satisfies Record<string, readonly SpritePart[]>;
 

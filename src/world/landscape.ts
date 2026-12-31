@@ -86,6 +86,9 @@ const PALMS = ["palm 0", "palm 1", "palm 2"] as const;
 /** The pictures of so many lights stay: the last one, this one, and the next. */
 const SHADES_KEPT = 3;
 
+/** The name of the light that has none, which is that of the page. */
+const NOW = "now";
+
 type Pictures = Map<Name, HTMLCanvasElement>;
 
 /** The world behind the raptor: sky, sun and moon, clouds, a volcano, forests, and a meadow. */
@@ -155,7 +158,7 @@ export class Landscape {
     const { view } = this;
     const { mood } = view;
 
-    if (!mood) return { canvas: this.paint(name, "now", view) };
+    if (!mood) return { canvas: this.paint(name, NOW, view) };
 
     const { from, to, amount } = mood;
 
@@ -185,12 +188,28 @@ export class Landscape {
 
   /** Paints one picture of a light that comes soon, and tells whether there was one to paint. */
   prepare(shade: Shade): boolean {
-    const pictures = this.painted.get(shade.name);
-    const missing = (Object.keys(PAINTERS) as Name[]).find((name) => !pictures?.has(name));
+    const missing = this.missingIn(shade.name);
 
     if (missing) this.paintIn(missing, shade);
 
     return missing !== undefined;
+  }
+
+  /** The same for the light of this moment, so that a page can begin without one long pause. */
+  warm(): boolean {
+    this.light();
+
+    const missing = this.missingIn(NOW);
+
+    if (missing) this.paint(missing, NOW, this.view);
+
+    return missing !== undefined;
+  }
+
+  private missingIn(light: string): Name | undefined {
+    const pictures = this.painted.get(light);
+
+    return (Object.keys(PAINTERS) as Name[]).find((name) => !pictures?.has(name));
   }
 
   private readonly palms = () => PALMS.map((name) => this.picture(name));

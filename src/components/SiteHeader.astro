@@ -3,6 +3,14 @@ import { navigation } from "../data/site";
 import ThemeSwitch from "./ThemeSwitch.astro";
 
 const here = Astro.url.pathname;
+const isTerminal = here === "/terminal/";
+
+/** Eight tiles, so that no row of the menu has a gap. */
+const tiles = [
+  { name: "Home", href: "/", sign: "house" },
+  ...navigation,
+  { name: "Terminal", href: "/terminal/", sign: "terminal" },
+];
 ---
 
 <header class="bar">
@@ -22,16 +30,14 @@ const here = Astro.url.pathname;
     {/* The game fills its page, and has no use for a prompt. */}
     {here !== "/game/" && (
       <a
-        class="mode"
-        id="mode"
-        href="/terminal/"
-        aria-label="Terminal"
-        aria-current={here === "/terminal/" ? "page" : undefined}
+        class:list={["shell", isTerminal && "on"]}
+        href={isTerminal ? "/" : "/terminal/"}
+        aria-label={isTerminal ? "Exit The Terminal" : "Terminal"}
       >
         <svg viewBox="0 0 11 11" aria-hidden="true">
           <path d="M0 1h2v2h-2zM2 3h2v2h-2zM4 5h2v1h-2zM2 6h2v2h-2zM0 8h2v2h-2zM6 8h5v2h-5z" />
         </svg>
-        <span aria-hidden="true">Terminal</span>
+        <span aria-hidden="true">{isTerminal ? "Exit" : "Terminal"}</span>
       </a>
     )}
 
@@ -58,10 +64,21 @@ const here = Astro.url.pathname;
     <i></i>
   </button>
 
+  <div class="view" aria-hidden="true">
+    <canvas data-scene="wander"></canvas>
+  </div>
+
   <nav aria-label="Menu">
-    {navigation.map(({ name, href }) => (
-      <a href={href}>{name}</a>
-    ))}
+    <ul>
+      {tiles.map(({ name, href, sign }) => (
+        <li>
+          <a href={href} aria-current={href === here ? "page" : undefined}>
+            <canvas data-sign={sign} width="48" height="48" aria-hidden="true"></canvas>
+            {name}
+          </a>
+        </li>
+      ))}
+    </ul>
   </nav>
 </dialog>
 

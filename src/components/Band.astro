@@ -1,6 +1,4 @@
 ---
-import { placeOf } from "../terminal/places";
-
 /** One section of the home page, with its colour and its title. */
 interface Props {
   id: string;
@@ -15,9 +13,7 @@ const { id, title, tone } = Astro.props;
   <div class="edge" aria-hidden="true"></div>
 
   <div class="wrap">
-    <h2 id={`${id}-title`} data-path={placeOf(id)}>
-      {title}
-    </h2>
+    <h2 id={`${id}-title`}>{title}</h2>
     <slot />
   </div>
 

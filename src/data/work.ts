@@ -10,17 +10,17 @@ export const roles: readonly Role[] = [
   {
     sign: "CTO",
     title: "At Beelzebub",
-    text: "I lead the technical direction and stay close to the code. We build AI-powered deception and autonomous security platforms, for cloud, web, IoT and on-premise environments.",
+    text: "I lead the technical direction and stay close to the code. We build AI-powered deception and autonomous security platforms.",
     link: { name: "Visit Beelzebub", url: "https://beelzebub.ai" },
   },
   {
     sign: "10+",
-    title: "Years As A Freelancer",
-    text: "Terminal tools, web apps, infrastructure and developer tooling. I take an idea seriously, say what I think of it, and bring it to the ground.",
+    title: "Years Of Experience",
+    text: "As a freelancer and inside companies, from the first sketch to what runs in production. What was agreed gets written down.",
   },
   {
-    sign: "9",
-    title: "Years In Companies",
-    text: "From a very small software house to startups, where one shapes the whole product and not only a part of it.",
+    sign: "S-XL",
+    title: "Teams Of Every Size",
+    text: "From a very small software house to startups, and up to fairly large scale-ups. I shape the whole product, not one corner of it.",
   },
 ];

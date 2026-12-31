@@ -7,23 +7,23 @@ export interface Value {
 
 export const values: readonly Value[] = [
   {
-    title: "Useful And Fun",
-    text: "I build things people can use, and that I enjoy making.",
+    title: "Happiness Through Code",
+    text: "If it makes nobody smile, it is not finished.",
     scene: "useful",
   },
   {
-    title: "Shared Freely",
-    text: "Most of what I make is open source, for anyone to use and improve.",
+    title: "Software Should Be Free",
+    text: "I give mine away. It is the most honest way I know to make it.",
     scene: "shared",
   },
   {
-    title: "Simple First",
-    text: "A pinch of philosophy, and nothing that is not needed.",
+    title: "Simplicity Is Kind",
+    text: "What I leave out is what nobody has to understand.",
     scene: "simple",
   },
   {
-    title: "Beyond Code",
-    text: "I volunteer for Plastic Free, and mind the footprint of what I ship.",
+    title: "Leave It Better",
+    text: "A codebase, a beach, the planet: better than I found them.",
     scene: "beyond",
   },
 ];

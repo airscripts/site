@@ -6,7 +6,6 @@ import { services } from "../data/services";
 import { site } from "../data/site";
 import { roles } from "../data/work";
 import { values } from "../data/values";
-import Console from "../components/Console.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Base from "../layouts/Base.astro";
 import { month, posts, sources } from "../lib/posts";
@@ -91,7 +90,7 @@ const command = (name: string) => `open ${slug(name)}`;
   </Band>
 
   <Band id="projects" title="Projects" tone="first">
-    <ul class="grid three">
+    <ul class="grid five">
       {projects.map(({ name, text, note, url }) => (
         <li class="pane">
           <div class="tab" aria-hidden="true">
@@ -168,9 +167,7 @@ const command = (name: string) => `open ${slug(name)}`;
     </div>
 
     <div class="wrap">
-      <h2 id="play-title" data-path="game">
-        Run, Pyro, Run
-      </h2>
+      <h2 id="play-title">Run, Pyro, Run</h2>
       <p class="large">{site.game}</p>
 
       <p class="actions">
@@ -216,9 +213,6 @@ const command = (name: string) => `open ${slug(name)}`;
       <a class="button plain" href="https://blog.airscript.it">
         Open The Blog
       </a>
-      <a class="button plain" href="https://dev.to/airscript">
-        Open dev.to
-      </a>
     </p>
 
     <script>
@@ -251,9 +245,8 @@ const command = (name: string) => `open ${slug(name)}`;
     import { startScenes } from "../scripts/scenes";
 
     startEdges();
-    startScenes();
+    startScenes(document.querySelector("main")!);
   </script>
 
-  <Console />
   <SiteFooter slot="footer" />
 </Base>

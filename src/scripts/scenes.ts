@@ -6,9 +6,10 @@ import { drawSimple } from "../world/scenes/simple";
 import { drawHills, drawTurf, SmallSky, type Stage } from "../world/scenes/stage";
 import { drawTrap } from "../world/scenes/trap";
 import { drawUseful } from "../world/scenes/useful";
+import { drawWander } from "../world/scenes/wander";
 import { paintSign, type Sign } from "../world/signs";
 import { View } from "../world/view";
-import { type Frame, startClock } from "./clock";
+import { type Frame, isCalm, startClock } from "./clock";
 import { currentTheme, onThemeChange } from "./theme";
 
 const SCENES: Record<
@@ -21,6 +22,7 @@ const SCENES: Record<
   beyond: { draw: drawBeyond },
   chase: { draw: drawChase, hasWords: true },
   trap: { draw: drawTrap, isBare: true },
+  wander: { draw: drawWander, hasMeadow: true },
 };
 
 /** The moment at which a scene tells the most, for people who see one still picture. */
@@ -31,6 +33,7 @@ const STILL: Record<string, number> = {
   beyond: 7.8,
   chase: 2.6,
   trap: 1.4,
+  wander: 6,
 };
 
 /** From this width on, words leave room for the sun and the moon beside them. */
@@ -42,12 +45,6 @@ const textSize = () => Number.parseFloat(getComputedStyle(document.documentEleme
 const cellSize = () => (innerWidth < 700 ? 1.5 : 2);
 
 type Draw = (frame: Frame) => void;
-
-function isOnScreen(canvas: HTMLCanvasElement) {
-  const { top, bottom } = canvas.getBoundingClientRect();
-
-  return bottom > 0 && top < innerHeight;
-}
 
 /** The size of a picture that fills its box, whose height the style sheet decides. */
 function measure(canvas: HTMLCanvasElement) {
@@ -120,9 +117,9 @@ function prepareEnding(canvas: HTMLCanvasElement): Draw {
   };
 }
 
-/** Brings every small picture of the page to life while it is on the screen. */
-export function startScenes() {
-  const scenes = [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-scene]")].flatMap(
+/** Brings every small picture in PART of the page to life while it is on the screen. */
+export function startScenes(part: ParentNode) {
+  const scenes = [...part.querySelectorAll<HTMLCanvasElement>("canvas[data-scene]")].flatMap(
     (canvas) => {
       const name = canvas.dataset.scene ?? "";
       const draw = name === "ending" ? prepareEnding(canvas) : prepareScene(canvas, name);
@@ -131,25 +128,32 @@ export function startScenes() {
     },
   );
 
+  /** Only what is on the screen is painted. A closed menu is not. */
+  const seen = new Set<Element>();
+
   const drawStill = startClock((frame) => {
-    for (const { canvas, draw } of scenes) {
-      // Terminal Mode has no pictures, and one without a size cannot be drawn.
-      if (canvas.parentElement!.clientWidth > 0 && (frame.still || isOnScreen(canvas))) draw(frame);
-    }
+    for (const { canvas, draw } of scenes) if (seen.has(canvas.parentElement!)) draw(frame);
   });
 
+  const watcher = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) seen.add(target);
+      else seen.delete(target);
+    }
+
+    // Where nothing moves, whatever comes into sight is drawn once.
+    if (isCalm()) drawStill();
+  });
+
+  for (const { canvas } of scenes) watcher.observe(canvas.parentElement!);
+
   const drawSigns = () => {
-    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("canvas[data-sign]")) {
+    for (const canvas of part.querySelectorAll<HTMLCanvasElement>("canvas[data-sign]")) {
       paintSign(canvas, canvas.dataset.sign as Sign, currentTheme() === "night" ? 1 : 0);
     }
   };
 
   drawSigns();
-
-  // They come back when the mode ends, also where nothing moves.
-  const watcher = new ResizeObserver(drawStill);
-
-  for (const { canvas } of scenes) watcher.observe(canvas.parentElement!);
 
   onThemeChange(() => {
     drawStill();

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const PAGES = ["/", "/story/", "/terminal/", "/game/", "/not-here/"];
 const WIDTHS = [320, 390, 768, 1024, 1440, 2560];
@@ -48,6 +48,45 @@ test("boxes of one group share one height, whatever their text", async ({ page }
 
       expect(heights, `${group} at ${width}px`).toHaveLength(1);
     }
+  }
+});
+
+/** How many boxes of GROUP stand in each row. */
+const rowsOf = (page: Page, group: string) =>
+  page.locator(`${group} li`).evaluateAll((boxes) => {
+    const rows = new Map<number, number>();
+
+    for (const box of boxes) {
+      const top = Math.round(box.getBoundingClientRect().top);
+
+      rows.set(top, (rows.get(top) ?? 0) + 1);
+    }
+
+    return [...rows.values()];
+  });
+
+test("no row has a hole on one side", async ({ page }) => {
+  await page.goto("/");
+
+  for (const [width, projects, values] of [
+    [390, [1, 1, 1, 1, 1], [1, 1, 1, 1]],
+    [820, [2, 2, 1], [2, 2]],
+    [1440, [3, 2], [4]],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await rowsOf(page, "#projects"), `${width}px`).toEqual(projects);
+    expect(await rowsOf(page, "#about"), `${width}px`).toEqual(values);
+
+    // The last row stands in the middle.
+    const sides = await page.locator("#projects ul").evaluate((list) => {
+      const { left, right } = list.getBoundingClientRect();
+      const boxes = [...list.children].map((box) => box.getBoundingClientRect());
+      const last = boxes.filter(({ top }) => Math.abs(top - boxes.at(-1)!.top) < 1);
+
+      return [last[0]!.left - left, right - last.at(-1)!.right];
+    });
+
+    expect(sides[0], `${width}px`).toBeCloseTo(sides[1]!, 0);
   }
 });
 

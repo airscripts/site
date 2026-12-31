@@ -73,14 +73,14 @@ export function startStory() {
     if (isLocked) growth.draw(frame, cellSize(), list.offsetTop + list.offsetHeight);
   });
 
-  const show = (step: number, isForward: boolean) => {
+  const show = (step: number, isForward: boolean, arrives = true) => {
     cards.forEach((card, index) => {
       card.classList.remove("leave", "enter", "up");
       card.classList.toggle("shown", index === step);
     });
 
     cards[step]!.classList.toggle("up", !isForward);
-    cards[step]!.classList.add("enter");
+    cards[step]!.classList.toggle("enter", arrives);
   };
 
   const goTo = (wanted: number, atOnce = isCalm()) => {
@@ -100,7 +100,8 @@ export function startStory() {
     clearTimeout(talking);
     speech.stop();
 
-    if (!old || atOnce) show(step, isForward);
+    // The first card is there to be read already, so it does not come in again.
+    if (!old || atOnce) show(step, isForward, old !== undefined);
     else {
       old.classList.toggle("up", !isForward);
       old.classList.add("leave");

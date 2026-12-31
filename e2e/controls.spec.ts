@@ -48,6 +48,18 @@ test.describe("the menu on phones", () => {
     await burger.click();
     await expect(menu).toBeVisible();
 
+    // Eight tiles of one size.
+    const sizes = await menu.locator("a").evaluateAll((tiles) =>
+      tiles.map((tile) => {
+        const { width, height } = tile.getBoundingClientRect();
+
+        return `${Math.round(width)} ${Math.round(height)}`;
+      }),
+    );
+
+    expect(sizes).toHaveLength(8);
+    expect(new Set(sizes).size).toBe(1);
+
     const { violations } = await new AxeBuilder({ page }).analyze();
 
     expect(violations.map(({ id }) => id)).toEqual([]);
@@ -86,7 +98,12 @@ test("every control is large enough for a finger", async ({ page }) => {
     )
     .evaluateAll((controls) =>
       controls
-        .filter((control) => control.getBoundingClientRect().height < 44)
+        .filter((control) => {
+          const { width, height } = control.getBoundingClientRect();
+
+          // A link of one letter in a list is as wide as it is, with room around it.
+          return height < 44 || (width < 44 && control.closest("li") === null);
+        })
         .map((control) => control.textContent?.trim() || control.id),
     );
 

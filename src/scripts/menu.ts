@@ -5,7 +5,21 @@ export function startMenu() {
 
   if (!menu || !burger) return;
 
-  burger.addEventListener("click", () => menu.showModal());
+  let isPainted = false;
+
+  burger.addEventListener("click", async () => {
+    menu.showModal();
+
+    if (isPainted) return;
+
+    isPainted = true;
+
+    // Most visitors never open it, so its pictures load with the first time.
+    const { startScenes } = await import("./scenes");
+
+    startScenes(menu);
+  });
+
   menu.querySelector("#close")?.addEventListener("click", () => menu.close());
 
   // A link to a section of this page loads nothing, so the menu has to close by itself.
