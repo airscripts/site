@@ -9,7 +9,20 @@ const RELAXED = 0.5;
 const WEIGHT = 0.1;
 
 /** The longest time between two pictures, in milliseconds: never fewer than 30 in a second. */
-const LONGEST = 34;
+const LONGEST = 35;
+
+/** The shortest one: a screen with 240 Hz gets 120 in a second. One with 144 Hz gets them all, because
+ * 120 would not fit evenly, and 72 would be a waste. */
+const SHORTEST = 6;
+
+/** Most screens have 60 Hz, so that is the guess before any was measured. */
+const USUAL = 1000 / 60;
+
+/** The time between two refreshes is the middle one of so many, so that no odd one counts. */
+const SAMPLES = 15;
+
+/** A screen whose refreshes differ by more than this part is another one. */
+const OTHER = 0.2;
 
 /** Decides which refreshes of the screen get a picture: all of them, or half as many as long as the
  * machine is too slow. So a screen with 120 Hz shows 120 pictures a second, then 60, then 30. An even
@@ -18,26 +31,23 @@ export class Rhythm {
   /** Each picture stays for so many refreshes. */
   every = 1;
 
-  private refresh = LONGEST;
-  /** What a picture takes on the whole, and what the last one took. */
+  private refresh = USUAL;
+  private readonly gaps: number[] = Array.from({ length: SAMPLES }, () => USUAL);
   private cost = 0;
-  private last = 0;
+  /** What was painted since the last refresh, in milliseconds. */
+  private filled = 0;
   private waited = 0;
   private before: number | undefined;
 
   /** Tells whether the refresh at NOW, in milliseconds, gets a picture. */
   isDue(now: number): boolean {
-    const gap = now - (this.before ?? now - LONGEST);
+    const gap = now - (this.before ?? now);
 
+    this.measure(gap);
     this.before = now;
-
-    // The shortest gap is that of the screen. It may grow again, as on a window that moved to another
-    // one, but not when a picture filled the gap: then the machine was late, and not the screen.
-    const growth = this.last < RELAXED * gap ? 1.01 : 1;
-
-    if (gap > 0) this.refresh = Math.min(this.refresh * growth, gap, LONGEST);
-
-    this.waited += 1;
+    this.filled = 0;
+    // A picture that took longer than a refresh made the machine miss some, which count as well.
+    this.waited += Math.max(1, Math.round(gap / this.refresh));
 
     if (this.waited < this.every) return false;
 
@@ -48,12 +58,33 @@ export class Rhythm {
 
   /** Learns how many milliseconds a picture took. */
   took(cost: number) {
-    this.last = cost;
+    this.filled = cost;
     this.cost += (cost - this.cost) * WEIGHT;
 
     const time = this.refresh * this.every;
+    const isTooRare = time > LONGEST;
+    const canRise = this.every > 1 && time / 2 >= SHORTEST;
+    const isTooMuch = this.cost > SHARE * time && time * 2 <= LONGEST;
 
-    if (this.cost > SHARE * time && time * 2 <= LONGEST) this.every *= 2;
-    else if (this.every > 1 && this.cost < (RELAXED * time) / 2) this.every /= 2;
+    if (canRise && (isTooRare || this.cost < (RELAXED * time) / 2)) this.every /= 2;
+    else if (isTooMuch || time < SHORTEST) this.every *= 2;
+  }
+
+  private measure(gap: number) {
+    // After a picture that filled the gap the machine may have been late. Then the screen is as fast as
+    // that at least, but it need not be as slow.
+    const isLate = this.filled >= RELAXED * gap && gap >= this.refresh;
+
+    if (gap <= 0 || isLate) return;
+
+    this.gaps.push(gap);
+    this.gaps.shift();
+
+    const refresh = [...this.gaps].sort((one, other) => one - other)[SAMPLES >> 1]!;
+
+    // What was too much on another screen may fit on this one.
+    if (Math.abs(refresh - this.refresh) > OTHER * this.refresh) this.every = 1;
+
+    this.refresh = refresh;
   }
 }

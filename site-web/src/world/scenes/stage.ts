@@ -1,6 +1,7 @@
 import { blend } from "../color";
 import { drawForest, grassAt } from "../plants";
 import { paintCloud, paintSky } from "../sky";
+import { createCanvas } from "../stamp";
 import { View } from "../view";
 
 export interface Stage {
@@ -86,7 +87,7 @@ export function drawTurf(view: View) {
   }
 }
 
-export const drawHills = (view: View) => {
+const drawHills = (view: View) => {
   drawForest(view, {
     layer: "hill",
     base: 0.72,
@@ -107,6 +108,27 @@ export const drawHills = (view: View) => {
     crown: 8,
   });
 };
+
+/** The hills and the turf of a small picture. They never move, so they are painted once for each size
+ * and light. */
+export class Meadow {
+  private readonly picture = new View(createCanvas(1, 1).canvas, 1);
+
+  draw({ context, cell, width, height, unit, ground, night }: View) {
+    const { picture } = this;
+
+    picture.night = night;
+    picture.resize({ cell, width, height, unit, ground });
+
+    picture.prepare(() => {
+      picture.context.clearRect(0, 0, width, height);
+      drawHills(picture);
+      drawTurf(picture);
+    });
+
+    context.drawImage(picture.canvas, 0, 0);
+  }
+}
 
 /** The sky of the small pictures, with one light and one cloud. */
 export class SmallSky {

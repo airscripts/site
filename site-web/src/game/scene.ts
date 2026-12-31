@@ -1,5 +1,5 @@
 import { FORESTS, Landscape } from "../world/landscape";
-import { clamp } from "../world/math";
+import { clamp, noise } from "../world/math";
 import { FLIES, liftOf, tallOf, widthOf } from "./bodies";
 import { type Arrival, Foe } from "./foe";
 import { SPOILS } from "./bosses";
@@ -10,7 +10,7 @@ import { pixelFont } from "./font";
 import { moodAt, nextAt } from "./moods";
 import { Lava } from "./lava";
 import type { Event, Run } from "./run";
-import { type Look as PyroLook, Pyro, SIGNALS, TAIL } from "./pyro";
+import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
 import { DOOM_FRAMES, EMBER_FRAMES, GUEST_FRAMES } from "./signs";
 import type { Painter } from "./painter";
@@ -31,6 +31,12 @@ const LARGEST = 1.5;
 
 /** From how far away a stone of the volcano is seen to fall. */
 const FALL = 185;
+
+/** How often dust rises in a usual step where something breaks out of the ground. */
+const DUST = 0.4;
+
+/** So many times in a second a hit moves the picture. */
+const JOLTS = 30;
 
 /** One picture ahead of time for so many that are shown. */
 const PREPARES = 4;
@@ -311,7 +317,7 @@ export class Scene {
   draw(
     run: Run,
     step: number,
-    { time, plumage, dark, calm, waiting, since = 0, posing = false }: Omit<PyroLook, "night">,
+    { time, plumage, dark, calm, waiting, since = 0, posing = false }: Omit<Look, "night">,
   ) {
     this.fit();
 
@@ -432,7 +438,7 @@ export class Scene {
 
   /** What will be needed first is painted first: a boss, Pyro, and whatever is on the way. Tells
    * whether there was something to paint. */
-  private prepareSprites(run: Run, look: PyroLook): boolean {
+  private prepareSprites(run: Run, look: Look): boolean {
     const { sprites } = this;
     const { view } = this.landscape;
 
@@ -570,7 +576,9 @@ export class Scene {
     sprites.hazard(context, x, ground + 1 + depth - above * scale, thing.hazard, look);
     context.restore();
 
-    if (!isFlat && this.drawn % 5 === 0) this.landscape.particles.kick(x, ground - 1);
+    if (!isFlat && Math.random() < DUST * this.landscape.view.pace) {
+      this.landscape.particles.kick(x, ground - 1);
+    }
   }
 
   /** Where something will land: the ground glows, more and more. */
@@ -633,8 +641,10 @@ export class Scene {
       return;
     }
 
-    const by = () => Math.round((Math.random() * 2 - 1) * 1.4) * cell;
+    // It jumps as often on a fast screen as on a slow one.
+    const beat = Math.floor(this.shaken * JOLTS);
+    const by = (way: number) => Math.round((noise(beat * 2 + way) * 2 - 1) * 1.4) * cell;
 
-    canvas.style.translate = `${by()}px ${by()}px`;
+    canvas.style.translate = `${by(0)}px ${by(1)}px`;
   }
 }

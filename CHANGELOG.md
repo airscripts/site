@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * perf: draw the game and every scene as often as the screen can show it, up to 120 times a second
 * perf: paint animals ahead of time in a thread of their own, and only the part of the land that comes into sight
 * fix: move by the same way in every picture
+* fix: say in plain words who Airscript is when the terminal is asked
 
 **Full Changelog**: https://github.com/airscripts/site/compare/2.0.0...2.0.1
 

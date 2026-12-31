@@ -22,45 +22,68 @@ export const isCalm = () => calm.matches;
 /** Lets the page answer to whoever uses it before the work goes on. */
 export const breathe = () => new Promise<void>((done) => setTimeout(done));
 
-/** Calls DRAW for every refresh of the screen while the page is visible, as often as the machine can
- * keep up with, or once for each change of the page when
- * the visitor asked for less motion. Returns a function that draws a still picture now. */
-export function startClock(draw: Draw): () => void {
-  let time = 1;
-  let before = performance.now();
-  let wasCalm = isCalm();
-  const rhythm = new Rhythm();
+interface Drawing {
+  draw: Draw;
+  time: number;
+}
 
-  const drawStill = () => draw({ time, step: 0, still: true });
+/** All drawings of the page share one rhythm. Each with its own would think that it had the whole time
+ * between two refreshes for itself. */
+const rhythm = new Rhythm();
+const drawings: Drawing[] = [];
 
-  const loop = (now: number) => {
-    requestAnimationFrame(loop);
+let before = 0;
+let wasCalm = isCalm();
 
-    // Asking for less motion ends at a still picture. The event for it may never come while a loop
-    // reads the setting in every frame.
-    if (isCalm() !== wasCalm) {
-      wasCalm = isCalm();
-      drawStill();
-    }
+const drawStill = ({ draw, time }: Drawing) => draw({ time, step: 0, still: true });
 
-    if (document.hidden || isCalm() || !rhythm.isDue(now)) return;
-
-    // The first refresh can lie before the moment at which the clock began.
-    const step = clamp((now - before) / 1000, 0, LONGEST);
-    const begun = performance.now();
-
-    before = now;
-    time += step;
-    draw({ time, step, still: false });
-    rhythm.took(performance.now() - begun);
-  };
-
-  drawStill();
+function loop(now: number) {
   requestAnimationFrame(loop);
+
+  // Asking for less motion ends at a still picture. The event for it may never come while a loop
+  // reads the setting in every frame.
+  if (isCalm() !== wasCalm) {
+    wasCalm = isCalm();
+    drawings.forEach(drawStill);
+  }
+
+  if (document.hidden || isCalm() || !rhythm.isDue(now)) return;
+
+  // The first refresh can lie before the moment at which the clock began.
+  const step = clamp((now - before) / 1000, 0, LONGEST);
+  const begun = performance.now();
+
+  before = now;
+
+  for (const drawing of drawings) {
+    drawing.time += step;
+    drawing.draw({ time: drawing.time, step, still: false });
+  }
+
+  rhythm.took(performance.now() - begun);
+}
+
+function start() {
+  before = performance.now();
+  requestAnimationFrame(loop);
+
   // While it moves, the next frame has the new size anyway.
   addEventListener("resize", () => {
-    if (isCalm()) drawStill();
+    if (isCalm()) drawings.forEach(drawStill);
   });
+}
 
-  return drawStill;
+/** Calls DRAW for each refresh of the screen while the page is visible, or for as many as the machine
+ * can keep up with. When the visitor asked for less motion, it does so once for each change of the
+ * page. Returns a function that draws a still picture now. */
+export function startClock(draw: Draw): () => void {
+  const drawing = { draw, time: 1 };
+
+  drawStill(drawing);
+
+  if (drawings.length === 0) start();
+
+  drawings.push(drawing);
+
+  return () => drawStill(drawing);
 }

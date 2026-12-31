@@ -3,7 +3,7 @@ import { Ending } from "../world/scenes/ending";
 import { drawChase } from "../world/scenes/chase";
 import { drawShared } from "../world/scenes/shared";
 import { drawSimple } from "../world/scenes/simple";
-import { drawHills, drawTurf, SmallSky, type Stage } from "../world/scenes/stage";
+import { Meadow, SmallSky, type Stage } from "../world/scenes/stage";
 import { drawLaunch } from "../world/scenes/launch";
 import { drawUseful } from "../world/scenes/useful";
 import { drawWander } from "../world/scenes/wander";
@@ -65,6 +65,7 @@ function prepareScene(canvas: HTMLCanvasElement, name: string): Draw | undefined
 
   const view = new View(canvas, 1);
   const sky = new SmallSky();
+  const meadow = scene.hasMeadow ? new Meadow() : undefined;
 
   return (frame) => {
     const { cell, width, height } = measure(canvas);
@@ -85,10 +86,7 @@ function prepareScene(canvas: HTMLCanvasElement, name: string): Draw | undefined
 
     if (!scene.isBare) sky.draw(view, time, hasLight);
 
-    if (scene.hasMeadow) {
-      drawHills(view);
-      drawTurf(view);
-    }
+    meadow?.draw(view);
 
     scene.draw({ view, time, scale: Math.min(height / 94, width / 140) });
   };

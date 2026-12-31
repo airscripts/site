@@ -310,7 +310,7 @@ const STONE = 3;
 const turfRow = ({ ground, unit }: View, grass: number): Row => ({
   name: "turf",
   speed: 1,
-  form: "",
+  form: String(grass),
   overlap: Math.ceil(STONE * unit),
   band: [0.75, 1],
 

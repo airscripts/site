@@ -33,8 +33,8 @@ export interface Look {
 
 /** What was shown of one thing: its pictures, one over the other, and where they stand. */
 interface Shot {
-  name: string;
-  layers: readonly Painting[];
+  /** Each by day and by night, so far as it was seen in that light. */
+  layers: readonly (readonly (Painting | undefined)[])[];
   middle: number;
   feet: number;
 }
@@ -63,8 +63,21 @@ export const hazardSubjects = (hazard: Hazard, zone: ZoneName): Subject[] =>
     zone,
   }));
 
+const LIGHTS = [0, 1];
+
+/** So little of the other light is not missed for a moment. */
+const FAINT = 0.1;
+
+/** Whether what was seen in SHOT looks right in the light of NIGHT, too. */
+function isLike({ layers }: Shot, night: number) {
+  const isLit = (light: number) => layers.every((lights) => lights[light]);
+  const nearest = Math.round(night);
+
+  return isLit(nearest) && (isLit(1 - nearest) || Math.abs(night - nearest) < FAINT);
+}
+
 /** The lights in which a picture is needed: day, night, or both on the way between them. */
-const lightsOf = (night: number) => (night === 0 || night === 1 ? [night] : [0, 1]);
+const lightsOf = (night: number) => (night === 0 || night === 1 ? [night] : LIGHTS);
 
 /** Puts the newest at the end, so that the first is the one that nobody has needed longest. */
 function keep<T>(all: Map<string, T>, name: string, one: T, most: number) {
@@ -198,55 +211,65 @@ export class Sprites {
     subjects: readonly Subject[],
     night: number,
   ) {
-    const lights = lightsOf(night);
-    const shots = lights.map((light) => this.shotAt(subjects, light));
-    const [first, over] = shots as [Shot, Shot?];
+    const { layers, middle, feet } = this.shotOf(subjects, night);
+    const left = Math.round(x) - middle;
+    const top = Math.round(ground) - feet;
 
-    // While the light changes, both are the same thing in the same place.
-    first.layers.forEach((canvas, index) => {
-      const upper = over?.name === first.name ? over.layers[index] : undefined;
-
-      put(
-        context,
-        { canvas, ...(upper ? { over: upper, amount: night } : {}) },
-        Math.round(x) - first.middle,
-        Math.round(ground) - first.feet,
-      );
-    });
+    for (const [day, dark] of layers) {
+      if (day && dark) put(context, { canvas: day, over: dark, amount: night }, left, top);
+      else put(context, { canvas: (day ?? dark)! }, left, top);
+    }
   }
 
   /** The pictures of SUBJECTS, or for a moment the last ones of the same thing. */
-  private shotAt(subjects: readonly Subject[], night: number): Shot {
+  private shotOf(subjects: readonly Subject[], night: number): Shot {
     const main = subjects.at(-1)!;
-    const names = subjects.map((subject) => nameAt(subject, night));
-    const family = `${familyOf(main)} at ${night}`;
-    const last = this.latest.get(family);
-    const isReady = names.every((name) => this.pictures.has(name));
+    const lights = lightsOf(night);
+    const family = familyOf(main);
+
+    const isMissing = subjects.some((subject) =>
+      lights.some((light) => !this.pictures.has(nameAt(subject, light))),
+    );
 
     if (hasNight(main)) subjects.forEach((one) => keep(this.recipes, nameOf(one), one, RECIPES));
 
-    if (!isReady && last && this.isProven && this.painter?.isWorking) {
-      subjects.forEach((subject, index) => {
-        if (!this.pictures.has(names[index]!)) this.order(names[index]!, subject, night);
-      });
+    if (isMissing && this.isProven && this.painter?.isWorking) {
+      const last = this.latest.get(family);
 
-      return last;
+      if (last && isLike(last, night)) {
+        for (const subject of subjects) {
+          for (const light of lights) this.request(subject, light);
+        }
+
+        return last;
+      }
     }
 
-    const layers = subjects.map((subject, index) => {
-      const name = names[index]!;
-      const known = this.pictures.get(name);
+    // Both lights always show the same moment, or whatever moves would flash into daylight.
+    const layers = subjects.map((subject) =>
+      LIGHTS.map((light) => (lights.includes(light) ? this.pictureOf(subject, light) : undefined)),
+    );
 
-      if (known) keep(this.pictures, name, known, KEPT);
-
-      return known ?? this.paint(name, subject, night);
-    });
-
-    const shot = { name: nameOf(main), layers, ...placeIn(main, this.scale) };
+    const shot = { layers, ...placeIn(main, this.scale) };
 
     keep(this.latest, family, shot, FAMILIES);
 
     return shot;
+  }
+
+  private pictureOf(subject: Subject, light: number): Painting {
+    const name = nameAt(subject, light);
+    const known = this.pictures.get(name);
+
+    if (known) keep(this.pictures, name, known, KEPT);
+
+    return known ?? this.paint(name, subject, light);
+  }
+
+  private request(subject: Subject, light: number) {
+    const name = nameAt(subject, light);
+
+    if (!this.pictures.has(name)) this.order(name, subject, light);
   }
 
   private isOrdered(name: string) {
