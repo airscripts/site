@@ -84,6 +84,9 @@ export const beaten = (boss: Boss) => sky(`Beaten! +${SPOILS.feathers}`, { kind:
 
 export const escaped = (boss: Boss) => sky("It Got Away", { kind: "boss", boss });
 
+/** The land where the story ends. */
+export const VALLEY = sky("The Valley", undefined, "Bring the egg home");
+
 export const ofZone = (zone: ZoneName) =>
   sky(
     ZONES.find(({ name }) => name === zone)!.title,

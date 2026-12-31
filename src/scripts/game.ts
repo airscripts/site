@@ -23,6 +23,7 @@ import {
   ofZone,
   START,
   TAP,
+  VALLEY,
 } from "../game/notices";
 import { find, say } from "../game/page";
 import { dayOf, seedOf } from "../game/random";
@@ -324,7 +325,9 @@ export function startGame() {
         hud.notices.warn(ofSpell(event.spell));
         break;
       case "zone":
-        hud.notices.tell(ofZone(event.zone));
+        hud.notices.tell(
+          chapter !== undefined && event.zone === "beyond" ? VALLEY : ofZone(event.zone),
+        );
         break;
       case "grown":
         hud.notices.tell(ofStage(event.stage));

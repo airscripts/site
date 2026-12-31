@@ -164,7 +164,7 @@ export const zoneHill = (view: View, zone: ZoneName, forest: Forest, at: number)
 };
 
 /** Tells in which land something stands that came into sight on the right, as the plants do. */
-class Border {
+export class Border {
   constructor(
     private readonly view: View,
     private readonly scale: number,
@@ -182,7 +182,11 @@ class Border {
     const { zones, lap } = road;
     const came = Math.max(0, (at - view.width) / speed / scale / METER);
     const { name, from } = zoneAt(came, road);
-    const into = ((came - lapAt(came, road) * lap - from) * METER * scale * speed) / view.unit;
+    const turns = lapAt(came, road);
+
+    // The road of the story never begins again, so its one turn has no length.
+    const start = turns > 0 ? turns * lap : 0;
+    const into = ((came - start - from) * METER * scale * speed) / view.unit;
     const index = zones.findIndex((zone) => zone.name === name);
     const isFirst = index === 0 && came < lap;
     const before = zones[(index + zones.length - 1) % zones.length]!.name;

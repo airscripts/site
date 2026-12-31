@@ -568,6 +568,12 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
+
+  /* Two words of a switch need the whole width, or they break into letters. */
+  #guide .choice label {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
 }
 
 .game .coat {
