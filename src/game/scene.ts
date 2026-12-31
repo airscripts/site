@@ -12,10 +12,21 @@ import type { Event, Run } from "./run";
 import { type Look, Pyro, SIGNALS, TAIL } from "./pyro";
 import { drawRoof, Scenery } from "./scenery";
 import { drawSprite, type SpritePart } from "../world/sprite";
-import { drawGuest, ember, EMBER_FRAMES, GUEST_FRAMES, token } from "./signs";
+import {
+  doom,
+  DOOM_FRAMES,
+  drawGuest,
+  ember,
+  EMBER_FRAMES,
+  GUEST_FRAMES,
+  LEGEND_SIZE,
+  legend,
+  token,
+} from "./signs";
 import { feather } from "../world/feather";
 import { Sprites } from "./sprites";
 import { drawWeather } from "./weather";
+import { worthAt } from "./worth";
 import { zoneAt } from "./zones";
 
 /** How many units one wants to see at least, across and upwards. */
@@ -27,6 +38,9 @@ const ROOMY = 560;
 
 /** Larger pictures take longer to paint than one frame lasts. */
 const LARGEST = 1.5;
+
+/** How large the last meteor is, compared with what lies on the way. */
+const DOOM = 1.4;
 
 /** From how far away a stone of the volcano is seen to fall. */
 const FALL = 185;
@@ -232,6 +246,19 @@ export class Scene {
         particles.burst(this.stand, middle, 70);
         if (!calm) this.shaken = 0.2;
         break;
+      case "legend": {
+        const { x, y } = at(event.x, event.above);
+
+        particles.burst(x, y, 60);
+        break;
+      }
+      case "back":
+        particles.burst(this.stand, middle, 70);
+        break;
+      case "home":
+        this.celebrate();
+        if (!calm) this.shaken = 1.2;
+        break;
       case "gild": {
         const { x, y } = at(event.x, event.above);
 
@@ -251,10 +278,10 @@ export class Scene {
     const { landscape, sprites, scale, stand } = this;
     const { view, volcano, particles } = landscape;
     const { context, ground } = view;
-    const mood = moodAt(run.x / METER, dark);
+    const mood = moodAt(run.x / METER, dark, run.road);
     const { night, trees, grass, sky, roof } = mood;
     const { happening, strength } = run;
-    const zone = zoneAt(run.x / METER).name;
+    const zone = zoneAt(run.x / METER, run.road).name;
 
     view.night = night;
     view.mood = mood;
@@ -269,7 +296,7 @@ export class Scene {
 
       drawProps: (palms) => {
         drawRoof(view, roof);
-        this.scenery.draw(view, scale, palms, calm ? zone : undefined);
+        this.scenery.draw(view, scale, palms, calm ? zone : undefined, run.road);
       },
     };
 
@@ -281,6 +308,8 @@ export class Scene {
     if (volcano.heat > 0.3 && sky > 0.5 && !calm && Math.random() < step * 7) {
       particles.throwStone(landscape.crater);
     }
+
+    if (!posing) this.drawMeteor(run, calm ? 0 : time);
 
     const place = { view, scale, stand };
 
@@ -314,14 +343,14 @@ export class Scene {
         const y = ground - (thing.above - 10 + sway) * scale;
 
         if (thing.kind === "feather") {
-          const { isGold = false } = thing;
+          const material = thing.isGold ? "gold" : worthAt(thing.x / METER).material;
 
           sprites.sign(
             context,
             x,
             y,
-            `feather ${isGold}`,
-            painter(() => feather(isGold)),
+            `feather ${material}`,
+            painter(() => feather(material)),
           );
         } else if (thing.kind === "ember") {
           const turn = calm ? 0 : Math.floor(time * 12) % EMBER_FRAMES;
@@ -332,6 +361,10 @@ export class Scene {
             y,
             `ember ${turn}`,
             painter(() => ember(turn / EMBER_FRAMES)),
+          );
+        } else if (thing.kind === "legend") {
+          sprites.sign(context, x, y, "legend", (inner, middle, ground, scale) =>
+            drawSprite(inner, legend(), middle, ground, scale * LEGEND_SIZE),
           );
         } else if (thing.kind === "gift") {
           sprites.sign(
@@ -376,11 +409,30 @@ export class Scene {
     this.drawFlashes(step);
   }
 
+  /** While Pyro runs through the valley, what ends the age of the dinosaurs comes down behind. */
+  private drawMeteor(run: Run, time: number) {
+    const part = run.homecoming;
+
+    if (part === 0 || run.isHome) return;
+
+    const { sprites } = this;
+    const { context, width, ground } = this.landscape.view;
+    const frame = Math.floor(time * 11) % DOOM_FRAMES;
+
+    sprites.sign(
+      context,
+      width * (0.62 - part * 0.5),
+      ground * part * 0.66,
+      `doom ${frame}`,
+      (inner, middle, feet, scale) => drawSprite(inner, doom(frame), middle, feet, scale * DOOM),
+    );
+  }
+
   /** What the next place shows is painted before Pyro gets there, one picture now and then. */
   private prepare(run: Run, dark: boolean) {
     this.drawn += 1;
 
-    const next = nextAt(run.x / METER, dark);
+    const next = nextAt(run.x / METER, dark, run.road);
 
     if (!next || this.drawn % PREPARES !== 0) return;
 
@@ -436,7 +488,7 @@ export class Scene {
   ) {
     const { sprites, scale } = this;
     const { context, ground } = this.landscape.view;
-    const zone = zoneAt(thing.x / METER).name;
+    const zone = zoneAt(thing.x / METER, run.road).name;
 
     if (thing.hazard === "meteor") {
       // It lands long before Pyro is there, and a glowing spot shows where.

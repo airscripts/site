@@ -4,7 +4,7 @@ import { oval, polygon, type Shape, tube } from "../world/shapes";
 import { createCanvas, type Picture, put } from "../world/stamp";
 import type { Shade, View } from "../world/view";
 import { METER } from "./pace";
-import { zoneAt, type ZoneName } from "./zones";
+import { type Road, zoneAt, type ZoneName } from "./zones";
 
 /** What stands between the hills moves this fast, compared with the ground. */
 const SPEED = 0.55;
@@ -211,7 +211,7 @@ export class Scenery {
   private unit = 0;
 
   /** Where nothing moves by, all of them belong to the place STILL. */
-  draw(view: View, scale: number, palms: () => readonly Picture[], still?: ZoneName) {
+  draw(view: View, scale: number, palms: () => readonly Picture[], still?: ZoneName, road?: Road) {
     const { context, width, height, unit, offset } = view;
 
     this.fit(unit);
@@ -222,7 +222,7 @@ export class Scenery {
 
     for (let index = first; index < first + width / gap + 3; index += 1) {
       const came = Math.max(0, (index * gap - width) / SPEED / scale / METER);
-      const name = still ?? zoneAt(came).name;
+      const name = still ?? zoneAt(came, road).name;
       const kind = Math.floor(noise(index + 4) * KINDS);
       const picture = name === "meadow" ? palms()[kind]! : this.picture(name, kind, view);
       const x = index * gap + noise(index) * gap * 0.5 - shift;

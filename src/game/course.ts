@@ -166,6 +166,11 @@ export class Course {
     return this.fights.findLast(({ from, to }) => from <= meters && meters < to);
   }
 
+  /** The meter at which the next boss waits for whoever is at METERS. */
+  nextBoss(meters: number): number {
+    return this.fights.find(({ from }) => from > meters)?.from ?? this.bossAt;
+  }
+
   /** The meter at which the story ends, once it is known. */
   get home(): number {
     return this.chapter === undefined ? Infinity : this.road.zones.at(-1)!.from + LENGTHS.valley;

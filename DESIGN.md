@@ -98,12 +98,17 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 
 - **Story:** the volcano woke up. Pyro takes the last egg on its back and runs, and the lava comes
   after it. In Beyond one is safe for a moment, then it begins again.
+- **Story mode:** The Last Egg has six chapters (`saga.ts`), each a land of its own with one boss at its
+  end that is always the same. Nobody passes a boss that got away: it comes back. Behind the last one
+  lies a valley without obstacles, where the egg hatches and the meteor misses. Everybody runs the same
+  course, one goes on from the chapter one reached, and nothing packed is used up there. Its result is
+  the chapter, never a score, so no board knows it.
 - **Hatching:** feathers warm the egg. When Pyro falls, a warm egg opens by tapping or holding, before
   the lava is there. The hatchling is small and slower, and grows in steps. Each egg takes three times
   as many feathers as the one before and leaves less time, so no run goes on from egg to egg.
   It works in the Daily Run too, because everybody has to earn it there.
-- **Powers:** nine, and each changes how one plays: a ride on a ptero, a giant that shakes the ground,
-  chicks that run along. A new one needs its rule in `run.ts`, a sign in `signs.ts`, and a text in
+- **Powers:** thirteen, and each changes how one plays: a ride on a ptero, a giant that shakes the
+  ground, chicks that run along, wings of its own, a way through the ground. A new one needs its rule in `run.ts`, a sign in `signs.ts`, and a text in
   `powers.ts`.
 - **Egg Shield:** a shell that follows the outline of Pyro in every pose (`shell.ts`) and a piece on
   the head. Nothing ever covers the face.
@@ -135,6 +140,15 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Feathers:** pink ones show the safe way. Golden ones are worth three, and lie where only a risk
   leads: at the top of a flap, close before or behind an obstacle, or over a ptero one could duck
   under. Both are often there at once, so one has to choose.
+- **Worth:** the longer a run, the more a feather is worth and the more of them lie there, in five kinds
+  from Dawn to Ember (`worth.ts`). A kind has a color and its own sound. They lie in eight figures
+  (`figures.ts`), always the same distance apart along the line, and a test measures it.
+- **Legendary Feather:** large, blue as ice, and rare: one in 1,000 to 1,900 meters, where a jump
+  reaches it. It buys two plumages, or brings Pyro back into the run that just ended. The price of that
+  doubles each time. Both halves count as one run. It never works in the Daily Run, and never costs
+  money.
+- **Field Guide:** every animal with one true sentence, once Pyro met it, and its outline before. The
+  powers stand on its second page.
 - **Jumping:** the knees bend, the legs push off and stay behind, are drawn up at the top, and reach
   for the ground, where the knees take the weight (`moves.ts`). This is only what one sees: the jump
   begins with the press.

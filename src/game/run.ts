@@ -1,10 +1,21 @@
-import { BODIES, type Box, DRIFTS, gapBetween, type Hazard, liftOf, POSES, sized } from "./bodies";
+import {
+  BODIES,
+  type Box,
+  DRIFTS,
+  gapBetween,
+  type Hazard,
+  isOverhead,
+  liftOf,
+  POSES,
+  sized,
+} from "./bodies";
 import { type Boss, type Fight, SPOILS } from "./bosses";
 import { Course, type Feather, type Obstacle, type Power, type Thing } from "./course";
 import { type Stage, stageAt } from "./growth";
 import { along } from "./figures";
 import { type Guest, GUESTS, type Happening } from "./happenings";
 import { noise } from "../world/math";
+import type { Creature } from "./creatures";
 import { feathersFor, Hatching } from "./hatching";
 import { METER, speedAt, WAKES } from "./pace";
 import { emptyKit, extraSeconds, type Kit, luckOf } from "./shop";
@@ -180,6 +191,8 @@ export class Run {
   readonly survived = new Set<Happening>();
   readonly met = new Set<Guest>();
   readonly zones = new Set<ZoneName>();
+  /** Which animals Pyro met, and how often. */
+  readonly seen = new Map<Creature, number>([["pyro", 1]]);
   /** Who was chased away, how often that was, and how often without a scratch. */
   readonly beaten = new Set<Boss>();
   victories = 0;
@@ -273,6 +286,33 @@ export class Run {
 
   get lap() {
     return lapAt(this.place, this.road);
+  }
+
+  /** The chapter of the story that Pyro has come to, if this is one. */
+  get reached() {
+    if (this.chapter === undefined) return undefined;
+
+    const index = CHAPTERS.findIndex(({ zone }) => zone === this.zone);
+
+    return index < 0 ? (this.zone ? CHAPTERS.length : this.chapter) : index;
+  }
+
+  /** How near the next boss is, from 0, where the land began, to 1. */
+  get approach() {
+    const from = Math.max(this.start, zoneAt(this.place, this.road).from);
+    const to = this.course.nextBoss(this.place);
+
+    return to === Infinity ? 1 : Math.max(0, Math.min(1, (this.place - from) / (to - from)));
+  }
+
+  /** How much of the way home through the valley is done, from 0 to 1. */
+  get homecoming() {
+    const { home, road } = this.course;
+    const from = road.zones.at(-1)!.from;
+
+    if (home === Infinity || this.place < from) return 0;
+
+    return Math.min(1, (this.place - from) / (home - from));
   }
 
   /** Whether Pyro runs below the ground, where nothing hurts. */
@@ -397,10 +437,25 @@ export class Run {
     this.things.push(...this.course.until(this.x + AHEAD));
     if (this.fight && !this.boss) this.loot(this.fight);
     this.meet(events);
-    this.things = this.things.filter((thing) => thing.x > this.x - BEHIND);
+    this.leaveBehind();
     this.travel(events);
 
     return events;
+  }
+
+  /** What is far behind is forgotten, but not that Pyro met it. */
+  private leaveBehind() {
+    const isAhead = ({ x }: Thing) => x > this.x - BEHIND;
+
+    for (const thing of this.things) {
+      if (thing.kind === "hazard" && isOverhead(thing.hazard) && !isAhead(thing)) this.see("ptero");
+    }
+
+    this.things = this.things.filter(isAhead);
+  }
+
+  private see(creature: Creature, count = 1) {
+    this.seen.set(creature, (this.seen.get(creature) ?? 0) + count);
   }
 
   private wearOff() {
@@ -825,7 +880,13 @@ export class Run {
     this.powers.set(power, Math.max(this.secondsOf(power), this.powers.get(power) ?? 0));
     this.found.add(power);
     this.taken += 1;
-    if (power === "pack") this.chicks = CHICKS;
+    if (power === "ride") this.see("ptero");
+
+    if (power === "pack") {
+      this.chicks = CHICKS;
+      this.see("chick", CHICKS);
+    }
+
     if (power === "rex") this.inRex = 0;
 
     if (power === "ride") {
@@ -850,6 +911,7 @@ export class Run {
   private greet(guest: Guest, { x, above }: { x: number; above: number }, events: Event[]) {
     this.bareMeters ??= this.meters;
     this.met.add(guest);
+    this.see(guest);
     this.feathers += GUESTS[guest].feathers;
     this.warming += GUESTS[guest].feathers;
     this.build(6);
@@ -897,6 +959,8 @@ export class Run {
     if (place >= this.course.home) {
       this.isHome = true;
       this.over = true;
+      this.settle();
+      this.see("chick");
       events.push({ kind: "home" });
     }
 
@@ -924,7 +988,10 @@ export class Run {
     this.thrown = 0;
     this.begun = 0;
     this.isScratched = false;
-    if (fight) events.push({ kind: "boss", boss: fight.boss });
+    if (!fight) return;
+
+    this.see(fight.boss);
+    events.push({ kind: "boss", boss: fight.boss });
   }
 
   /** The boss makes itself heard before each path, and gets angry before each round. */

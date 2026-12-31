@@ -4,28 +4,35 @@ import { Controls } from "../game/input";
 import { Menus } from "../game/menus";
 import { Music } from "../game/music";
 import {
+  BACK,
   BROKEN,
   beaten,
   enraged,
   escaped,
   hatched,
+  HOME,
+  LEGEND,
   ofAward,
   ofBoss,
+  ofChapter,
   ofGuest,
   ofPower,
   ofSpell,
   ofStage,
+  ofWorth,
   ofZone,
   START,
   TAP,
 } from "../game/notices";
 import { find, say } from "../game/page";
 import { dayOf, seedOf } from "../game/random";
-import { bestOf, type Book, loadBook, saveBook, unpack, write } from "../game/records";
+import { bestOf, type Book, legendsOf, loadBook, saveBook, unpack, write } from "../game/records";
 import { savePicture, share, showResult } from "../game/result";
 import { type Entry, rivals, rivalsOf } from "../game/rivals";
 import { type Event, Run, TICK } from "../game/run";
-import { emptyKit } from "../game/shop";
+import { CHAPTERS } from "../game/saga";
+import { adopt } from "../game/saves";
+import { comebackPrice, emptyKit } from "../game/shop";
 import { Scene } from "../game/scene";
 import { jingleOf, Sounds } from "../game/sounds";
 import { currentTheme } from "./theme";
@@ -42,6 +49,15 @@ const EASY = 0.8;
 
 /** How long one sees what happened before the result covers it, in seconds. */
 const FAREWELL = 0.75;
+
+/** The end of the story takes a little longer. */
+const HOMECOMING = 3.4;
+
+/** Nothing in the story is left to chance, so everybody runs the same one. */
+const STORY = 71;
+
+/** What one can run: without an end, the one of today, or the story from a chapter on. */
+type Way = "endless" | "daily" | number;
 
 /** How long the sparks of the platinum trophy fly, also beside the result, in seconds. */
 const PARTY = 3;
@@ -72,7 +88,11 @@ export function startGame() {
 
   /** The day whose course this is, unless it is an endless run. */
   let day: string | undefined;
+  let chapter: number | undefined;
   let won: Achievement[] = [];
+
+  /** The book from before the last run was written into it, as long as Pyro can come back into it. */
+  let unwritten: Book | undefined;
 
   /** The run begins in the light of the page and keeps its own from there on. */
   let dark = currentTheme() === "night";
@@ -112,8 +132,18 @@ export function startGame() {
     keep,
     isCalm,
     isDaily: () => day !== undefined,
-    onBuy: () => sounds.play("power"),
+    onBuy: () => {
+      sounds.play("power");
+      closeRun();
+    },
+    onChapter: (chosen) => begin(chosen),
   });
+
+  /** From here on the last run is over for good. */
+  const closeRun = () => {
+    unwritten = undefined;
+    find("comeback").hidden = true;
+  };
 
   const enter = (next: State) => {
     state = next;
@@ -127,15 +157,26 @@ export function startGame() {
     controls.release();
   };
 
-  const begin = (daily: boolean) => {
-    day = daily ? dayOf(new Date()) : undefined;
-    run =
-      day === undefined
-        ? new Run(Math.floor(Math.random() * 2 ** 32), book)
-        : new Run(seedOf(day), emptyKit());
+  /** The run that WAY begins. */
+  const runOf = (way: Way): Run => {
+    if (day !== undefined) return new Run(seedOf(day), emptyKit());
+
+    // What was packed waits for an Endless Run.
+    if (typeof way === "number") {
+      return new Run(STORY, { levels: book.levels, supplies: emptyKit().supplies }, way);
+    }
+
+    return new Run(Math.floor(Math.random() * 2 ** 32), book);
+  };
+
+  const begin = (way: Way) => {
+    day = way === "daily" ? dayOf(new Date()) : undefined;
+    chapter = typeof way === "number" ? way : undefined;
+    run = runOf(way);
+    unwritten = undefined;
 
     // It is gone from here on, whatever becomes of the run.
-    if (day === undefined) keep(unpack(book));
+    if (way === "endless") keep(unpack(book));
 
     others = day === undefined ? rivals : rivalsOf(day);
     won = [];
@@ -144,8 +185,8 @@ export function startGame() {
     sinceEnd = 0;
     countdown = 0;
 
-    hud.begin(others);
-    hud.notices.tell(START);
+    hud.begin(others, chapter);
+    if (chapter === undefined) hud.notices.tell(START);
     enter("running");
     stage.focus({ preventScroll: true });
     say("Go!");
@@ -180,9 +221,39 @@ export function startGame() {
   /** Whoever deletes or imports records in a pause wins some of them twice in one run. */
   const untold = (awards: readonly Achievement[]) => awards.filter((award) => !won.includes(award));
 
+  /** Offers the way back into the run, when there are enough Legendary Feathers for it. */
+  const offerComeback = (before: Book) => {
+    const price = comebackPrice(run.revived);
+    const isPossible = run.over && !run.isHome && day === undefined && legendsOf(book) >= price;
+
+    unwritten = isPossible ? before : undefined;
+    find("comeback").hidden = !isPossible;
+    find("comeback-price").textContent = String(price);
+    find("comeback-unit").textContent = price === 1 ? "Legendary Feather" : "Legendary Feathers";
+  };
+
+  /** Takes the end of the run back, for its price. What was won and chosen since then stays. */
+  const comeBack = () => {
+    if (!unwritten) return;
+
+    const { achievements, plumage } = book;
+    const legendsSpent = unwritten.legendsSpent + comebackPrice(run.revived);
+
+    keep({ ...adopt(unwritten, book), achievements, plumage, legendsSpent });
+    closeRun();
+    sinceEnd = 0;
+    owed = 0;
+    enter("running");
+    run.revive().forEach(hear);
+    countdown = COUNTDOWN;
+    stage.focus({ preventScroll: true });
+    say("Back again. Run!");
+  };
+
   const finish = () => {
+    const before = book;
     const known = book.achievements;
-    const best = bestOf(book, day !== undefined);
+    const best = chapter === undefined ? bestOf(book, day !== undefined) : 0;
 
     keep(write(book, run, day));
 
@@ -195,6 +266,7 @@ export function startGame() {
 
     hud.hideNotice();
     menus.refresh();
+    offerComeback(before);
     enter("over");
 
     showResult(run, {
@@ -254,6 +326,23 @@ export function startGame() {
         hud.notices.insist();
         hud.notices.warn(hatched(event.feathers));
         say("The egg hatched. Run!");
+        break;
+      case "worth":
+        hud.notices.tell(ofWorth(event.worth));
+        break;
+      case "legend":
+        hud.notices.tell(LEGEND);
+        break;
+      case "chapter":
+        hud.notices.tell(ofChapter(event.chapter));
+        break;
+      case "back":
+        hud.notices.tell(BACK);
+        break;
+      case "home":
+        hud.notices.clear();
+        hud.notices.tell(HOME);
+        say("Home! The egg hatched.");
         break;
       case "end":
         hud.notices.insist();
@@ -315,7 +404,8 @@ export function startGame() {
 
     if (run.over) {
       sinceEnd += step;
-      if (sinceEnd > FAREWELL) finish();
+      if (run.isHome) hud.show(run, step);
+      if (sinceEnd > (run.isHome ? HOMECOMING : FAREWELL)) finish();
 
       return;
     }
@@ -363,6 +453,13 @@ export function startGame() {
 
   const isFree = (target: EventTarget | null) => target === document.body || target === stage;
 
+  /** What "again" means: the same way, or the chapter where the story stopped. */
+  const next = (): Way => {
+    if (chapter !== undefined) return run.isHome ? 0 : Math.min(run.reached!, CHAPTERS.length - 1);
+
+    return day === undefined ? "endless" : "daily";
+  };
+
   const look = () => ({ plumage: book.plumage, dark });
 
   const onKey = (event: KeyboardEvent) => {
@@ -399,21 +496,26 @@ export function startGame() {
     event.preventDefault();
 
     if (state === "paused") resume();
-    else begin(state === "over" && day !== undefined);
+    else begin(state === "over" ? next() : "endless");
   };
 
   /** The book may have changed while this page was not looking. */
   const reload = () => {
     use(loadBook());
+    closeRun();
     menus.refresh();
   };
 
   for (const button of document.querySelectorAll<HTMLElement>("[data-start]")) {
-    button.addEventListener("click", () => begin(button.dataset.start === "daily"));
+    button.addEventListener("click", () => begin(button.dataset.start as "endless" | "daily"));
   }
 
-  find("again").addEventListener("click", () => begin(day !== undefined));
-  find("other").addEventListener("click", () => begin(day === undefined));
+  find("again").addEventListener("click", () => begin(next()));
+  find("comeback").addEventListener("click", comeBack);
+  find("other").addEventListener("click", () => {
+    if (chapter !== undefined) menus.open("story");
+    else begin(day === undefined ? "daily" : "endless");
+  });
   find("pause").addEventListener("click", pause);
   find("resume").addEventListener("click", resume);
   find("stop").addEventListener("click", finish);

@@ -34,6 +34,13 @@ export class Lava {
       if (!run.over) return;
     }
 
+    // It never comes as far as the valley.
+    if (run.isHome) {
+      this.front = NOWHERE;
+
+      return;
+    }
+
     if (run.over) {
       this.front = Math.min(this.front + FLOOD * seconds, stand + 40);
 

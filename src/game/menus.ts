@@ -1,11 +1,29 @@
-import { PLUMAGE_NAMES } from "../world/raptor/skins";
+import { type Plumage, PLUMAGE_NAMES } from "../world/raptor/skins";
 import type { Power } from "./course";
 import { paintIcon } from "./icons";
 import { download, find, say, show } from "./page";
 import { dayOf } from "./random";
-import { bestOf, type Book, buySupply, buyUpgrade, purseOf, turnTo } from "./records";
+import {
+  bestOf,
+  type Book,
+  buyPlumage,
+  buySupply,
+  buyUpgrade,
+  legendsOf,
+  purseOf,
+  turnTo,
+} from "./records";
 import { adopt, forget, hasProgress, LARGEST, readSave, toSave } from "./saves";
-import { showAwards, showBests, showBoard, showPlumages, showShop, showStats } from "./sheets";
+import {
+  showAwards,
+  showBests,
+  showBoard,
+  showChapters,
+  showCreatures,
+  showPlumages,
+  showShop,
+  showStats,
+} from "./sheets";
 import type { Supply, Upgrade } from "./shop";
 
 interface Options {
@@ -16,6 +34,8 @@ interface Options {
   isDaily: () => boolean;
   /** Called when something was bought. */
   onBuy: () => void;
+  /** Called with the chapter of the story that somebody chose. */
+  onChapter: (chapter: number) => void;
 }
 
 /** What the buttons in the settings say, and what they say when they ask again. */
@@ -39,6 +59,7 @@ export class Menus {
     this.startSettings();
     this.startRecords();
     this.startGuide();
+    this.startStory();
     this.refresh();
   }
 
@@ -49,6 +70,17 @@ export class Menus {
 
       paintIcon(canvas, power === "warm" ? { kind: "egg" } : { kind: "power", power });
     }
+  }
+
+  private startStory() {
+    find("chapters").addEventListener("click", ({ target }) => {
+      const button = (target as Element).closest<HTMLButtonElement>("[data-chapter]");
+
+      if (!button) return;
+
+      find<HTMLDialogElement>("story").close();
+      this.options.onChapter(Number(button.dataset.chapter));
+    });
   }
 
   /** Shows what the book says now. */
@@ -88,12 +120,18 @@ export class Menus {
       });
     }
 
+    for (const input of document.querySelectorAll<HTMLInputElement>('[name="page"]')) {
+      input.addEventListener("change", () => {
+        for (const page of ["creatures", "powers-page"]) find(page).hidden = page !== input.value;
+      });
+    }
+
     for (const input of document.querySelectorAll('[name="board"]')) {
       input.addEventListener("change", () => this.fillBoard());
     }
   }
 
-  private open(name: string) {
+  open(name: string) {
     if (name === "leaderboard") {
       this.board(this.options.isDaily() ? "daily" : "all").checked = true;
       this.fillBoard();
@@ -102,8 +140,15 @@ export class Menus {
     if (name === "stats") showStats(find("stats"), turnTo(this.options.read(), dayOf(new Date())));
     if (name === "awards") this.fillAwards();
     if (name === "nest") showShop(find("nest"), this.options.read());
+    if (name === "guide") showCreatures(find("creatures"), this.options.read());
+    if (name === "story") showChapters(find("chapters"), this.options.read());
 
     find<HTMLDialogElement>(name).showModal();
+
+    // Whoever comes back goes on where they were.
+    if (name === "story") {
+      [...document.querySelectorAll<HTMLElement>("#chapters button:enabled")].at(-1)?.focus();
+    }
   }
 
   private board(value: string) {
@@ -139,21 +184,25 @@ export class Menus {
     const nest = find("nest");
 
     nest.addEventListener("click", ({ target }) => {
-      const button = (target as Element).closest<HTMLElement>("[data-upgrade], [data-supply]");
+      const button = (target as Element).closest<HTMLElement>(
+        "[data-upgrade], [data-supply], [data-coat]",
+      );
 
       if (!button) return;
 
-      const { upgrade, supply } = button.dataset;
+      const { upgrade, supply, coat } = button.dataset;
       const before = read();
 
       const after = upgrade
         ? buyUpgrade(before, upgrade as Upgrade)
-        : buySupply(before, supply as Supply);
+        : supply
+          ? buySupply(before, supply as Supply)
+          : buyPlumage(before, coat as Plumage);
 
       if (after === before) {
-        say(
-          button.textContent.endsWith("feathers") ? "Not enough feathers yet." : button.textContent,
-        );
+        const isPriced = /\d/.test(button.textContent);
+
+        say(isPriced ? "Not enough feathers yet." : button.textContent);
 
         return;
       }
@@ -161,7 +210,11 @@ export class Menus {
       keep(after);
       showShop(nest, after);
       onBuy();
-      say(`Bought. ${show(purseOf(after))} feathers left.`);
+      say(
+        coat
+          ? `Bought, and Pyro wears it. ${show(legendsOf(after))} legendary feathers left.`
+          : `Bought. ${show(purseOf(after))} feathers left.`,
+      );
     });
   }
 

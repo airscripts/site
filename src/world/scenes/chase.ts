@@ -20,7 +20,7 @@ const ROCK: readonly SpritePart[] = [
   { material: "stone", group: "small", shape: oval(CENTER + 11, FEET - 4, 7, 5) },
 ];
 
-const FEATHER = feather(true);
+const FEATHER = feather("gold");
 
 /** Rocks and feathers are the same in each picture. */
 const sprites = new PaintedSprites();

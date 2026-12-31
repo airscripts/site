@@ -5,6 +5,8 @@ import { heightSeen, JUMP_FRAMES, jumpFrame, jumpPose, LOADED, LOADS, weightAt }
 import { type Stage, stageAt, STAGES } from "./growth";
 import { LEAP, REX_SIZE, type Run } from "./run";
 import type { Power } from "./course";
+import { drawSprite } from "../world/sprite";
+import { mound, MOUND_FRAMES } from "./signs";
 import { MOUNT_FRAMES, type Sprites } from "./sprites";
 
 /** Pictures for one turn of the legs. A larger Pyro takes slower steps, and fewer pictures. */
@@ -225,6 +227,8 @@ export class Pyro {
       );
     }
 
+    if (run.isBelow) return this.drawBelow(run, look);
+
     this.drawRaptor(run, look, run.riding ? feet - 20 * scale : feet);
 
     if (run.powers.has("magnet")) {
@@ -367,7 +371,7 @@ export class Pyro {
     const worn = { age: posing ? 1 : growth, shell: shelled || (growth === 0 && !posing) };
 
     // It rides on the back, where the feathers keep it warm.
-    if (run.warmth === 1 || posing) {
+    if ((run.warmth === 1 && !run.isHome) || posing) {
       const low = run.ducking || run.riding ? 30 : 41;
 
       sprites.egg(context, stand - 8 * size * scale, feet - low * size * scale, {
@@ -386,6 +390,8 @@ export class Pyro {
       const { name, pose } = RIDING[Math.floor(time * 6) % RIDING.length]!;
 
       sprites.raptor(context, stand, feet, name, { ...worn, ...pose }, look);
+    } else if (run.isHome) {
+      this.drawHome(run, time, look, feet);
     } else if (run.over) {
       const pose = {
         ...worn,
@@ -408,6 +414,61 @@ export class Pyro {
 
       sprites.raptor(context, stand, feet, name, { ...worn, ...pose }, look);
     }
+  }
+
+  /** The story is over: Pyro stands in the valley, and the last egg has hatched. */
+  private drawHome(
+    { size, growth }: Run,
+    time: number,
+    look: Parameters<Sprites["raptor"]>[5],
+    feet: number,
+  ) {
+    const { scale, stand } = this.place;
+    const { context } = this.place.view;
+    const breath = Math.floor(time * 5) % 20;
+    const hop = Math.abs(Math.sin(time * 5)) * 9 * scale;
+    const sway = (breath / 20) * Math.PI * 2;
+
+    this.sprites.raptor(
+      context,
+      stand,
+      feet,
+      `home ${breath}`,
+      { age: growth, stride: 0, sway, look: 0.7, blink: breath === 3 },
+      look,
+    );
+
+    this.sprites.raptor(
+      context,
+      stand + 74 * size * scale,
+      feet - Math.round(hop),
+      `hatched ${breath}`,
+      { age: 0, stride: 0, sway, jaw: 0.6, shell: true },
+      { ...look, size: 0.62, shelled: false },
+    );
+  }
+
+  /** Below the ground only the crest shows, over the earth that Pyro pushes up. */
+  private drawBelow(run: Run, look: Look) {
+    const { scale, stand } = this.place;
+    const { context, ground, width } = this.place.view;
+
+    context.save();
+    context.beginPath();
+    context.rect(0, 0, width, ground - 2 * scale);
+    context.clip();
+    this.drawRaptor(run, look, ground + 31 * run.size * scale);
+    context.restore();
+
+    const turn = look.calm ? 0 : Math.floor(look.time * 12) % MOUND_FRAMES;
+
+    this.sprites.sign(
+      context,
+      stand + 16 * scale,
+      ground + 3 * scale,
+      `mound ${turn}`,
+      (inner, x, y, scale) => drawSprite(inner, mound(turn), x, y, scale),
+    );
   }
 
   private drawFlames(feet: number, time: number) {

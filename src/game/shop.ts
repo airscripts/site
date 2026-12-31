@@ -1,3 +1,4 @@
+import type { Plumage } from "../world/raptor/skins";
 import type { Power } from "./course";
 
 /** How much longer one step makes a power last, in seconds. The others stay as they are, so the shop
@@ -61,6 +62,12 @@ export const SUPPLIES: Record<Supply, Offer & { price: number }> = {
   start: { name: "Head Start", text: "Dash through about 300 meters.", price: 120 },
   phoenix: { name: "Warm Egg", text: "Your egg is warm from the start.", price: 250 },
 };
+
+/** What some of Pyro's plumages cost, in Legendary Feathers. The others are won. */
+export const PLUMAGE_PRICES: Partial<Record<Plumage, number>> = { obsidian: 3, aurora: 6 };
+
+/** What it costs to come back into a run after so many times, in Legendary Feathers. */
+export const comebackPrice = (times: number) => 2 ** times;
 
 export type Levels = Record<Upgrade, number>;
 export type Supplies = Record<Supply, boolean>;

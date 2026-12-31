@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * feat: hide something for those who look around, and count what they find
 * feat: help search engines and assistants with a sitemap, facts, and llms.txt
 * feat: run with Pyro at /game through seven lands and past six bosses, with trophies, a soundtrack, a shop, and a leaderboard
+* feat: tell the story of the last egg in six chapters, with feathers that grow in worth, Legendary Feathers, four more powers, and a field guide
 
 **Full Changelog**: https://github.com/airscripts/site/compare/1.1.0...2.0.0
 

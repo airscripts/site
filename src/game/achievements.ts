@@ -2,11 +2,12 @@ import type { Plumage } from "../world/raptor/skins";
 import { BODIES, isAttack } from "./bodies";
 import { type Boss, BOSSES } from "./bosses";
 import { POWERS } from "./course";
+import { CREATURES } from "./creatures";
 import { GUESTS, HAPPENINGS } from "./happenings";
 import type { Book } from "./records";
 import type { Run } from "./run";
 import type { Trophy } from "./trophies";
-import { isComplete } from "./shop";
+import { isComplete, PLUMAGE_PRICES } from "./shop";
 import type { ZoneName } from "./zones";
 
 export interface Achievement {
@@ -357,6 +358,28 @@ const feats: readonly Achievement[] = [
   },
 
   {
+    id: "story",
+    trophy: { tier: "gold", sign: "valley" },
+    name: "The Last Egg",
+    text: "Bring it home, at the end of the story.",
+    isMet: (run) => run.isHome,
+  },
+  {
+    id: "quill",
+    trophy: { tier: "bronze", sign: "quill" },
+    name: "Once In A Lifetime",
+    text: "Find a Legendary Feather. It will not be the last.",
+    isMet: (run) => run.legends >= 1,
+  },
+  {
+    id: "naturalist",
+    trophy: { tier: "silver", sign: "book" },
+    name: "Field Work",
+    text: "Meet every animal in the Field Guide.",
+    isMet: (run, book) => hasAll(CREATURES, Object.keys(book.seen), run.seen.keys()),
+  },
+
+  {
     id: "purist",
     trophy: { tier: "gold", sign: "drop" },
     name: "Purist",
@@ -490,11 +513,13 @@ export const isLast = ({ trophy }: Achievement) => trophy.tier === "platinum";
 export const earned = (run: Run, book: Book) =>
   achievements.filter(({ id, isMet }) => !book.achievements.includes(id) && isMet(run, book));
 
-/** The achievement that gives PLUMAGE. The one Pyro was born with needs none. */
+/** The achievement that gives PLUMAGE. The one Pyro was born with needs none, and some are bought. */
 export const sourceOf = (plumage: Plumage) =>
   achievements.find((achievement) => achievement.plumage === plumage);
 
 export function isUnlocked(plumage: Plumage, book: Book): boolean {
+  if (plumage in PLUMAGE_PRICES) return book.owned.includes(plumage);
+
   const source = sourceOf(plumage);
 
   return !source || book.achievements.includes(source.id);

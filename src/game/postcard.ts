@@ -3,6 +3,7 @@ import { createCanvas } from "../world/stamp";
 import { pixelFont } from "./font";
 import { show } from "./page";
 import type { Run } from "./run";
+import { CHAPTERS } from "./saga";
 import { Scene } from "./scene";
 
 /** A size that every place to share pictures shows whole, and how large its pixels are. */
@@ -34,7 +35,14 @@ interface Look {
   dark: boolean;
 }
 
-/** A picture of Pyro in the place where RUN ended, with its score, to keep or to share. It is drawn
+/** What a run is measured by: its score, or how far it came in the story. */
+export function resultOf({ reached, score }: Run) {
+  const { length } = CHAPTERS;
+
+  return reached === undefined ? show(score) : `${Math.min(reached + 1, length)}/${length}`;
+}
+
+/** A picture of Pyro in the place where RUN ended, with its result, to keep or to share. It is drawn
  * for itself, so it looks the same whatever the size of the screen. */
 export function paintPostcard(run: Run, look: Look): HTMLCanvasElement {
   const small = document.createElement("canvas");
@@ -68,7 +76,7 @@ export function paintPostcard(run: Run, look: Look): HTMLCanvasElement {
   };
 
   write("Pyro Run", 54, 104, 88, "#ffd447");
-  write(show(run.score), 48, 276, 216, "#ffffff");
+  write(resultOf(run), 48, 276, 216, "#ffffff");
 
   context.textAlign = "right";
   write("airscript.it/game", WIDTH - 48, HEIGHT - 24, 40, "#ffffff");

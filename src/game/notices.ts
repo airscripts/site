@@ -2,6 +2,8 @@ import { type Achievement, isLast } from "./achievements";
 import { type Boss, SPOILS } from "./bosses";
 import type { Power } from "./course";
 import type { Stage } from "./growth";
+import { CHAPTERS } from "./saga";
+import type { Worth } from "./worth";
 import { type Guest, GUESTS, type Happening, HAPPENINGS } from "./happenings";
 import type { Icon } from "./icons";
 import { POWER_NAMES } from "./powers";
@@ -42,6 +44,21 @@ export const hatched = (feathers: number) =>
   sky(feathers > 0 ? `Hatched! +${feathers}` : "Hatched!", { kind: "egg" });
 
 export const ofStage = ({ name, age }: Stage) => sky(name, { kind: "pyro", age });
+
+/** What comes after a Legendary Feather brought Pyro back. */
+export const BACK = sky("Back Again!", { kind: "legend" });
+
+export const LEGEND = sky("Legendary Feather!", { kind: "legend" });
+
+export const HOME = sky("Home!", { kind: "egg" });
+
+export const ofWorth = ({ name, worth, material }: Worth) =>
+  sky(`${name} Feathers`, { kind: "feather", material }, `Each is worth ${worth}`);
+
+export const ofChapter = (chapter: number): Notice => {
+  // Its title stands beside the way to the boss.
+  return { ...sky(`Chapter ${chapter + 1}`, undefined, CHAPTERS[chapter]!.text), seconds: 4.5 };
+};
 
 /** Only the ride is steered in another way, so only that one needs words. */
 export const ofPower = (power: Power) =>

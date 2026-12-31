@@ -5,6 +5,7 @@ import { find, put, show } from "./page";
 import { POWER_NAMES } from "./powers";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
+import { CHAPTERS } from "./saga";
 import { paintTrophy } from "./trophies";
 
 /** What one reads while Pyro runs. */
@@ -34,18 +35,21 @@ export class Hud {
   private shown: Notice | undefined;
   private isWarm = false;
   private boss: Boss | undefined;
+  /** The chapter that is shown, in the story. */
+  private chapter: number | undefined;
 
   constructor() {
-    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("#hud [data-icon]")) {
-      paintIcon(canvas, { kind: canvas.dataset.icon as "feather" | "egg" });
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("[data-icon]")) {
+      paintIcon(canvas, { kind: canvas.dataset.icon as "feather" | "egg" | "legend" });
     }
   }
 
-  begin(others: readonly Entry[]) {
+  begin(others: readonly Entry[], chapter?: number) {
     this.others = others;
     this.ahead = nextRival(others, 0);
     this.passedAt = 0;
     this.boss = undefined;
+    this.chapter = chapter;
     this.showRival();
     this.isWarm = false;
     this.hideNotice();
@@ -66,7 +70,8 @@ export class Hud {
     put(this.score, show(run.score));
     put(this.feathers, show(run.feathers));
 
-    if (this.ahead && run.score >= this.ahead.score) {
+    // In the story nobody else runs.
+    if (this.chapter === undefined && this.ahead && run.score >= this.ahead.score) {
       this.passedAt = this.ahead.score;
       this.ahead = nextRival(this.others, run.score);
       this.showRival();
@@ -74,11 +79,17 @@ export class Hud {
     }
 
     const { ahead, passedAt } = this;
-    const done = ahead ? (run.score - passedAt) / (ahead.score - passedAt) : 1;
+    const done =
+      this.chapter !== undefined
+        ? run.homecoming || run.approach
+        : ahead
+          ? (run.score - passedAt) / (ahead.score - passedAt)
+          : 1;
 
     // A fight takes the place of the chase, and what is left of the boss that of its bar.
-    if (run.boss !== this.boss) {
+    if (run.boss !== this.boss || run.reached !== this.chapter) {
       this.boss = run.boss;
+      this.chapter = run.reached;
       this.showRival();
       replay(this.rival);
     }
@@ -104,8 +115,19 @@ export class Hud {
     const rank = ahead ? others.filter(({ score }) => score > ahead.score).length + 1 : 1;
 
     this.rival.classList.toggle("fight", this.boss !== undefined);
-    put(this.rank, this.boss ? "VS" : `#${rank}`);
-    put(this.rivalName, this.boss ? BOSSES[this.boss].title : ahead ? ahead.name : "All yours");
+
+    if (this.boss) {
+      put(this.rank, "VS");
+      put(this.rivalName, BOSSES[this.boss].title);
+    } else if (this.chapter !== undefined) {
+      const { length } = CHAPTERS;
+
+      put(this.rank, `${Math.min(this.chapter + 1, length)}/${length}`);
+      put(this.rivalName, CHAPTERS[this.chapter]?.title ?? "Home");
+    } else {
+      put(this.rank, `#${rank}`);
+      put(this.rivalName, ahead ? ahead.name : "All yours");
+    }
   }
 
   private showPowers(run: Run) {

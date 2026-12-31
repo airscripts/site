@@ -1,8 +1,9 @@
 import { type Achievement, isLast } from "./achievements";
 import { download, find, say, show } from "./page";
-import { paintPostcard, toBlob } from "./postcard";
+import { paintPostcard, resultOf, toBlob } from "./postcard";
 import { type Entry, nextRival } from "./rivals";
 import type { Run } from "./run";
+import { CHAPTERS } from "./saga";
 import { paintTrophy } from "./trophies";
 import type { Plumage } from "../world/raptor/skins";
 
@@ -14,24 +15,49 @@ interface Result {
   won: readonly Achievement[];
 }
 
+/** What the end of a part of the story says. */
+function endOf(run: Run, reached: number) {
+  if (run.isHome) {
+    return {
+      title: "Home!",
+      goal: "The egg hatched, and the meteor missed. Pyro is not extinct.",
+      again: "Tell It Again",
+    };
+  }
+
+  // Whoever stops on the last steps home has seen every chapter.
+  const chapter = Math.min(reached, CHAPTERS.length - 1);
+
+  return {
+    title: "Extinct. Almost.",
+    goal: `You go on from the start of ${CHAPTERS[chapter]!.title}.`,
+    again: "Try Again",
+  };
+}
+
 export function showResult(run: Run, { others, isDaily, isRecord, won }: Result) {
+  const { reached } = run;
+  const end = reached === undefined ? undefined : endOf(run, reached);
   const next = nextRival(others, run.score);
 
-  const goal = next
+  const race = next
     ? `${show(next.score - run.score)} more and you pass ${next.name}.`
     : "Nobody is ahead of you. Rex Machina wants a word.";
+
+  const goal = end?.goal ?? race;
 
   find("over-title").textContent = won.some(isLast)
     ? "Platinum!"
     : isRecord
       ? "New Best!"
-      : "Extinct. Almost.";
-  find("result").textContent = show(run.score);
+      : (end?.title ?? "Extinct. Almost.");
+  find("result").textContent = resultOf(run);
   find("meters").textContent = show(run.meters);
   find("feathers").textContent = show(run.feathers);
   find("best-combo").textContent = `x${run.bestMultiplier}`;
   find("goal").textContent = goal;
-  find("other").textContent = isDaily ? "Endless Run" : "Daily Run";
+  find("again").textContent = end?.again ?? "Run Again";
+  find("other").textContent = end ? "Chapters" : isDaily ? "Endless Run" : "Daily Run";
 
   const lines = won.map(({ name, plumage, trophy }) => {
     const line = document.createElement("li");
@@ -47,7 +73,7 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
   find("won").replaceChildren(...lines);
 
   const words = [
-    isRecord ? "New best." : "The run is over.",
+    isRecord ? "New best." : run.isHome ? "Home!" : "The run is over.",
     `${show(run.score)} points, ${show(run.meters)} meters.`,
     goal,
     ...won.map(({ name }) => `Achievement: ${name}.`),
@@ -65,7 +91,11 @@ interface Look {
 
 /** Shares the score, with a picture where the system can take one. */
 export async function share(run: Run, look: Look) {
-  const text = `I ran ${show(run.meters)} meters with Pyro and scored ${show(run.score)}. Can you pass me?`;
+  const text = run.isHome
+    ? "Pyro brought the last egg home, and is not extinct. Can you do it, too?"
+    : run.reached !== undefined
+      ? `Pyro came to chapter ${resultOf(run)} of The Last Egg with me. Can you go farther?`
+      : `I ran ${show(run.meters)} meters with Pyro and scored ${show(run.score)}. Can you pass me?`;
   const url = new URL("/game/", location.href).href;
   const button = find("share");
 

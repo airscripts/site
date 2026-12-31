@@ -126,6 +126,111 @@
   font-weight: 700;
 }
 
+/* The chapters of the story. */
+
+.chapters {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.chapters button {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.5rem;
+  border: 2px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chapters button:enabled:hover {
+  background: var(--tint);
+}
+
+.chapters button:disabled {
+  border-style: dashed;
+  color: var(--soft);
+  cursor: not-allowed;
+}
+
+.chapters canvas {
+  flex: none;
+  width: 54px;
+  height: 54px;
+}
+
+/* Who waits there is a surprise. */
+.chapters button:disabled canvas,
+.creatures li:not(.met) canvas {
+  filter: brightness(0);
+  opacity: 0.45;
+}
+
+.chapters b {
+  display: block;
+  font: 1.5rem/1 var(--font-pixel);
+  overflow-wrap: anywhere;
+}
+
+.chapters small,
+.creatures small {
+  color: var(--soft);
+  font: 0.8125rem/1.5 var(--font-mono);
+}
+
+.chapters .done::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 1rem;
+  margin-inline: auto 0.375rem;
+  border: solid var(--line);
+  border-width: 0 4px 4px 0;
+  rotate: 45deg;
+}
+
+/* The animals. */
+
+.creatures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: 1.5rem 1.25rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.creatures[hidden],
+.legend[hidden] {
+  display: none;
+}
+
+.creatures canvas {
+  width: 100%;
+  max-width: 13rem;
+  height: auto;
+  margin-bottom: 0.5rem;
+  border-bottom: var(--pixel) solid var(--rule);
+}
+
+.creatures h4 {
+  margin: 0;
+  font: 1.5rem/1 var(--font-pixel);
+}
+
+.creatures p {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.creatures .times,
+.creatures li:not(.met) :is(h4, p) {
+  color: var(--soft);
+}
+
 /* The stats. */
 
 .stats {
@@ -465,8 +570,16 @@
   }
 }
 
+.game .coat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 /* The colors of each plumage, as on Pyro: back, legs, and feathers. */
-#plumages label::after {
+#plumages label::after,
+.coat::after {
   content: "";
   width: 1.5rem;
   height: 0.875rem;
@@ -501,4 +614,16 @@
   --back: #ffd447;
   --legs: #d23683;
   --quills: #ffe9f3;
+}
+
+[data-plumage="obsidian"] {
+  --back: #2f315a;
+  --legs: #1f274b;
+  --quills: #3fd6f0;
+}
+
+[data-plumage="aurora"] {
+  --back: #3fd0a6;
+  --legs: #9950d6;
+  --quills: #ff9fdc;
 }

@@ -1,13 +1,13 @@
 import { drawFace } from "../world/beasts";
 import { drawRaptor } from "../world/raptor";
 import { oval } from "../world/shapes";
-import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
+import { CENTER, drawSprite, FEET, type Material, type SpritePart } from "../world/sprite";
 import type { Hazard } from "./bodies";
 import type { Boss } from "./bosses";
 import type { Power } from "./course";
 import type { Guest, Happening } from "./happenings";
 import { paintHazard } from "./hazards";
-import { drawGuest, token } from "./signs";
+import { drawGuest, legend, token } from "./signs";
 import { feather } from "../world/feather";
 
 /** What stands beside a message, drawn like everything on the way. */
@@ -16,7 +16,8 @@ export type Icon =
   | { kind: "spell"; spell: Happening }
   | { kind: "guest"; guest: Guest }
   | { kind: "boss"; boss: Boss }
-  | { kind: "feather" }
+  | { kind: "feather"; material?: Material }
+  | { kind: "legend" }
   | { kind: "egg" }
   /** Pyro at an AGE from 0 to 1. */
   | { kind: "pyro"; age: number };
@@ -87,7 +88,9 @@ export function paintIcon(canvas: HTMLCanvasElement, icon: Icon) {
     case "pyro":
       return drawRaptor(context, MIDDLE + 2, ICON - 4, 0.3, { age: icon.age, stride: 0 });
     case "feather":
-      return draw(feather(), 1.3);
+      return draw(feather(icon.material), 1.3);
+    case "legend":
+      return draw(legend(), 1.3);
     case "egg":
       return draw(egg(), 1.25, ICON - 4);
     case "spell": {

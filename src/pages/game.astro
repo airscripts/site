@@ -6,7 +6,7 @@ import "../styles/game.css";
 import Base from "../layouts/Base.astro";
 import { site } from "../data/site";
 import { POWER_NAMES } from "../game/powers";
-import { SUPPLIES, UPGRADES } from "../game/shop";
+import { PLUMAGE_PRICES, SUPPLIES, UPGRADES } from "../game/shop";
 
 const SWITCHES = [
   { id: "sound", name: "Sound", text: "Everything you hear." },
@@ -14,6 +14,12 @@ const SWITCHES = [
   { id: "easy", name: "Easy Pace", text: "A fifth slower. Records count." },
   { id: "calm", name: "Less Motion", text: "The land stands still." },
 ];
+
+/** What one can buy for Legendary Feathers. */
+const COATS: Record<string, string> = {
+  obsidian: "Black as volcanic glass.",
+  aurora: "The colors of a polar night.",
+};
 
 /** It is no power, but one wants to read about it in the same place. */
 const WARM_EGG = {
@@ -148,8 +154,11 @@ const MOVES = [
           <button class="button" type="button" data-start="endless">
             Run
           </button>
+          <button class="button plain" type="button" data-open="story">
+            Story
+          </button>
           <button class="button plain" type="button" data-start="daily">
-            Daily Run
+            Daily
           </button>
         </p>
 
@@ -169,7 +178,7 @@ const MOVES = [
             Achievements
           </button>
           <button type="button" data-open="guide">
-            The Powers
+            Field Guide
           </button>
           <button type="button" data-open="settings">
             Settings
@@ -233,6 +242,13 @@ const MOVES = [
             Run Again
           </button>
           <button class="button plain" type="button" id="other"></button>
+          <button class="button plain comeback" type="button" id="comeback" hidden>
+            <canvas data-icon="legend"></canvas>
+            <span>
+              Come Back For <span id="comeback-price"></span>
+              <span class="hide" id="comeback-unit"></span>
+            </span>
+          </button>
         </p>
 
         <ul class="won" id="won" hidden></ul>
@@ -307,7 +323,7 @@ const MOVES = [
       </form>
       <h2 id="nest-title">The Nest</h2>
       <p class="purse">
-        <b id="purse">0</b> feathers to spend
+        <b id="purse">0</b> feathers and <b id="legends">0</b> legendary ones
       </p>
 
       <h3>To Keep</h3>
@@ -337,9 +353,22 @@ const MOVES = [
         ))}
       </ul>
 
+      <h3>For Legendary Feathers</h3>
+      <ul class="offers">
+        {Object.keys(PLUMAGE_PRICES).map((plumage) => (
+          <li>
+            <h4 class="coat" data-plumage={plumage}>
+              {plumage[0]!.toUpperCase() + plumage.slice(1)}
+            </h4>
+            <p>{COATS[plumage]}</p>
+            <button class="price" type="button" data-coat={plumage} />
+          </li>
+        ))}
+      </ul>
+
       <p class="fine">
-        Feathers come only from running, never from money. The Daily Run takes nothing along, so it
-        is the same for everybody.
+        A Legendary Feather also brings you back into a run. Feathers come only from running, never
+        from money. The Daily Run takes nothing along, so it is the same for everybody.
       </p>
       <p class="hide" role="status"></p>
     </dialog>
@@ -408,9 +437,21 @@ const MOVES = [
           <i></i>
         </button>
       </form>
-      <h2 id="guide-title">The Powers</h2>
+      <h2 id="guide-title">Field Guide</h2>
 
-      <dl class="legend">
+      <fieldset class="choice">
+        <legend class="hide">What to look up</legend>
+        <label>
+          <input type="radio" name="page" value="creatures" checked /> Animals
+        </label>
+        <label>
+          <input type="radio" name="page" value="powers-page" /> Powers
+        </label>
+      </fieldset>
+
+      <ul class="creatures" id="creatures"></ul>
+
+      <dl class="legend" id="powers-page" hidden>
         {Object.entries({ ...POWER_NAMES, warm: WARM_EGG }).map(([power, { name, text }]) => (
           <div>
             <canvas data-power={power}></canvas>
@@ -419,6 +460,18 @@ const MOVES = [
           </div>
         ))}
       </dl>
+    </dialog>
+
+    <dialog class="sheet" id="story" aria-labelledby="story-title">
+      <form method="dialog">
+        <button class="shut" aria-label="Close">
+          <i></i>
+          <i></i>
+        </button>
+      </form>
+      <h2 id="story-title">The Last Egg</h2>
+      <p>Bring the last egg home, before the sky falls. Beat each boss, or it comes back.</p>
+      <ol class="chapters" id="chapters"></ol>
     </dialog>
   </div>
 

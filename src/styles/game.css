@@ -172,6 +172,26 @@
   justify-content: center;
 }
 
+/* Three ways to run stand in one row, also on a phone. */
+#ready .actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.75rem), 1fr));
+  gap: 0.625rem;
+}
+
+#ready .actions .button {
+  padding-inline: 0.375rem;
+}
+
+.comeback {
+  grid-column: 1 / -1;
+  gap: 0.625rem;
+}
+
+.comeback canvas {
+  width: 36px;
+  height: 36px;
+}
+
 .game .button {
   cursor: pointer;
 }

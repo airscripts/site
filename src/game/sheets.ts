@@ -1,10 +1,15 @@
 import { PLUMAGE_NAMES } from "../world/raptor/skins";
 import { achievements, isUnlocked, sourceOf } from "./achievements";
 import { show } from "./page";
-import { bestOf, type Book, purseOf } from "./records";
+import { CREATURE_NAMES, CREATURES } from "./creatures";
+import { paintIcon } from "./icons";
+import { paintPortrait } from "./portraits";
+import { bestOf, type Book, legendsOf, purseOf } from "./records";
+import { CHAPTERS } from "./saga";
 import { board, rivals, rivalsOf } from "./rivals";
 import { paintTrophy, type Tier, TIERS } from "./trophies";
-import { priceOf, SUPPLIES, type Supply, type Upgrade, UPGRADES } from "./shop";
+import { PLUMAGE_PRICES, priceOf, SUPPLIES, type Supply, type Upgrade, UPGRADES } from "./shop";
+import { type ZoneName, ZONES } from "./zones";
 
 function element<Name extends keyof HTMLElementTagNameMap>(
   name: Name,
@@ -18,6 +23,10 @@ function element<Name extends keyof HTMLElementTagNameMap>(
 
   return made;
 }
+
+const titleOf = (name: string) => name[0]!.toUpperCase() + name.slice(1);
+
+const placeOf = (zone: ZoneName) => ZONES.find(({ name }) => name === zone)!.title;
 
 export function showBoard(list: HTMLElement, book: Book, day?: string) {
   const own = day === undefined ? book.scores : book.daily.scores;
@@ -66,9 +75,17 @@ function duration(seconds: number) {
   return hours > 0 ? `${show(hours)} h ${minutes % 60} min` : `${minutes} min`;
 }
 
+/** How far somebody is in the story, in a few words. */
+function storyOf({ chapter, finished, best }: Book["story"]) {
+  if (finished === 0) return `${chapter} of ${CHAPTERS.length}`;
+  if (best === 0) return "Finished";
+
+  return `${Math.floor(best / 60)}:${String(best % 60).padStart(2, "0")}`;
+}
+
 /** Everything the runs of BOOK add up to. */
 export function showStats(sheet: HTMLElement, book: Book) {
-  const { runs, meters, feathers, multiplier, streak, totals } = book;
+  const { runs, meters, feathers, legends, multiplier, streak, story, totals } = book;
 
   showBests(sheet.querySelector(".bests")!, book);
 
@@ -78,11 +95,13 @@ export function showStats(sheet: HTMLElement, book: Book) {
     ["Farthest", `${show(meters)} m`],
     ["Total Distance", `${show(totals.meters)} m`],
     ["Feathers", show(feathers)],
+    ["Legendary Feathers", show(legends)],
     ["Best Combo", `x${multiplier}`],
     ["Close Calls", show(totals.nears)],
     ["Smashed", show(totals.smashed)],
     ["Bosses Beaten", show(totals.victories)],
     ["Eggs Hatched", show(totals.hatched)],
+    [story.best > 0 ? "Fastest Story" : "Story", storyOf(story)],
     ["Daily Streak", `${show(streak)} ${streak === 1 ? "day" : "days"}`],
     ["Achievements", `${book.achievements.length} of ${achievements.length}`],
   ] as const;
@@ -165,33 +184,44 @@ export function showPlumages(box: HTMLElement, hint: HTMLElement, book: Book) {
     input.checked = book.plumage === plumage;
     input.disabled = !isOpen;
     label.dataset.plumage = plumage;
-    label.append(input, plumage[0]!.toUpperCase() + plumage.slice(1));
+    label.append(input, titleOf(plumage));
 
     return label;
   });
 
   box.replaceChildren(...choices);
 
-  const next = PLUMAGE_NAMES.find((plumage) => !isUnlocked(plumage, book));
+  // What one can win comes before what one can buy.
+  const missing = PLUMAGE_NAMES.filter((plumage) => !isUnlocked(plumage, book));
+  const next = missing.find((plumage) => sourceOf(plumage)) ?? missing[0];
   const source = next && sourceOf(next);
 
-  hint.textContent = source ? `Next: ${source.name}. ${source.text}` : "You have them all.";
+  hint.textContent = source
+    ? `Next: ${source.name}. ${source.text}`
+    : next
+      ? "The Nest has the others."
+      : "You have them all.";
 }
 
 /** Brings what the shop shows up to date: the feathers one has, and what each thing costs now. */
 export function showShop(sheet: HTMLElement, book: Book) {
   const purse = purseOf(book);
 
+  const legends = legendsOf(book);
+
   sheet.querySelector("#purse")!.textContent = show(purse);
+  sheet.querySelector("#legends")!.textContent = show(legends);
 
   const label = (
     button: HTMLButtonElement,
     name: string,
     price: number | undefined,
     done: string,
+    isLegendary = false,
   ) => {
-    const isDear = price !== undefined && price > purse;
-    const words = price === undefined ? done : `${show(price)} feathers`;
+    const isDear = price !== undefined && price > (isLegendary ? legends : purse);
+    const unit = isLegendary ? "legendary" : "feathers";
+    const words = price === undefined ? done : `${show(price)} ${unit}`;
 
     button.textContent = words;
     button.setAttribute(
@@ -224,4 +254,62 @@ export function showShop(sheet: HTMLElement, book: Book) {
       "Packed",
     );
   }
+
+  for (const button of sheet.querySelectorAll<HTMLButtonElement>("[data-coat]")) {
+    const plumage = PLUMAGE_NAMES.find((name) => name === button.dataset.coat)!;
+    const price = book.owned.includes(plumage) ? undefined : PLUMAGE_PRICES[plumage];
+
+    label(button, titleOf(plumage), price, "Yours", true);
+  }
+}
+
+/** The chapters to begin with. Those one has not reached keep their secret. */
+export function showChapters(list: HTMLElement, { story }: Book) {
+  const lines = CHAPTERS.map(({ title, boss, zone }, index) => {
+    const isOpen = index <= story.chapter;
+    const line = element("li");
+    const button = element("button");
+    const face = element("canvas");
+    const words = element("span");
+
+    paintIcon(face, { kind: "boss", boss });
+    button.type = "button";
+    button.dataset.chapter = String(index);
+    button.disabled = !isOpen;
+    words.append(
+      element("b", isOpen ? title : "???"),
+      element("small", isOpen ? placeOf(zone) : "Not there yet"),
+    );
+    button.append(face, words);
+    button.classList.toggle("done", index < story.chapter);
+    if (index < story.chapter) words.append(element("span", " Done.", "hide"));
+    line.append(button);
+
+    return line;
+  });
+
+  list.replaceChildren(...lines);
+}
+
+/** Every animal, and for those one has not met only the outline. */
+export function showCreatures(list: HTMLElement, { seen }: Book) {
+  const lines = CREATURE_NAMES.map((creature) => {
+    const { name, kind, text } = CREATURES[creature];
+    const times = creature === "pyro" ? 1 : (seen[creature] ?? 0);
+    const line = element("li", "", times > 0 ? "met" : "");
+    const portrait = element("canvas");
+    const met = times > 1 ? `Met ${show(times)} times.` : "Met once.";
+
+    paintPortrait(portrait, creature);
+    line.append(portrait, element("h4", times > 0 ? name : "???"));
+
+    if (times > 0) {
+      line.append(element("small", kind), element("p", text));
+      if (creature !== "pyro") line.append(element("p", met, "times"));
+    } else line.append(element("p", "Not met yet."));
+
+    return line;
+  });
+
+  list.replaceChildren(...lines);
 }

@@ -1,3 +1,4 @@
+import { feather } from "../world/feather";
 import { oval, polygon, rounded, tube } from "../world/shapes";
 import { drawPtero } from "../world/beasts";
 import { CENTER, drawSprite, FEET, type SpritePart } from "../world/sprite";
@@ -6,6 +7,81 @@ import type { Guest } from "./happenings";
 
 const X = CENTER;
 const Y = FEET;
+
+/** How large the Legendary Feather is, compared with the others. */
+export const LEGEND_SIZE = 1.9;
+
+/** The feather that one finds now and then: it shines like nothing else on the way. */
+export const legend = (): SpritePart[] => [
+  ...feather("platinum"),
+  ...[
+    [X - 12, Y - 18, 2],
+    [X + 12, Y - 7, 2.4],
+    [X - 9, Y - 2, 1.6],
+  ].map(([x, y, size], index): SpritePart => ({
+    material: "white",
+    group: `spark ${index}`,
+    shape: polygon([
+      [x!, y! - size! * 1.6],
+      [x! + size! * 0.5, y! - size! * 0.5],
+      [x! + size! * 1.6, y!],
+      [x! + size! * 0.5, y! + size! * 0.5],
+      [x!, y! + size! * 1.6],
+      [x! - size! * 0.5, y! + size! * 0.5],
+      [x! - size! * 1.6, y!],
+      [x! - size! * 0.5, y! - size! * 0.5],
+    ]),
+  })),
+];
+
+export const DOOM_FRAMES = 4;
+
+/** The meteor that ends an age. Its tail points back to where it came from. */
+export function doom(turn: number): SpritePart[] {
+  const lick = Math.sin((turn / DOOM_FRAMES) * Math.PI * 2) * 2;
+
+  /** A tongue of its tail, so LONG and so WIDE at the rock. */
+  const tongue = (long: number, wide: number, bend: number) =>
+    polygon([
+      [X - wide, Y - 12 - wide * 0.3],
+      [X + long * 0.45 - wide * 0.4 + bend, Y - 12 - long * 0.55 - wide * 0.5],
+      [X + long, Y - 12 - long],
+      [X + long * 0.55 + wide * 0.4 - bend, Y - 12 - long * 0.4 + wide * 0.4],
+      [X + wide * 0.3, Y - 12 + wide],
+    ]);
+
+  return [
+    { material: "fire", group: "tail", shape: tongue(42, 11, lick) },
+    { material: "gold", group: "tail", within: true, shape: tongue(31, 8, -lick) },
+    { material: "white", group: "tail", within: true, shape: tongue(19, 5, lick) },
+    { material: "stone", group: "rock", shape: oval(X - 3, Y - 9, 10, 9.5) },
+    {
+      material: "fire",
+      group: "rock",
+      within: true,
+      shape: tube([
+        [X - 10, Y - 10, 1.2],
+        [X - 5, Y - 6, 1.4],
+        [X - 2, Y - 2, 1],
+      ]),
+    },
+    { material: "gold", group: "rock", within: true, shape: oval(X - 1, Y - 13, 2.4, 1.6) },
+  ];
+}
+
+export const MOUND_FRAMES = 4;
+
+/** The earth that somebody below pushes up, with clods that jump. */
+export const mound = (turn: number): SpritePart[] => [
+  ...[-22, -4, 15].map((x, index): SpritePart => ({
+    material: "twig",
+    group: `clod ${index}`,
+    shape: oval(X + x, Y - 13 - ((turn + index) % MOUND_FRAMES) * 2.5, 2.6, 2.2),
+  })),
+  { material: "twig", group: "tail", shape: oval(X - 30, Y - 1, 14, 5) },
+  { material: "twig", group: "back", shape: oval(X - 14, Y - 1, 18, 9) },
+  { material: "twig", group: "mound", shape: oval(X + 8, Y - 1, 22, 13) },
+];
 
 /** How many pictures the ember has. */
 export const EMBER_FRAMES = 6;
@@ -196,7 +272,7 @@ export function token(power: Power): SpritePart[] {
           [X - 7.5, y - 6],
           [X - 3, y - 3],
         ]),
-        "white",
+        "wing",
         "left",
       ),
       sign(
@@ -206,7 +282,7 @@ export function token(power: Power): SpritePart[] {
           [X + 7.5, y - 6],
           [X + 3, y - 3],
         ]),
-        "white",
+        "wing",
         "right",
       ),
     ],

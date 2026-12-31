@@ -5,9 +5,11 @@ import { type Boss, BOSSES } from "./bosses";
 import {
   bestOf,
   type Book,
+  buyPlumage,
   buySupply,
   buyUpgrade,
   emptyBook,
+  legendsOf,
   parseBook,
   purseOf,
   turnTo,
@@ -19,6 +21,15 @@ import { Run } from "./run";
 
 function finished(values: Partial<Run>): Run {
   return Object.assign(new Run(1), { over: true, ...values });
+}
+
+/** A run through the story from CHAPTER on that ended with VALUES, also those a run works out. */
+function part(chapter: number, values: Partial<Run>): Run {
+  const run = new Run(1, undefined, chapter);
+
+  for (const [name, value] of Object.entries(values)) Object.defineProperty(run, name, { value });
+
+  return run;
 }
 
 describe("the book", () => {
@@ -43,6 +54,11 @@ describe("the book", () => {
         beaten: ["rex"],
         victories: 4,
       },
+      legends: 9,
+      legendsSpent: 4,
+      owned: ["obsidian"],
+      story: { chapter: 6, finished: 2, best: 311 },
+      seen: { ptera: 3, golden: 1 },
     };
 
     expect(parseBook(JSON.stringify(book))).toEqual(book);
@@ -64,6 +80,11 @@ describe("the book", () => {
       levels: { luck: 99, dash: -1, other: 4 },
       supplies: { egg: "yes" },
       totals: { ends: [3, "log"], laps: "many" },
+      legends: 2,
+      legendsSpent: 5,
+      owned: ["obsidian", "ember", "gold"],
+      story: { chapter: 40, finished: "yes" },
+      seen: { ptera: 2, unicorn: 7, rex: -1 },
     });
 
     expect(parseBook(text)).toEqual({
@@ -74,7 +95,60 @@ describe("the book", () => {
       spent: 12,
       levels: { ...emptyBook().levels, luck: 3 },
       totals: { ...emptyBook().totals, ends: ["log"] },
+      legends: 2,
+      legendsSpent: 2,
+      owned: ["obsidian"],
+      story: { chapter: 6, finished: 0, best: 0 },
+      seen: { ptera: 2 },
     });
+  });
+
+  it("keeps the story apart from every score", () => {
+    const run = part(2, { reached: 3, score: 9_999 });
+    const book = write(emptyBook(), run);
+
+    expect(book).toMatchObject({ runs: 1, scores: [], daily: { best: 0 }, streak: 0 });
+    expect(book.story).toEqual({ chapter: 3, finished: 0, best: 0 });
+
+    // An earlier chapter takes nothing back.
+    const earlier = part(0, { reached: 1 });
+
+    expect(write(book, earlier).story.chapter).toBe(3);
+  });
+
+  it("times only a story that was told from its start", () => {
+    const home = (chapter: number, seconds: number) =>
+      part(chapter, { isHome: true, reached: 6, seconds });
+
+    const late = write(emptyBook(), home(4, 90));
+
+    expect(late.story).toEqual({ chapter: 6, finished: 1, best: 0 });
+
+    const whole = write(late, home(0, 400.2));
+
+    expect(whole.story).toEqual({ chapter: 6, finished: 2, best: 401 });
+    expect(write(whole, home(0, 500)).story.best).toBe(401);
+    expect(write(whole, home(0, 350)).story.best).toBe(350);
+  });
+
+  it("counts the animals one meets", () => {
+    const run = finished({ seen: new Map([["ptera", 2]]) });
+
+    expect(write(write(emptyBook(), run), run).seen).toEqual({ ptera: 4 });
+  });
+
+  it("sells a plumage for Legendary Feathers, once", () => {
+    const book = { ...emptyBook(), legends: 4 };
+
+    expect(buyPlumage(book, "aurora")).toBe(book);
+    expect(buyPlumage(book, "ember")).toBe(book);
+
+    const bought = buyPlumage(book, "obsidian");
+
+    expect(bought).toMatchObject({ owned: ["obsidian"], plumage: "obsidian", legendsSpent: 3 });
+    expect(legendsOf(bought)).toBe(1);
+    expect(isUnlocked("obsidian", bought)).toBe(true);
+    expect(buyPlumage({ ...bought, legends: 40 }, "obsidian").legendsSpent).toBe(3);
   });
 
   it("adds up a run", () => {

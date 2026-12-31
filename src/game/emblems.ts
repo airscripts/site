@@ -54,9 +54,14 @@ const flame = (x: number, y: number, size: number, group: string): SpritePart[] 
   on("gold", group, dot(x, y + 4 * size, 4 * size, 4.6 * size)),
 ];
 
-const feather = (x: number, lean: number, group: string): SpritePart[] => [
+const feather = (
+  x: number,
+  lean: number,
+  group: string,
+  material: Material = "body",
+): SpritePart[] => [
   part(
-    "body",
+    material,
     group,
     mass([x - 3, 8], [x - 4 + lean, -2], [x + lean, -10], [x + 4 + lean, -2], [x + 3, 8]),
   ),
@@ -139,6 +144,21 @@ export const EMBLEMS = {
     part("dark", "left eye", dot(-2.4, -0.6, 0.9, 1.3)),
     part("dark", "right eye", dot(2.4, -0.6, 0.9, 1.3)),
     part("dark", "smile", line([-2.4, 2.6, 0.6], [0, 3.6, 0.6], [2.4, 2.6, 0.6])),
+  ],
+  // Hills with the sun between them.
+  valley: () => [
+    part("gold", "sun", dot(1, -3, 6)),
+    part("leaf", "far", mass([-13, 9], [-9, -2], [-4, -3], [2, 9])),
+    part("leaf", "near", mass([-3, 9], [4, 1], [9, -1], [13, 9])),
+    part("twig", "ground", edge([-12, 7], [12, 7], [10, 10], [-10, 10])),
+  ],
+  quill: () => feather(0, 2, "feather", "platinum"),
+  book: () => [
+    part("twig", "cover", edge([-12, -7], [12, -7], [12, 9], [-12, 9])),
+    part("white", "left", edge([-10, -9], [-0.6, -6.5], [-0.6, 7], [-10, 5])),
+    part("white", "right", edge([10, -9], [0.6, -6.5], [0.6, 7], [10, 5])),
+    part("dark", "mark", line([-7, -4, 0.7], [-4, -3.2, 0.7])),
+    part("body", "print", dot(5, -1, 2.4, 2.8)),
   ],
   feather: () => feather(0, 2, "feather"),
   feathers: () => [

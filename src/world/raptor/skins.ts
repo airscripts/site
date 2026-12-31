@@ -43,6 +43,17 @@ const PLUMAGES = {
     violet: ["#ffb3d3", "#ff5c9f", "#d23683", "#96246f", "#641a55", "#2f0b30"],
     gold: ["#ffffff", "#ffffff", "#ffe9f3", "#f7b8d5", "#c97fae", "#4a2410"],
   },
+  obsidian: {
+    pink: ["#a7f3ff", "#4a4f7d", "#2f315a", "#212245", "#161733", "#080818"],
+    cream: ["#ffffff", "#c9d3f2", "#9aa6d2", "#6b75a8", "#474e7c", "#080818"],
+    violet: ["#8be9ff", "#2f3b66", "#1f274b", "#161b38", "#0e1127", "#050510"],
+    gold: ["#ffffff", "#9ff6ff", "#3fd6f0", "#1f9fc4", "#1a6d92", "#080818"],
+  },
+  aurora: {
+    pink: ["#e6fff2", "#86f0c4", "#3fd0a6", "#2599a0", "#23648a", "#0c2348"],
+    violet: ["#f3c6ff", "#c67af0", "#9950d6", "#7035ae", "#4a2482", "#1c0c42"],
+    gold: ["#ffffff", "#ffd6f2", "#ff9fdc", "#d468c8", "#9145a8", "#0c2348"],
+  },
 } as const satisfies Record<string, Coat>;
 
 export type Plumage = keyof typeof PLUMAGES;

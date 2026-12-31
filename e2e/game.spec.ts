@@ -145,11 +145,81 @@ test("the best scores of both runs stand apart, and the stats add up the rest", 
 
   await expect(stats).toContainText("1,800");
   await expect(stats).toContainText("1 h 6 min");
-  await expect(stats.locator(".stats div")).toHaveCount(12);
+  await expect(stats.locator(".stats div")).toHaveCount(14);
   await page.keyboard.press("Escape");
+});
 
-  await page.getByRole("button", { name: "The Powers" }).click();
-  await expect(page.getByRole("dialog", { name: "The Powers" })).toContainText("Golden Touch");
+test("the field guide shows whom one met, and keeps the others secret", async ({ page }) => {
+  await remember(page, { ...BOOK, seen: { ptera: 3 } });
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Field Guide" }).click();
+
+  const guide = page.getByRole("dialog", { name: "Field Guide" });
+
+  await expect(guide.locator("#creatures li")).toHaveCount(12);
+  await expect(guide.locator(".met")).toContainText(["Queen Ptera", "Pyro"]);
+  await expect(guide).toContainText("Met 3 times.");
+  await expect(guide).not.toContainText("Tyrannosaurus");
+
+  await guide.getByLabel("Powers").check();
+  await expect(guide).toContainText("Golden Touch");
+  await expect(guide.locator("#creatures")).toBeHidden();
+});
+
+test("the story goes on from the chapter one reached", async ({ page }) => {
+  await remember(page, { ...BOOK, story: { chapter: 2, finished: 0, best: 0 } });
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Story", exact: true }).click();
+
+  const story = page.getByRole("dialog", { name: "The Last Egg" });
+
+  await expect(story.locator("button:enabled[data-chapter]")).toHaveCount(3);
+  await expect(story.getByRole("button", { name: /Bones In The Sand/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#hud")).toContainText("3/6");
+
+  await lose(page);
+  await expect(page.locator("#result")).toHaveText("3/6");
+  await expect(page.getByRole("button", { name: "Try Again" })).toBeFocused();
+  expect(await saved(page)).toMatchObject({ runs: 5, scores: [2100, 700], story: { chapter: 2 } });
+
+  await page.getByRole("button", { name: "Chapters" }).click();
+  await expect(story).toBeVisible();
+});
+
+test("a Legendary Feather brings one back into the same run", async ({ page }) => {
+  await remember(page, { ...BOOK, legends: 1 });
+  await page.goto("/game/");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await lose(page);
+  expect(await saved(page)).toMatchObject({ runs: 5, legendsSpent: 0 });
+
+  const comeback = page.getByRole("button", { name: "Come Back For 1 Legendary Feather" });
+
+  await comeback.click();
+  await expect(page.locator("#status")).toHaveText("Back again. Run!");
+  await expect(page.locator("#hud")).toBeVisible();
+  expect(await saved(page)).toMatchObject({ runs: 4, legendsSpent: 1 });
+
+  // It was the last one, and both halves are one run.
+  await lose(page);
+  await expect(comeback).toBeHidden();
+  expect(await saved(page)).toMatchObject({ runs: 5, legendsSpent: 1 });
+});
+
+test("a plumage is bought and worn, and that ends the run before", async ({ page }) => {
+  await remember(page, { ...BOOK, legends: 5 });
+  await page.goto("/game/");
+  await page.keyboard.press("Space");
+  await lose(page);
+  await expect(page.locator("#comeback")).toBeVisible();
+
+  await page.locator('#over [data-open="nest"]').click();
+  await page.getByRole("button", { name: /Obsidian/ }).click();
+  await expect(page.locator("#legends")).toHaveText("2");
+  expect(await saved(page)).toMatchObject({ plumage: "obsidian", owned: ["obsidian"] });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#comeback")).toBeHidden();
 });
 
 test("new feathers can be worn only once they are won", async ({ page }) => {
@@ -310,7 +380,16 @@ test("nothing is cut off, however small the screen or large the text", async ({ 
     await page.goto("/game/");
     await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text);
 
-    for (const name of ["", "nest", "leaderboard", "stats", "awards", "settings", "guide"]) {
+    for (const name of [
+      "",
+      "nest",
+      "leaderboard",
+      "stats",
+      "awards",
+      "settings",
+      "guide",
+      "story",
+    ]) {
       if (name) await page.locator(`#ready [data-open="${name}"]`).click();
 
       const wide = await page.evaluate((id) => {

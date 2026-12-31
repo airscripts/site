@@ -5,11 +5,14 @@ import { BOSSES } from "./bosses";
 import { POWERS } from "./course";
 import { GUESTS, HAPPENINGS } from "./happenings";
 import { dayOf } from "./random";
+import { type Creature, CREATURE_NAMES } from "./creatures";
 import type { Run } from "./run";
+import { CHAPTERS } from "./saga";
 import {
   emptyKit,
   type Kit,
   type Levels,
+  PLUMAGE_PRICES,
   priceOf,
   type Supplies,
   SUPPLIES,
@@ -53,6 +56,14 @@ interface Totals {
   victories: number;
 }
 
+interface Story {
+  /** The furthest chapter one may begin with, or the number of chapters after the end. */
+  chapter: number;
+  finished: number;
+  /** The fewest seconds from the first chapter to the end in one run, or 0. */
+  best: number;
+}
+
 /** Everything the game remembers. It never leaves the browser. */
 export interface Book extends Settings, Kit {
   runs: number;
@@ -68,6 +79,13 @@ export interface Book extends Settings, Kit {
   achievements: string[];
   /** Feathers left in the shop. */
   spent: number;
+  /** Legendary Feathers found, those of them that are gone, and the plumages they bought. */
+  legends: number;
+  legendsSpent: number;
+  owned: Plumage[];
+  story: Story;
+  /** How often Pyro met each animal. */
+  seen: Partial<Record<Creature, number>>;
   totals: Totals;
 }
 
@@ -85,6 +103,11 @@ export const emptyBook = (): Book => ({
   streak: 0,
   achievements: [],
   spent: 0,
+  legends: 0,
+  legendsSpent: 0,
+  owned: [],
+  story: { chapter: 0, finished: 0, best: 0 },
+  seen: {},
   totals: {
     meters: 0,
     seconds: 0,
@@ -142,6 +165,24 @@ function totalsIn(value: unknown, farthest: number): Totals {
     beaten: those(saved.beaten, Object.keys(BOSSES)),
     victories: count(saved.victories),
   };
+}
+
+function storyIn(value: unknown): Story {
+  const saved = isObject(value) ? value : {};
+
+  return {
+    chapter: Math.min(count(saved.chapter), CHAPTERS.length),
+    finished: count(saved.finished),
+    best: count(saved.best),
+  };
+}
+
+function seenIn(value: unknown): Book["seen"] {
+  const saved = isObject(value) ? value : {};
+
+  return Object.fromEntries(
+    CREATURE_NAMES.map((name) => [name, count(saved[name])]).filter(([, times]) => times !== 0),
+  );
 }
 
 function levelsIn(value: unknown): Levels {
@@ -204,6 +245,11 @@ export function bookIn(saved: unknown): Book {
       achievements.map(({ id }) => id),
     ),
     spent: Math.min(count(saved.spent), count(saved.feathers)),
+    legends: count(saved.legends),
+    legendsSpent: Math.min(count(saved.legendsSpent), count(saved.legends)),
+    owned: those(saved.owned, Object.keys(PLUMAGE_PRICES)) as Plumage[],
+    story: storyIn(saved.story),
+    seen: seenIn(saved.seen),
     totals: totalsIn(saved.totals, count(saved.meters)),
     levels: levelsIn(saved.levels),
     supplies: suppliesIn(saved.supplies),
@@ -261,6 +307,23 @@ export const bestOf = (book: Book, isDaily: boolean) =>
 /** The feathers one can spend. */
 export const purseOf = (book: Book) => book.feathers - book.spent;
 
+/** The Legendary Feathers one still has. */
+export const legendsOf = (book: Book) => book.legends - book.legendsSpent;
+
+/** BOOK after buying PLUMAGE, or the same book when it is too dear or bought already. */
+export function buyPlumage(book: Book, plumage: Plumage): Book {
+  const price = PLUMAGE_PRICES[plumage];
+
+  if (price === undefined || price > legendsOf(book) || book.owned.includes(plumage)) return book;
+
+  return {
+    ...book,
+    owned: [...book.owned, plumage],
+    plumage,
+    legendsSpent: book.legendsSpent + price,
+  };
+}
+
 /** BOOK after buying the next step of NAME, or the same book when it is too dear or complete. */
 export function buyUpgrade(book: Book, name: Upgrade): Book {
   const price = priceOf(name, book.levels);
@@ -288,6 +351,27 @@ export function buySupply(book: Book, name: Supply): Book {
 /** BOOK after an Endless Run took along what was packed. */
 export const unpack = (book: Book): Book => ({ ...book, supplies: emptyKit().supplies });
 
+/** What STORY says after RUN told a part of it. */
+function tell(story: Story, run: Run): Story {
+  const { chapter, finished, best } = story;
+  const isWhole = run.isHome && run.chapter === 0;
+  const seconds = Math.ceil(run.seconds);
+
+  return {
+    chapter: Math.max(chapter, run.reached ?? 0),
+    finished: sum(finished, run.isHome ? 1 : 0),
+    best: isWhole ? Math.min(best || Infinity, seconds) : best,
+  };
+}
+
+const meet = (seen: Book["seen"], run: Run): Book["seen"] => {
+  const next = { ...seen };
+
+  for (const [name, times] of run.seen) next[name] = sum(next[name] ?? 0, times);
+
+  return next;
+};
+
 /** BOOK after RUN, which was the one of DAY when that is given. */
 export function write(book: Book, run: Run, day?: string): Book {
   const next: Book = {
@@ -295,9 +379,13 @@ export function write(book: Book, run: Run, day?: string): Book {
     feathers: sum(book.feathers, run.feathers),
     meters: Math.max(book.meters, run.meters),
     multiplier: Math.max(book.multiplier, run.bestMultiplier),
+    legends: sum(book.legends, run.legends),
+    seen: meet(book.seen, run),
   };
 
-  if (day === undefined) {
+  // The three ways to run are never compared.
+  if (run.chapter !== undefined) next.story = tell(book.story, run);
+  else if (day === undefined) {
     next.scores = keepBest([...book.scores, run.score]);
   } else {
     const isFirst = book.daily.day !== day;
@@ -313,7 +401,7 @@ export function write(book: Book, run: Run, day?: string): Book {
   }
 
   // What this run adds to the sums is counted by the achievements themselves.
-  const met = earned(run, { ...next, feathers: book.feathers });
+  const met = earned(run, { ...next, feathers: book.feathers, seen: book.seen });
 
   next.runs = sum(book.runs, 1);
   next.totals = addUp(book.totals, run);
