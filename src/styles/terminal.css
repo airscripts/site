@@ -219,9 +219,10 @@ button.row:hover {
 }
 
 .dock form i {
-  border: 9px solid transparent;
-  border-right: 0;
-  border-left: 14px solid #1d1238;
+  width: 14px;
+  height: 18px;
+  background: #1d1238;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -253,4 +254,15 @@ button.row:hover {
 .found {
   color: var(--row);
   font: 700 0.8125rem/1.55 var(--font-mono);
+}
+
+/* A phone on its side with its keyboard open: only the answer and the field have room. */
+@container terminal (max-height: 12rem) {
+  .suggestions {
+    display: none;
+  }
+
+  .dock form {
+    margin-top: 0.75rem;
+  }
 }

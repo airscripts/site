@@ -7,7 +7,7 @@ import type { Post } from "../lib/posts";
 import { slug } from "../lib/slug";
 import type { Riddles } from "./riddles";
 import { search } from "./search";
-import { secret, SECRET_COUNT } from "./secrets";
+import { nameOf, secret, SECRET_COUNT } from "./secrets";
 
 /** A line of a list. With an address or a command it can be opened. */
 export interface Row {
@@ -245,7 +245,14 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
 
 /** What the terminal says to TEXT. POSTS are the ones it lists, and RIDDLES lead to its secrets. */
 export function answer(text: string, posts: readonly Post[], riddles?: Riddles): Answer {
-  return riddles?.answer(bare(text.trim().toLowerCase())) ?? reply(text, posts);
+  const words = bare(text.trim().toLowerCase());
+  const [first = "", ...rest] = words.split(/\s+/);
+
+  // What follows a command belongs to it, so "grep hint" asks for no hint.
+  const isCommand =
+    rest.length > 0 && (Object.hasOwn(commands, first) || nameOf(first) !== undefined);
+
+  return (isCommand ? undefined : riddles?.answer(words)) ?? reply(text, posts);
 }
 
 /** WORD without the marks at its end. A mark that stands alone is a word. */

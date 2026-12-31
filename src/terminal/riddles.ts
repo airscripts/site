@@ -4,8 +4,11 @@ import { nameOf, riddleOf, secret, SECRET_COUNT, SECRET_NAMES } from "./secrets"
 /** What asks for a riddle, also in a whole sentence. */
 const ASKS = /\briddles?\b|^(another( one)?|secrets?)$/;
 
-/** The longest guess, so that a real question gets a real answer. */
-const GUESS = 3;
+/** What may stand before a guess: "a turtle" is as right as "turtle". */
+const LEAD = /^((it is|it's|is it) )?((a|an|the) )?/;
+
+/** The longest request for a riddle or a hint, so that a real question gets a real answer. */
+const REQUEST = 5;
 
 const say = (text: string, next: readonly string[]): Answer => ({ parts: [text], next });
 
@@ -18,8 +21,10 @@ export class Riddles {
 
   /** What the game says to TEXT, or nothing when that is not about it. */
   answer(text: string): Answer | undefined {
-    if (/\bhints?\b/.test(text)) return this.hint();
-    if (ASKS.test(text)) return this.ask();
+    if (text.split(/\s+/).length <= REQUEST) {
+      if (/\bhints?\b/.test(text)) return this.hint();
+      if (ASKS.test(text)) return this.ask();
+    }
 
     return this.guess(text);
   }
@@ -59,14 +64,9 @@ export class Riddles {
     return say(`It starts with "${first}" and is ${length} characters long.`, ["another", "help"]);
   }
 
-  /** "A turtle" is as right as "turtle". */
   private guess(text: string): Answer | undefined {
-    const words = text.split(/\s+/).map(nameOf);
     const { asked } = this;
 
-    // A line that begins with the word is the command itself, with all that belongs to it.
-    if (!asked || words[0] === asked) return undefined;
-
-    return words.length <= GUESS && words.includes(asked) ? secret(asked, "", false) : undefined;
+    return asked && nameOf(text.replace(LEAD, "")) === asked ? secret(asked, "", false) : undefined;
   }
 }

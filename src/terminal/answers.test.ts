@@ -89,8 +89,19 @@ describe("the riddles", () => {
   });
 
   test("a command stays a command while its own riddle is open", () => {
-    for (const line of ["git blame", "cowsay hello", "make sandwich", "make a game"]) {
-      const { say } = playWith(SECRET_NAMES.filter((name) => !line.startsWith(name)));
+    const lines = {
+      git: ["git blame", "grep git", "open git"],
+      cowsay: ["cowsay hello", "cowsay hint"],
+      make: ["make sandwich", "make a game"],
+      coffee: ["blog about coffee", "grep riddle", "can you give me a hint about your prices"],
+    };
+
+    for (const [open, line] of Object.entries(lines).flatMap(([name, all]) =>
+      all.map((line) => [name, line] as const),
+    )) {
+      expect(SECRET_NAMES).toContain(open);
+
+      const { say } = playWith(SECRET_NAMES.filter((name) => name !== open));
 
       say("riddle");
       expect(say(line), line).toEqual(ask(line));

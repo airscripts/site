@@ -158,3 +158,18 @@ test("less motion during a sunset ends it at once", async ({ page }) => {
     .poll(() => page.evaluate(() => document.documentElement.dataset.theme), { timeout: 1500 })
     .toBe("night");
 });
+
+test("signs stay visible in the colors that somebody forces", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("/");
+
+  const [sign, ground] = await page
+    .locator("#burger")
+    .evaluate((button) => [
+      getComputedStyle(button.querySelector("i")!).backgroundColor,
+      getComputedStyle(document.body).backgroundColor,
+    ]);
+
+  expect(sign).not.toBe(ground);
+});

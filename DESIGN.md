@@ -115,20 +115,20 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   as many feathers as the one before and leaves less time, so no run goes on from egg to egg.
   It works in the Daily Run too, because everybody has to earn it there.
 - **Powers:** thirteen, and each changes how one plays: a ride on a ptero, a giant that shakes the
-  ground, chicks that run along, wings of its own, a way through the ground. A new one needs its rule in `run.ts`, a sign in `signs.ts`, and a text in
-  `powers.ts`.
+  ground, chicks that run along, wings of its own, a way through the ground. A new one needs its rule
+  in `run.ts`, a sign in `signs.ts`, and a text in `powers.ts`.
 - **Egg Shield:** a shell that follows the outline of Pyro in every pose (`shell.ts`) and a piece on
   the head. Nothing ever covers the face.
 - **Messages:** simple first. What just happened stands small in the top left corner, as a drawing and
-  a title, with a second line only when it says what to do or what it is worth. The score stands on
-  the left, with the chase of the next rival below it, or the boss during a fight. Feathers, the egg,
-  and Pause stand on the right. Nothing is said in two places. Nothing covers the middle while Pyro runs:
+  a title, with a second line only when it says what to do or what it is worth. The score stands on the
+  left, with the chase of the next rival below it, or the boss during a fight. Feathers, the egg, and
+  Pause stand on the right. Nothing is said in two places. Nothing covers the middle while Pyro runs:
   only the countdown and "Tap Or Hold!" may, because nothing moves then.
 - **Fair:** `bodies.ts` follows what is drawn, less a hair's breadth and what is thin. What looks like
   a hit is one. Change a picture and its body together. A robot in the tests must pass every course.
 - **Hard:** the run gets faster for 4,000 meters, obstacles come in groups, and some come closer.
-- **Seven lands:** each brings its colors (`moods.ts`), skyline (`hills.ts`), plants (`scenery.ts`), obstacles
-  (`zones.ts`), and tune (`tunes.ts`). A new land comes in from the right.
+- **Seven lands:** each brings its colors (`moods.ts`), skyline (`hills.ts`), plants (`scenery.ts`),
+  obstacles (`zones.ts`), and tune (`tunes.ts`). A new land comes in from the right.
 - **Events:** six kinds come over the land in turn, and rarely somebody visits. A glowing spot shows
   where a meteor will land.
 - **Growing:** Pyro begins as a hatchling and grows up on the way, in five steps to the Alpha
@@ -137,20 +137,21 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
   brings two paths of obstacles without a rest, written out for each boss in `bosses.ts`. Most of what
   lies on them is thrown, breathed, or stamped out of the ground by the boss, where one sees it
   (`foe.ts`). It gathers its strength for almost half a second first, which is the warning: a glow of
-  the right color in its mouth, or a leap before the ground breaks. Each of them has two or three things that no other one has (`attacks.ts`). Some fly
-  in a bow, and one has to stay on the ground for once. After a path
-  comes an opening with embers to jump for, and one more lies within the path. The first boss takes
-  nine embers of eighteen, and later ones up to thirteen. A power lies on the way only between the
-  rounds. The crag and the shock wave belong to bosses alone. A robot that goes for the embers must
-  win every fight. Bosses are drawn like Pyro, with one curve for a limb, light, and stripes, in
-  `src/world/beasts/`. Nothing covers an eye.
+  the right color in its mouth, or a leap before the ground breaks. Each of them has two or three
+  things that no other one has (`attacks.ts`). Some fly in a bow, and one has to stay on the ground for
+  once. After a path comes an opening with embers to jump for, and one more lies within the path. The
+  first boss takes nine embers of eighteen, and later ones up to thirteen. A power lies on the way only
+  between the rounds. The crag and the shock wave belong to bosses alone. A robot that goes for the
+  embers must win every fight. Bosses are drawn like Pyro, with one curve for a limb, light, and
+  stripes, in `src/world/beasts/`. Nothing covers an eye.
 - **Feathers:** pink ones show the safe way. Golden ones are worth three, and lie where only a risk
   leads: at the top of a flap, close before or behind an obstacle, or over a ptero one could duck
   under. Both are often there at once, so one has to choose.
 - **Worth:** only the way really run counts, also in the story, so the last chapter is no shortcut and
   the chapters played in a row are worth most. The longer a run, the more a feather is worth and the
-  more of them lie there, in five kinds from Dawn to Ember (`worth.ts`). A kind has a color and its own sound. They lie in eight figures
-  (`figures.ts`), always the same distance apart along the line, and a test measures it.
+  more of them lie there, in five kinds from Dawn to Ember (`worth.ts`). A kind has a color and its own
+  sound. They lie in eight figures (`figures.ts`), always the same distance apart along the line, and a
+  test measures it.
 - **Legendary Feather:** large, blue as ice, and rare: one in 1,000 to 1,900 meters, where a jump
   reaches it. It buys two plumages, or brings Pyro back into the run that just ended. The price of that
   doubles each time. Both halves count as one run. It never works in the Daily Run, and never costs
@@ -158,9 +159,9 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 - **Field Guide:** every animal with one true sentence, once Pyro met it. Before that it has the same
   parts at the same size: an outline, a question mark, and a rumor. It opens before and after a run.
 - **Keepsakes:** six things from the life behind this site, one in each land, with a piece of its story
-  that is told nowhere else (`keepsakes.ts`, drawn in `relics.ts`). At most
-  one lies high over the way in a run, the first that is still missing, and it is kept at once. None
-  lies in the Daily Run. Never add one with a fact that its owner did not tell.
+  that is told nowhere else (`keepsakes.ts`, drawn in `relics.ts`). At most one lies high over the way
+  in a run, the first that is still missing, and it is kept at once. None lies in the Daily Run. Never
+  add one with a fact that its owner did not tell.
 - **Jumping:** the knees bend, the legs push off and stay behind, are drawn up at the top, and reach
   for the ground, where the knees take the weight (`moves.ts`). This is only what one sees: the jump
   begins with the press.

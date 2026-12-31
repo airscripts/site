@@ -913,6 +913,21 @@ canvas {
 }
 
 /* Forced colors take the yellow away. */
+/* Signs are drawn with grounds and fills, which such a color scheme takes away. */
+@media (forced-colors: active) {
+  :root button i {
+    background: ButtonText;
+  }
+
+  :root button svg {
+    fill: ButtonText;
+  }
+
+  .close {
+    background: ButtonFace;
+  }
+}
+
 @media (forced-colors: active) {
   .filter button[aria-pressed="true"] {
     background: Highlight;
