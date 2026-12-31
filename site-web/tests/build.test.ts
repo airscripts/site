@@ -33,6 +33,24 @@ test("every file that a page names is there", () => {
   }
 });
 
+test("links that leave the site open in a new tab, and say so", () => {
+  for (const page of pages) {
+    const links = [...read(page).matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag);
+
+    for (const link of links) {
+      const leaves = /href="https?:/.test(link);
+
+      expect(/target="_blank"/.test(link), `${page} has ${link}`).toBe(leaves);
+
+      if (leaves) {
+        expect(link, page).toMatch(/rel="[^"]*\bnoopener\b/);
+        expect(link, page).toContain('aria-describedby="away"');
+        expect(read(page), page).toContain('id="away"');
+      }
+    }
+  }
+});
+
 test("every page has the motion it names, and none for those who asked for less", () => {
   for (const page of pages) {
     const html = read(page);
@@ -56,6 +74,32 @@ test("a page stays small, so it is there at once on a slow phone", () => {
     const size = gzipSync(read(page)).length;
 
     expect(size, page).toBeLessThan(16 * 1024);
+  }
+});
+
+test("a shared link shows a title, a text, and a picture of the size it promises", () => {
+  for (const page of pages) {
+    const html = read(page);
+
+    const tag = (name: string) => {
+      return html.match(new RegExp(`<meta property="og:${name}" content="([^"]+)"`))?.[1] ?? "";
+    };
+
+    expect(html, page).toContain('prefix="og: https://ogp.me/ns#"');
+
+    for (const name of ["title", "type", "description", "site_name", "locale", "image:alt"]) {
+      expect(tag(name), `${page} og:${name}`).not.toBe("");
+    }
+
+    expect(tag("url"), page).toMatch(/^https:\/\/www\.airscript\.it\//);
+    expect(tag("image"), page).toMatch(/^https:\/\/www\.airscript\.it\//);
+
+    const picture = readFileSync(`dist${new URL(tag("image")).pathname}`);
+
+    expect(tag("image:type"), page).toBe("image/png");
+    expect(picture.subarray(1, 4).toString(), page).toBe("PNG");
+    expect(String(picture.readUInt32BE(16)), page).toBe(tag("image:width"));
+    expect(String(picture.readUInt32BE(20)), page).toBe(tag("image:height"));
   }
 });
 

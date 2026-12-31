@@ -101,6 +101,8 @@ small scenes beside the values, and `site-web/src/story/` what grows in the stor
   who answers. The profiles are something else, and stand in the footer. The address for email is in no
   page: a script puts it together after a click (`site-web/src/lib/mail.ts`), opens the mail app, and
   copies it.
+- **Links to other sites** open in a new tab, so the visitor keeps the place here, and tell a screen
+  reader so (`site-web/src/components/Away.astro`). Links inside the site never do.
 - **Rows** are counted, never left to chance: four values in 4, 2 or 1 columns, and at most five
   projects as three above two, with the last row in the middle. Boxes that repeat have one size,
   whatever they hold, here and in the game.

@@ -1,0 +1,21 @@
+---
+/** A link to another site. It opens in a new tab, so the visitor keeps the place here. */
+interface Props {
+  href: string;
+  class?: string;
+  /** Marks a profile that belongs to the owner of this site. */
+  rel?: "me";
+}
+
+const { href, class: name, rel } = Astro.props;
+---
+
+<a
+  class={name}
+  href={href}
+  target="_blank"
+  rel={rel ? `${rel} noopener` : "noopener"}
+  aria-describedby="away"
+>
+  <slot />
+</a>

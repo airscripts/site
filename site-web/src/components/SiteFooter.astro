@@ -3,6 +3,7 @@ import "../styles/footer.css";
 
 import { links } from "../data/links";
 import { navigation, site } from "../data/site";
+import Away from "./Away.astro";
 
 const pages = [
   { name: "Home", href: "/" },
@@ -41,9 +42,9 @@ const year = new Date().getFullYear();
       <ul>
         {links.map(({ name, url }) => (
           <li>
-            <a href={url} rel="me">
+            <Away href={url} rel="me">
               {name}
-            </a>
+            </Away>
           </li>
         ))}
       </ul>
@@ -51,12 +52,12 @@ const year = new Date().getFullYear();
 
     <div class="small">
       <p>
-        &copy; {year} Made With Claws By <a href="https://github.com/airscripts">Airscript</a>
+        &copy; {year} Made With Claws By <Away href="https://github.com/airscripts">Airscript</Away>
       </p>
 
       <p>
         <span>No Cookies</span>
-        <a href="https://github.com/airscripts/site">Source Code</a>
+        <Away href="https://github.com/airscripts/site">Source Code</Away>
       </p>
     </div>
   </div>

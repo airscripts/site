@@ -13,10 +13,12 @@ test("a conversation: ask, tap a suggestion, and open a project", async ({ page 
   await expect(log(page)).toContainText("This is my terminal");
 
   await ask(page, "what are your projects?");
-  await expect(log(page).getByRole("link", { name: /Krabb/ })).toHaveAttribute(
-    "href",
-    "https://github.com/krabblab/krabb",
-  );
+
+  const link = log(page).getByRole("link", { name: /Krabb/ });
+
+  await expect(link).toHaveAttribute("href", "https://github.com/krabblab/krabb");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAccessibleDescription("Opens in a new tab");
 
   await page
     .getByRole("group", { name: "Suggestions" })

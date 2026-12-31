@@ -175,7 +175,17 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
 
     if (text) row.append(" ", element("span", "", text));
     if (note) row.append(" ", element("small", "", note));
-    if (row instanceof HTMLAnchorElement) row.href = url!;
+
+    if (row instanceof HTMLAnchorElement) {
+      row.href = url!;
+
+      // As in Away.astro. The mail app and the pages of this site need no tab of their own.
+      if (url!.startsWith("https:")) {
+        row.target = "_blank";
+        row.rel = "noopener";
+        row.setAttribute("aria-describedby", "away");
+      }
+    }
 
     if (row instanceof HTMLButtonElement) {
       row.type = "button";

@@ -15,6 +15,9 @@ wide. [DESIGN.md](../DESIGN.md#logo) says how to use it.
 | `airscript-app-icon` | Icons on phones, and the corner of shared pictures |
 | `airscript-favicon` | 32 pixels and less. It has fewer cuts, so it stays clear |
 
+`brand/png/airscript-cover.png` is the cover of the repository: the picture at the top of its README, and
+the one that GitHub shows beside a link, 1280 by 640 pixels. `pnpm share` takes it from the home page.
+
 `brand/png/airscript-portrait.png` is the avatar in the colors of dawn, four times as large as
 `site-web/public/images/portrait.png`. It has no SVG, and no command makes it.
 

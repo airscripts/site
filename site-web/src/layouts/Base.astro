@@ -31,7 +31,7 @@ const factsText = JSON.stringify({ "@context": "https://schema.org", ...facts })
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -49,6 +49,7 @@ const factsText = JSON.stringify({ "@context": "https://schema.org", ...facts })
     <meta property="og:description" content={description} />
     <meta property="og:url" content={address} />
     <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={pictures[picture]} />
@@ -83,6 +84,11 @@ const factsText = JSON.stringify({ "@context": "https://schema.org", ...facts })
     </main>
 
     <slot name="footer" />
+
+    {/* Read after the name of each link that leaves the site. */}
+    <p id="away" hidden>
+      Opens in a new tab
+    </p>
 
     <script>
       import { startShortcut } from "../scripts/doors";

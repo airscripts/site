@@ -1,4 +1,5 @@
 ---
+import Away from "../components/Away.astro";
 import Band from "../components/Band.astro";
 import { questions } from "../data/faq";
 import { links } from "../data/links";
@@ -111,7 +112,7 @@ const command = (name: string) => `open ${slug(name)}`;
 
           <div class="inside">
             <h3>
-              <a href={url}>{name}</a>
+              <Away href={url}>{name}</Away>
             </h3>
 
             <p>{text}</p>
@@ -142,7 +143,7 @@ const command = (name: string) => `open ${slug(name)}`;
 
           {link && (
             <p>
-              <a href={link.url}>{link.name}</a>
+              <Away href={link.url}>{link.name}</Away>
             </p>
           )}
         </li>
@@ -187,9 +188,9 @@ const command = (name: string) => `open ${slug(name)}`;
     <ul class="posts" data-shown={SHOWN}>
       {posts.map(({ title, date, source, url }, index) => (
         <li data-from={source} hidden={index >= SHOWN}>
-          <a class="title" href={url}>
+          <Away class="title" href={url}>
             {title}
-          </a>
+          </Away>
 
           <span class="chip">{source}</span>
           <time class="mono" datetime={date}>
@@ -203,9 +204,9 @@ const command = (name: string) => `open ${slug(name)}`;
       <button class="button" id="more" type="button" hidden>
         Load More
       </button>
-      <a class="button plain" href="https://blog.airscript.it">
+      <Away class="button plain" href="https://blog.airscript.it">
         Open The Blog
-      </a>
+      </Away>
     </p>
 
     <script>
@@ -264,9 +265,9 @@ const command = (name: string) => `open ${slug(name)}`;
         <ul class="direct">
           {direct.map(({ name, url }) => (
             <li>
-              <a href={url} rel="me">
+              <Away href={url} rel="me">
                 {name}
-              </a>
+              </Away>
             </li>
           ))}
 

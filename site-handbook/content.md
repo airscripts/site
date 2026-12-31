@@ -32,8 +32,8 @@ is readable in a page.
 The first page is "Airscript: CTO and AI Engineer", and every other one "Airscript | Story". A page gives
 its title, a description, and the name of its picture to `layouts/Base.astro`.
 
-The pictures lie in `public/images/share/`. After a change of a title, the logo, or a landscape, take
-them again:
+The pictures lie in `public/images/share/`, and the cover of the repository in `site-assets/brand/png/`.
+After a change of a title, the logo, or a landscape, take them again:
 
 ```bash
 pnpm build
