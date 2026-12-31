@@ -32,7 +32,7 @@
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/martian-mono": "^5.2.8",
+    "@fontsource-variable/martian-mono": "^6.0.0",
     "@fontsource-variable/space-grotesk": "^6.0.2",
     "@fontsource/jersey-10": "^5.2.8",
     "@playwright/test": "^1.66.1",
