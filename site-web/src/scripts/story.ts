@@ -240,6 +240,9 @@ export function startStory() {
 
   const turns = new Turns();
 
+  /** Until then the wheel rests, also for whoever sees the steps at once. */
+  let restsUntil = 0;
+
   let touch: number | undefined;
 
   story.addEventListener(
@@ -248,15 +251,22 @@ export function startStory() {
       // With Control pressed it zooms the page.
       if (!isLocked || event.ctrlKey) return;
 
-      // Sideways it belongs to the browser, such as going back on a trackpad.
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      // Sideways it belongs to the browser, such as going back on a trackpad. The turn still goes on.
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        turns.read(0, event.timeStamp);
+
+        return;
+      }
 
       event.preventDefault();
 
       // The time of the event itself, because a busy page hears of it late.
       const step = turns.read(event.deltaY, event.timeStamp);
 
-      if (step !== 0 && nudge(step)) turns.spend();
+      if (step === 0 || event.timeStamp < restsUntil || !nudge(step)) return;
+
+      turns.spend();
+      restsUntil = event.timeStamp + PAUSE;
     },
     { passive: false },
   );

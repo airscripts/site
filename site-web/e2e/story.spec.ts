@@ -49,6 +49,19 @@ test("each swipe on a trackpad is a step, although it begins slowly", async ({
   }
 });
 
+test("a swipe is one step for whoever asked for less motion, too", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones have no trackpad");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/story/");
+  await page.mouse.move(400, 400);
+
+  for (const by of [1, 1, 2, 5, 12, 26, 48, 70, 60, 40, 20, 8, 2]) await page.mouse.wheel(0, by);
+
+  await settle(page);
+  await expect(chapter(page)).toHaveText("The First Screen");
+});
+
 test("keys lead through the whole story to its last chapter", async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto("/story/");
