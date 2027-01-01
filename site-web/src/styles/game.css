@@ -119,6 +119,11 @@
   color: var(--ink);
 }
 
+/* A line inside the button, because its color tells already whether there is sound. */
+#ready .sound-toggle:focus {
+  box-shadow: inset 0 calc(-1 * var(--pixel)) currentcolor;
+}
+
 .opening {
   display: grid;
   align-content: start;
@@ -274,8 +279,7 @@
   height: 36px;
 }
 
-.stalls button:focus,
-#ready .sound-toggle:focus {
+.stalls button:focus {
   border-color: var(--yellow);
   color: var(--yellow);
 }

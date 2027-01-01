@@ -131,6 +131,26 @@ test("the menu marks one choice at a time, and Enter starts the marked one", asy
   await expect(page.locator("#hud")).toBeVisible();
 });
 
+test("the button for the sound can be read, on or off, also with the focus", async ({ page }) => {
+  await page.goto("/game/");
+
+  const button = page.locator("#ready [data-sound]");
+
+  for (const words of ["Sound: On", "Sound: Off"]) {
+    await button.click();
+    await expect(button).toHaveText(words);
+    await expect(button).toBeFocused();
+
+    const [text, ground] = await button.evaluate((element) => {
+      const { color, backgroundColor } = getComputedStyle(element);
+
+      return [color, backgroundColor];
+    });
+
+    expect(text).not.toBe(ground);
+  }
+});
+
 test("a result tells of an achievement, and the way to the menu does not again", async ({
   page,
 }) => {
