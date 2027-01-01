@@ -9,7 +9,18 @@ async function scan(page: Page, picture: Locator): Promise<string | undefined> {
   await picture.scrollIntoViewIfNeeded();
   await expect(picture).toHaveJSProperty("complete", true);
 
-  const shot = (await picture.screenshot()).toString("base64");
+  // A camera needs the empty edge, which belongs to the page.
+  const edge = 14;
+  const box = (await picture.boundingBox())!;
+
+  const clip = {
+    x: box.x - edge,
+    y: box.y - edge,
+    width: box.width + 2 * edge,
+    height: box.height + 2 * edge,
+  };
+
+  const shot = (await page.screenshot({ clip })).toString("base64");
 
   const { data, width, height } = await page.evaluate(async (shot) => {
     const bytes = Uint8Array.from(atob(shot), (letter) => letter.charCodeAt(0));
@@ -33,15 +44,22 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.goto("/");
 
-    const code = page.getByRole("img", { name: "QR code of links.airscript.it" });
+    const inFooter = page.getByRole("link", { name: "All my links, as a QR code" });
 
-    expect(await scan(page, code)).toBe("https://links.airscript.it");
-    await expect(page.locator(".pocket")).toHaveAttribute("href", "https://links.airscript.it");
+    expect(await scan(page, inFooter.getByRole("img"))).toBe("https://links.airscript.it");
+    await expect(inFooter).toHaveAttribute("href", "https://links.airscript.it");
 
     await page.goto("/terminal/");
     await page.getByRole("textbox").fill("qr");
     await page.keyboard.press("Enter");
 
+    const code = page.getByRole("img", { name: "QR code" });
+
     expect(await scan(page, code)).toBe("https://links.airscript.it");
+
+    // The other light brings other colors, also for a code that already stands there.
+    await page.getByRole("button", { name: /^Switch To/ }).click();
+    await expect(code).toHaveAttribute("src", colorScheme === "light" ? /night/ : /day/);
+    await expect.poll(() => scan(page, code)).toBe("https://links.airscript.it");
   });
 }

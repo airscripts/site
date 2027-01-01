@@ -1,5 +1,5 @@
 import { questions } from "../data/faq";
-import { type Link, LINKS, links } from "../data/links";
+import { type Link, links } from "../data/links";
 import { mailAddress } from "../lib/mail";
 import { projects } from "../data/projects";
 import { services } from "../data/services";
@@ -32,19 +32,12 @@ type Look = "cards" | "table" | "files";
 
 export type Action = "clear" | "run" | "day" | "night" | { goTo: string };
 
-export interface Picture {
-  src: string;
-  alt: string;
-  /** How wide and high it is, in pixels. */
-  size: number;
-}
-
 export interface Answer {
   /** What stands large above it, with its picture. */
   head?: { title: string; sign: Sign };
   look?: Look;
-  /** Stands between the title and the rest. */
-  picture?: Picture;
+  /** Shows the QR code of the page with all links. */
+  hasCode?: true;
   /** Paragraphs and lists, in their order. */
   parts: readonly (string | readonly Row[])[];
   /** What to suggest next. Without it the suggestions stay. */
@@ -148,15 +141,7 @@ const files: Record<string, () => Answer> = {
     next: ["qr", "contact", "blog", "projects"],
   }),
 
-  qr: () => ({
-    head: { title: "Take My Links With You", sign: "feather" },
-    picture: LINKS.picture,
-    parts: [
-      "Scan it with a phone, and all of my links open there.",
-      [{ title: "Open Links", text: address(LINKS.url), url: LINKS.url }],
-    ],
-    next: ["social", "contact", "projects"],
-  }),
+  qr: () => ({ parts: [], hasCode: true, next: ["social", "contact", "projects"] }),
 };
 
 function listProjects(): Answer {
@@ -330,9 +315,11 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
     }),
   ],
   [/\b(faq|questions?)\b/, files.faq!],
-  [/\b(qr|links|scan)\b/, files.qr!],
+  [/\b(qr|scan)\b/, files.qr!],
   [/\b(socials?|profiles?|follow)\b/, files.social!],
   [/\b(contact|telegram|linkedin|reach)\b/, files.contact!],
+  // After the two above, so that "social links" shows the profiles.
+  [/\blinks\b/, files.qr!],
   [/\b(values?|care|believe)\b/, files.values!],
   [/\b(whoami|who|about|you|francesco|airscript)\b/, files.about!],
   [

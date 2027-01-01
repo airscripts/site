@@ -40,36 +40,15 @@
   font-size: min(2.25rem, 8.75vw);
 }
 
-/* The code keeps its light ground by night, because a camera needs it. */
-.footer .pocket {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+/* Cameras need an empty edge around the code, so nothing else may come close to it. */
+.footer .code {
+  display: block;
   width: fit-content;
   margin-top: 1.5rem;
-  line-height: 1.45;
 }
 
-.pocket img {
-  flex: none;
-}
-
-.pocket span {
-  min-width: 0;
-}
-
-.pocket b {
+.code img {
   display: block;
-  color: var(--yellow);
-}
-
-.footer .pocket:hover {
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.pocket:hover b {
-  text-decoration: underline;
 }
 
 /* The ground is dark by day too, so the button keeps the colors of the night. */
@@ -139,6 +118,13 @@
 }
 
 @media (forced-colors: active) {
+  /* Its colors are made for this ground. */
+  .code img {
+    forced-color-adjust: none;
+    background: var(--deepest);
+    outline: 16px solid var(--deepest);
+  }
+
   .giant {
     background: none;
     color: CanvasText;
@@ -203,7 +189,8 @@
 
 @media print {
   .totop,
-  .giant {
+  .giant,
+  .footer .code {
     display: none;
   }
 }

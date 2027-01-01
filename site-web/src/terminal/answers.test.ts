@@ -260,11 +260,11 @@ test("tells the ways to write from the profiles, and shows the address only when
 
 test("the code of all links comes for its name, and for the links themselves", () => {
   for (const words of ["qr", "links", "open qr", "show me your links"]) {
-    const reply = ask(words);
-
-    expect(reply.picture?.alt, words).toBe("QR code of links.airscript.it");
-    expect(rows(reply)[0]?.url, words).toBe("https://links.airscript.it");
+    expect(ask(words).hasCode, words).toBe(true);
   }
+
+  expect(ask("social links")).toEqual(ask("social"));
+  expect(ask("contact links")).toEqual(ask("contact"));
 });
 
 test("asks for the magic word", () => {

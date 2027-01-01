@@ -1,7 +1,8 @@
-/** All of my links on one page, for a profile or for somebody with a phone. */
-export const LINKS = {
+/** All of my links on one page, for a profile or for somebody with a phone. The pictures hold its QR
+ * code, 29 squares wide. */
+export const linksPage = {
   url: "https://links.airscript.it",
-  picture: { src: "/images/links-qr.svg", alt: "QR code of links.airscript.it", size: 148 },
+  pictures: { day: "/images/links-qr-day.svg", night: "/images/links-qr-night.svg" },
 } as const;
 
 export interface Link {

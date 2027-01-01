@@ -2,7 +2,7 @@
 import Away from "../components/Away.astro";
 import Band from "../components/Band.astro";
 import { questions } from "../data/faq";
-import { LINKS, links } from "../data/links";
+import { linksPage, links } from "../data/links";
 import { projects } from "../data/projects";
 import { services } from "../data/services";
 import { site } from "../data/site";
@@ -29,7 +29,7 @@ const person = {
     jobTitle: ["Chief Technology Officer", "AI Engineer"],
     worksFor: { "@type": "Organization", name: "Beelzebub", url: "https://beelzebub.ai" },
     knowsAbout: services.map(({ title }) => title),
-    sameAs: [...links.map(({ url }) => url), LINKS.url],
+    sameAs: [...links.map(({ url }) => url), linksPage.url],
   },
 };
 

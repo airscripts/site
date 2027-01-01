@@ -13,7 +13,8 @@ const FILES = [
   "images/portrait.png",
   "images/favicon.svg",
   "images/favicon-96x96.png",
-  "images/links-qr.svg",
+  "images/links-qr-day.svg",
+  "images/links-qr-night.svg",
   "images/site.webmanifest",
 ];
 

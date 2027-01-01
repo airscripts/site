@@ -2,6 +2,7 @@ import type { Post } from "../lib/posts";
 import { type Action, type Answer, answer, complete, type Row } from "../terminal/answers";
 import { Riddles } from "../terminal/riddles";
 import { isSecret, SECRET_COUNT } from "../terminal/secrets";
+import { linksPage } from "../data/links";
 import { clamp } from "../world/math";
 import { drawRaptor } from "../world/raptor";
 import { paintSign, type Sign } from "../world/signs";
@@ -165,6 +166,27 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
     return picture;
   };
 
+  const codeNow = () => linksPage.pictures[currentTheme()];
+
+  /** The code to scan, and the address of its page to tap. */
+  const makeCode = () => {
+    const link = element("a", "code");
+    const picture = element("img");
+
+    // The size comes first, so that the answer does not grow once it has loaded.
+    picture.width = picture.height = 145;
+    picture.alt = "QR code";
+    picture.src = codeNow();
+
+    link.href = linksPage.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.setAttribute("aria-describedby", "away");
+    link.append(picture, " ", linksPage.url.replace("https://", ""));
+
+    return link;
+  };
+
   const makeRow = ({ title, text, url, command, note, sign, lead }: Row) => {
     const row = element(url ? "a" : command ? "button" : "div", "row");
 
@@ -241,10 +263,10 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
   };
 
   /** Three dots for a moment, and then each part of the answer, one after the other. */
-  const reply = async ({ head, look, picture, parts, next, action, secret }: Answer) => {
+  const reply = async ({ head, look, hasCode, parts, next, action, secret }: Answer) => {
     if (action === "clear") await act(action);
 
-    if (parts.length > 0) {
+    if (parts.length > 0 || hasCode) {
       const box = element("div", "reply");
       const dots = element("div", "dots");
 
@@ -262,15 +284,7 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
         box.append(title);
       }
 
-      if (picture) {
-        const image = element("img", "picture");
-
-        // The size comes first, so that the answer does not grow once it has loaded.
-        image.width = image.height = picture.size;
-        image.alt = picture.alt;
-        image.src = picture.src;
-        box.append(image);
-      }
+      if (hasCode) box.append(makeCode());
 
       for (const part of parts) {
         box.append(makePart(part, look));
@@ -306,7 +320,13 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
     if (action && action !== "clear") await act(action);
   };
 
-  onThemeChange(() => talk.querySelectorAll<HTMLCanvasElement>(".sign").forEach(light));
+  onThemeChange(() => {
+    talk.querySelectorAll<HTMLCanvasElement>(".sign").forEach(light);
+
+    for (const picture of talk.querySelectorAll<HTMLImageElement>(".code img")) {
+      picture.src = codeNow();
+    }
+  });
 
   // Pyro stands where the end of the talk leaves room, and steps aside while one reads above it.
   log.addEventListener(

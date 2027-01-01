@@ -65,6 +65,15 @@
   text-wrap: pretty;
 }
 
+/* Cameras need an empty edge around the code. */
+.code {
+  display: grid;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  color: var(--row);
+  font: 700 1rem/1.4 var(--font-mono);
+}
+
 /* What an answer is about, large and with its picture. */
 .reply .title {
   display: flex;

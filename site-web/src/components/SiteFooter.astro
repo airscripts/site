@@ -3,7 +3,7 @@ import "../styles/footer.css";
 
 import { version } from "../../package.json";
 
-import { LINKS, links } from "../data/links";
+import { linksPage, links } from "../data/links";
 import { navigation, site } from "../data/site";
 import Away from "./Away.astro";
 
@@ -25,19 +25,14 @@ const year = new Date().getFullYear();
 
       <p>{site.headline}</p>
 
-      <Away class="pocket" href={LINKS.url}>
+      <Away class="code" href={linksPage.url}>
         <img
-          src={LINKS.picture.src}
-          alt={LINKS.picture.alt}
-          width={LINKS.picture.size}
-          height={LINKS.picture.size}
+          src={linksPage.pictures.night}
+          alt="All my links, as a QR code"
+          width="116"
+          height="116"
           loading="lazy"
         />
-
-        <span>
-          <b>Take My Links With You</b>
-          Scan the code, or tap it.
-        </span>
       </Away>
 
       <button class="button" type="button" data-install hidden>

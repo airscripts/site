@@ -1,11 +1,11 @@
 /**
- * Draws the QR code of Links in the colors of the dawn, with the logo in the middle. Run it with
- * `pnpm qr` after a change of a color or the logo. A browser test reads the code as a phone does.
+ * Draws the QR code of Links in the colors of the dawn, once for a dark ground and once for a light one.
+ * Run it with `pnpm qr` after a change of a color or the logo. A browser test reads both as a phone does.
  */
 import { readFile, writeFile } from "node:fs/promises";
 
 const LOGO = new URL("../../site-assets/brand/svg/airscript-favicon.svg", import.meta.url);
-const PICTURE = new URL("../public/images/links-qr.svg", import.meta.url);
+const IMAGES = new URL("../public/images/", import.meta.url);
 
 /** The code of https://links.airscript.it: version 3, where a quarter may be covered (level Q). */
 const CODE = [
@@ -40,22 +40,17 @@ const CODE = [
   "#######...####.#.#..#.#.##.#.",
 ];
 
-/** The empty edge that a camera needs around a code, in squares. */
-const EDGE = 4;
+/** From top to bottom, each clear enough on its ground for a camera. */
+const PICTURES = [
+  { to: "links-qr-night.svg", dawn: ["#ffd447", "#ffb52e", "#ff9a5c", "#ff7f8a", "#ff5c9f"] },
+  { to: "links-qr-day.svg", dawn: ["#1d1238", "#3a1d6e", "#5a2d9c", "#8a2f95", "#b0307f"] },
+];
 
 const LOGO_SIZE = 7;
 const EYE_SIZE = 7;
 
 const SIZE = CODE.length;
-const WHOLE = SIZE + 2 * EDGE;
 const LOGO_START = (SIZE - LOGO_SIZE) / 2;
-
-const GROUND = "#fff6f2";
-const EYE = "#1d1238";
-const PUPIL = "#b0307f";
-
-/** From night to dawn, each dark enough on the ground for a camera. */
-const DAWN = ["#1d1238", "#3a1d6e", "#5a2d9c", "#8a2f95", "#b0307f"];
 
 const isInLogo = (at: number) => at >= LOGO_START && at < LOGO_START + LOGO_SIZE;
 
@@ -66,45 +61,50 @@ function inEye(at: number): number | undefined {
   return at >= SIZE - EYE_SIZE ? at - (SIZE - EYE_SIZE) : undefined;
 }
 
-/** The three large corners keep one color, and everything else follows the dawn. */
-function colorOf(x: number, y: number): string {
+/** The three large corners look the same, and everything else follows the DAWN. */
+function colorOf(x: number, y: number, dawn: readonly string[]): string {
   const column = inEye(x);
   const row = inEye(y);
   const isFourthCorner = x >= EYE_SIZE && y >= EYE_SIZE;
 
   if (column === undefined || row === undefined || isFourthCorner) {
-    return DAWN[Math.floor((y / SIZE) * DAWN.length)]!;
+    return dawn[Math.floor((y / SIZE) * dawn.length)]!;
   }
 
   const isPupil = [column, row].every((at) => at >= 2 && at <= 4);
 
-  return isPupil ? PUPIL : EYE;
+  return isPupil ? dawn.at(-1)! : dawn[0]!;
 }
 
-const shapes = new Map<string, string>();
+function squares(dawn: readonly string[]): string {
+  const shapes = new Map<string, string>();
 
-CODE.forEach((line, y) => {
-  for (let x = 0; x < SIZE; x += 1) {
-    if (line[x] !== "#" || (isInLogo(x) && isInLogo(y))) continue;
+  CODE.forEach((line, y) => {
+    for (let x = 0; x < SIZE; x += 1) {
+      if (line[x] !== "#" || (isInLogo(x) && isInLogo(y))) continue;
 
-    const color = colorOf(x, y);
-    const square = `M${x + EDGE} ${y + EDGE}h1v1h-1z`;
+      const color = colorOf(x, y, dawn);
 
-    shapes.set(color, (shapes.get(color) ?? "") + square);
-  }
-});
+      shapes.set(color, `${shapes.get(color) ?? ""}M${x} ${y}h1v1h-1z`);
+    }
+  });
 
-const paths = [...shapes].map(([color, shape]) => `<path fill="${color}" d="${shape}"/>`);
-const logo = (await readFile(LOGO, "utf8")).replace(/<title>.*?<\/title>/, "").trim();
-const place = `x="${LOGO_START + EDGE}" y="${LOGO_START + EDGE}"`;
-const size = `width="${LOGO_SIZE}" height="${LOGO_SIZE}"`;
+  return [...shapes].map(([color, shape]) => `<path fill="${color}" d="${shape}"/>`).join("");
+}
 
-const picture = [
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WHOLE} ${WHOLE}">`,
-  `<path fill="${GROUND}" d="M0 0h${WHOLE}v${WHOLE}H0z"/>`,
-  `<g shape-rendering="crispEdges">${paths.join("")}</g>`,
-  logo.replace('width="512" height="512"', `${place} ${size}`),
-  "</svg>\n",
-];
+const drawing = (await readFile(LOGO, "utf8")).replace(/<title>.*?<\/title>/, "").trim();
+const ownSize = 'width="512" height="512"';
+const place = `x="${LOGO_START}" y="${LOGO_START}" width="${LOGO_SIZE}" height="${LOGO_SIZE}"`;
 
-await writeFile(PICTURE, picture.join(""));
+// In another size the logo would cover the code.
+if (!drawing.includes(ownSize)) throw new Error(`The logo needs ${ownSize}.`);
+
+const logo = drawing.replace(ownSize, place);
+
+for (const { to, dawn } of PICTURES) {
+  const picture =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">` +
+    `<g shape-rendering="crispEdges">${squares(dawn)}</g>${logo}</svg>\n`;
+
+  await writeFile(new URL(to, IMAGES), picture);
+}

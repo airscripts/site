@@ -9,6 +9,7 @@ An answer has parts, which are sentences or rows, and may have:
 
 - `head`: a title with a drawing from `world/signs.ts`;
 - `look`: how rows stand, as lines, `cards`, a `table`, or `files`;
+- `hasCode`: shows the QR code of the page with all links;
 - `next`: commands to go on with. Each has to work, which a test checks;
 - `action`: something that happens on the screen, such as Pyro running by.
 

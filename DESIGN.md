@@ -123,8 +123,9 @@ small scenes beside the values, and `site-web/src/story/` what grows in the stor
   answer has a head with a drawing, and its list is lines, cards of one size, a table, or files. A long
   one is read from its start, and Pyro steps aside meanwhile. The game has no way to it, because
   nothing interrupts a run.
-- **QR code**: all links for somebody's phone, in the footer and in the terminal. Its squares go from night to
-  dawn, each dark enough to scan, and its ground stays light by night. Nothing covers more than the logo does.
+- **QR code**: all links for somebody's phone, in the footer and in the terminal. It stands on the page itself,
+  without a box or a description: the colors of the logo on a dark ground, darker ones on a light ground. Keep
+  16 pixels around it empty for the camera.
 - **Game**, at `/game/`, is Pyro Run. The bar, the footer, and the home page lead there, and so do
   `play` in the terminal, the page for lost visitors, and holding Pyro on the home page.
 - **Cursor:** a mouse gets an arrow and a hand in the colors of dawn (`site-web/public/cursors/`). Fields and
