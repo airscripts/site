@@ -258,6 +258,19 @@
   }
 }
 
+/* As much room above the buttons as below them, with their shadow. */
 .told .actions {
   justify-content: center;
+  margin: 0.625rem 0;
+}
+
+/* On a low screen the room comes from above the card, so that the picture still fits below it. */
+@media (max-height: 41rem) {
+  .story.locked {
+    padding-top: 1.125rem;
+  }
+
+  .told .actions {
+    margin-block: 0.375rem;
+  }
 }

@@ -241,3 +241,16 @@ test("the last lines have one size in every chapter", async ({ page }) => {
 
   expect(new Set(heights).size).toBe(1);
 });
+
+test("the buttons of the last chapter stand free of its text", async ({ page }) => {
+  await page.goto("/story/#chapter-11");
+
+  const room = await page.locator("#chapter-11").evaluate((card) => {
+    const top = (query: string) => card.querySelector(query)!.getBoundingClientRect().top;
+    const bottom = (query: string) => card.querySelector(query)!.getBoundingClientRect().bottom;
+
+    return [top(".button") - bottom(".told p"), top(".aside") - bottom(".button:last-child")];
+  });
+
+  expect(Math.min(...room)).toBeGreaterThanOrEqual(14);
+});
