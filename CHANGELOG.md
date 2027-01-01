@@ -6,6 +6,17 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.3.0] - 2027-01-01
+
+### Added
+
+- The version of the site in the footer, which leads to its release notes.
+
+### Changed
+
+- The last line of each chapter in the story stands in a box of its own and is written letter by letter, as in
+  an old role-playing game.
+
 ## [2.2.0] - 2027-01-01
 
 ### Added
@@ -76,7 +87,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/airscripts/site/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/airscripts/site/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/airscripts/site/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/airscripts/site/compare/v2.0.0...v2.0.1
