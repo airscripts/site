@@ -63,3 +63,17 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect.poll(() => scan(page, code)).toBe("https://links.airscript.it");
   });
 }
+
+test("the code can be read in forced colors, whatever light the page has", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", forcedColors: "active", reducedMotion: "reduce" });
+  await page.goto("/terminal/");
+  await page.getByRole("textbox").fill("qr");
+  await page.keyboard.press("Enter");
+
+  const code = page.getByRole("img", { name: "QR code" });
+
+  await expect.poll(() => scan(page, code)).toBe("https://links.airscript.it");
+  await page.getByRole("button", { name: /^Switch To/ }).click();
+  await expect(code).toHaveAttribute("src", /day/);
+  await expect.poll(() => scan(page, code)).toBe("https://links.airscript.it");
+});
