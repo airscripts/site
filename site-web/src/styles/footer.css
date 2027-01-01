@@ -178,6 +178,12 @@
   translate: 0 -3px;
 }
 
+@media (hover: none) {
+  .totop:active svg {
+    translate: 0 2px;
+  }
+}
+
 /* On a narrow screen the button stands on the big word at the end of the page, not over it, and the last
  * line leaves it room. */
 @media (max-width: 56.24em) {

@@ -11,6 +11,8 @@
 }
 
 .about {
+  /* The land changes its light at once, and the page goes with it. */
+  transition: none;
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - var(--bar));
