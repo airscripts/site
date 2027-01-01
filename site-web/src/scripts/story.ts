@@ -82,7 +82,7 @@ export function startStory() {
     cards[step]!.classList.toggle("up", !isForward);
     cards[step]!.classList.toggle("enter", arrives);
 
-    if (arrives && !isCalm()) typing.start(cards[step]!.querySelector(".aside span")!);
+    if (arrives && isLocked && !isCalm()) typing.start(cards[step]!.querySelector(".aside span")!);
   };
 
   const goTo = (wanted: number, atOnce = isCalm()) => {
