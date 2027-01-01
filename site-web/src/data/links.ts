@@ -1,3 +1,9 @@
+/** All of my links on one page, for a profile or for somebody with a phone. */
+export const LINKS = {
+  url: "https://links.airscript.it",
+  picture: { src: "/images/links-qr.svg", alt: "QR code of links.airscript.it", size: 148 },
+} as const;
+
 export interface Link {
   name: string;
   url: string;

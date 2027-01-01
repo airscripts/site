@@ -241,7 +241,7 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
   };
 
   /** Three dots for a moment, and then each part of the answer, one after the other. */
-  const reply = async ({ head, look, parts, next, action, secret }: Answer) => {
+  const reply = async ({ head, look, picture, parts, next, action, secret }: Answer) => {
     if (action === "clear") await act(action);
 
     if (parts.length > 0) {
@@ -260,6 +260,16 @@ export function startTalk(terminal: HTMLElement): Talk | undefined {
 
         title.prepend(makeSign(head.sign));
         box.append(title);
+      }
+
+      if (picture) {
+        const image = element("img", "picture");
+
+        // The size comes first, so that the answer does not grow once it has loaded.
+        image.width = image.height = picture.size;
+        image.alt = picture.alt;
+        image.src = picture.src;
+        box.append(image);
       }
 
       for (const part of parts) {

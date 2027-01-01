@@ -258,6 +258,15 @@ test("tells the ways to write from the profiles, and shows the address only when
   expect(rows(ask("social")).map(({ title }) => title)).not.toContain("Krabb Lab");
 });
 
+test("the code of all links comes for its name, and for the links themselves", () => {
+  for (const words of ["qr", "links", "open qr", "show me your links"]) {
+    const reply = ask(words);
+
+    expect(reply.picture?.alt, words).toBe("QR code of links.airscript.it");
+    expect(rows(reply)[0]?.url, words).toBe("https://links.airscript.it");
+  }
+});
+
 test("asks for the magic word", () => {
   expect(ask("sudo rm").parts[0]).toContain("magic word");
   expect(ask("sudo please").action).toBe("run");

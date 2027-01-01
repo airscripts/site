@@ -47,3 +47,9 @@ pnpm preview
 ## Logo
 
 The sources lie in [`site-assets/`](../site-assets/README.md). `pnpm icons` makes every icon from them.
+
+## QR Code
+
+The code in the footer and in the terminal leads to https://links.airscript.it. `pnpm qr` draws it, and a browser
+test reads it as a phone does. Another address needs new squares in `scripts/qr.ts`, made by any generator with
+version 3 and level Q, and the same change in `LINKS` in `src/data/links.ts`.

@@ -3,7 +3,7 @@ import "../styles/footer.css";
 
 import { version } from "../../package.json";
 
-import { links } from "../data/links";
+import { LINKS, links } from "../data/links";
 import { navigation, site } from "../data/site";
 import Away from "./Away.astro";
 
@@ -24,6 +24,21 @@ const year = new Date().getFullYear();
       </a>
 
       <p>{site.headline}</p>
+
+      <Away class="pocket" href={LINKS.url}>
+        <img
+          src={LINKS.picture.src}
+          alt={LINKS.picture.alt}
+          width={LINKS.picture.size}
+          height={LINKS.picture.size}
+          loading="lazy"
+        />
+
+        <span>
+          <b>Take My Links With You</b>
+          Scan the code, or tap it.
+        </span>
+      </Away>
 
       <button class="button" type="button" data-install hidden>
         Install This Site
