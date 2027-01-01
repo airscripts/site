@@ -29,7 +29,7 @@ game. [PRODUCT.md](PRODUCT.md) holds the principles, [DESIGN.md](DESIGN.md) the 
 
 - Do not weaken the security policy, or build HTML out of texts.
 - Do not import a value from `site-web/src/lib/posts.ts` in the browser: it loads every post.
-- Do not edit made files by hand: `posts.json`, icons, shared pictures, the curtain, and
+- Do not edit made files by hand: `posts.json`, icons, shared pictures, the QR code, the curtain, and
   the exports of the logo.
 - Do not add a dependency for what a few lines do.
 - Do not use vague `utils`, `helpers`, `common`, `misc`, or `manager` modules.

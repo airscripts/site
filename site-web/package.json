@@ -1,6 +1,6 @@
 {
   "name": "site-web",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.15.1",
@@ -23,7 +23,8 @@
     "posts": "node scripts/posts.ts",
     "icons": "node scripts/icons.ts",
     "screens": "node scripts/screens.ts",
-    "share": "node scripts/share.ts"
+    "share": "node scripts/share.ts",
+    "qr": "node scripts/qr.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
@@ -42,6 +43,7 @@
     "eslint-plugin-astro": "^3.2.3",
     "globals": "^17.15.1",
     "happy-dom": "^21.0.4",
+    "jsqr": "^1.4.0",
     "prettier": "^3.10.2",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "^6.0.3",

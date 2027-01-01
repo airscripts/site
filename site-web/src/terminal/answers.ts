@@ -36,6 +36,8 @@ export interface Answer {
   /** What stands large above it, with its picture. */
   head?: { title: string; sign: Sign };
   look?: Look;
+  /** Shows the QR code of the page with all links. */
+  hasCode?: true;
   /** Paragraphs and lists, in their order. */
   parts: readonly (string | readonly Row[])[];
   /** What to suggest next. Without it the suggestions stay. */
@@ -136,8 +138,10 @@ const files: Record<string, () => Answer> = {
     head: { title: "Social", sign: "browser" },
     look: "table",
     parts: ["You can follow me here. To write to me, ask for contact.", links.map(toRow)],
-    next: ["contact", "blog", "projects"],
+    next: ["qr", "contact", "blog", "projects"],
   }),
+
+  qr: () => ({ parts: [], hasCode: true, next: ["social", "contact", "projects"] }),
 };
 
 function listProjects(): Answer {
@@ -197,6 +201,7 @@ function help(): Answer {
         { title: "moon", text: "Bring the night", command: "moon" },
         { title: "volcano", text: "Better not", command: "volcano" },
         { title: "riddle", text: "Find what is on no list", command: "riddle" },
+        { title: "qr", text: "Take my links with you", command: "qr" },
         { title: "clear", text: "Start fresh", command: "clear" },
       ],
       `The best ${SECRET_COUNT} are not here. Ask me a riddle to find one.`,
@@ -310,8 +315,11 @@ const topics: readonly [words: RegExp, answer: (posts: readonly Post[]) => Answe
     }),
   ],
   [/\b(faq|questions?)\b/, files.faq!],
-  [/\b(socials?|profiles?|links|follow)\b/, files.social!],
+  [/\b(qr|scan)\b/, files.qr!],
+  [/\b(socials?|profiles?|follow)\b/, files.social!],
   [/\b(contact|telegram|linkedin|reach)\b/, files.contact!],
+  // After the two above, so that "social links" shows the profiles.
+  [/\blinks\b/, files.qr!],
   [/\b(values?|care|believe)\b/, files.values!],
   [/\b(whoami|who|about|you|francesco|airscript)\b/, files.about!],
   [
@@ -387,6 +395,8 @@ const COMPLETIONS = [
   "services",
   "contact",
   "social",
+  "qr",
+  "links",
   "email",
   "faq",
   "values",

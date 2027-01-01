@@ -1,3 +1,10 @@
+/** All of my links on one page, for a profile or for somebody with a phone. The pictures hold its QR
+ * code, 29 squares wide. */
+export const linksPage = {
+  url: "https://links.airscript.it",
+  pictures: { day: "/images/links-qr-day.svg", night: "/images/links-qr-night.svg" },
+} as const;
+
 export interface Link {
   name: string;
   url: string;
@@ -21,7 +28,6 @@ export const links: readonly Link[] = [
   },
   { name: "dev.to", url: "https://dev.to/airscript" },
   { name: "Blog", url: "https://blog.airscript.it" },
-  { name: "Linktree", url: "https://linktr.ee/airscript" },
   { name: "Sponsors", url: "https://github.com/sponsors/airscripts" },
   { name: "Ko-fi", url: "https://ko-fi.com/airscript" },
   { name: "Reddit", url: "https://www.reddit.com/user/airscripts" },

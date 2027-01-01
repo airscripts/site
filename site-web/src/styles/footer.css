@@ -40,6 +40,17 @@
   font-size: min(2.25rem, 8.75vw);
 }
 
+/* Cameras need an empty edge around the code, so nothing else may come close to it. */
+.footer .code {
+  display: block;
+  width: fit-content;
+  margin-top: 1.5rem;
+}
+
+.code img {
+  display: block;
+}
+
 /* The ground is dark by day too, so the button keeps the colors of the night. */
 .footer .button {
   margin-top: 1rem;
@@ -107,6 +118,13 @@
 }
 
 @media (forced-colors: active) {
+  /* Its colors are made for this ground. */
+  .code img {
+    forced-color-adjust: none;
+    background: var(--deepest);
+    outline: 16px solid var(--deepest);
+  }
+
   .giant {
     background: none;
     color: CanvasText;
@@ -171,7 +189,8 @@
 
 @media print {
   .totop,
-  .giant {
+  .giant,
+  .footer .code {
     display: none;
   }
 }

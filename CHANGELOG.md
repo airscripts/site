@@ -6,17 +6,25 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.4.0] - 2027-01-01
+
 ### Added
 
 - A main menu for Pyro Run that stands on the landscape itself, as in a video game: three ways to run with what one
   reached in each, six tiles with drawings, and a calm tune when the music is on.
 - A way back to the main menu from a pause and from each result. What a run brought is kept.
 - The arrow keys walk through the menus of the game.
+- A QR code of [Links](https://links.airscript.it) in the colors of the dawn: in the footer, and in the terminal
+  with `qr`.
 
 ### Changed
 
 - The buttons to jump and duck show only during a run.
 - What the keys do stands below the main menu, and in more detail in the Field Guide.
+
+### Removed
+
+- Linktree from the profiles, because the footer already lists each of them.
 
 ## [2.3.0] - 2027-01-01
 
@@ -99,7 +107,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/airscripts/site/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/airscripts/site/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/airscripts/site/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/airscripts/site/compare/v2.0.1...v2.1.0

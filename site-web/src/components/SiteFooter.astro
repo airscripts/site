@@ -3,7 +3,7 @@ import "../styles/footer.css";
 
 import { version } from "../../package.json";
 
-import { links } from "../data/links";
+import { linksPage, links } from "../data/links";
 import { navigation, site } from "../data/site";
 import Away from "./Away.astro";
 
@@ -24,6 +24,16 @@ const year = new Date().getFullYear();
       </a>
 
       <p>{site.headline}</p>
+
+      <Away class="code" href={linksPage.url}>
+        <img
+          src={linksPage.pictures.night}
+          alt="All my links, as a QR code"
+          width="116"
+          height="116"
+          loading="lazy"
+        />
+      </Away>
 
       <button class="button" type="button" data-install hidden>
         Install This Site
