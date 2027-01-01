@@ -11,7 +11,8 @@ const FEATHER = feather("gold");
 const LENGTH = 6;
 const LEAVES = 1.2;
 const ARRIVES = 2.6;
-const ENDS = 5.6;
+const ENDS = 5.2;
+const GONE = 5.8;
 
 const sprites = new PaintedSprites();
 
@@ -79,13 +80,18 @@ export function drawShared({ view, scale, time }: Stage) {
 
   const flown = clamp((now - LEAVES) / (ARRIVES - LEAVES));
 
-  if (flown <= 0 || now >= ENDS) return;
+  if (flown <= 0 || now >= GONE) return;
 
   const copy = onTheWay(flown);
 
-  if (flown === 1) drawGlow(copy);
+  // It fades before the next one comes.
+  context.save();
+  context.globalAlpha = 1 - Math.round(clamp((now - ENDS) / (GONE - ENDS)) * 4) / 4;
+
+  if (flown === 1 && now < ENDS) drawGlow(copy);
 
   drawFeather(copy);
+  context.restore();
 
   if (flown === 1) return;
 

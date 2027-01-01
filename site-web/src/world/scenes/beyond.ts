@@ -103,7 +103,15 @@ export function drawBeyond(stage: Stage) {
     drawPicture(view, picture, x, y, Math.max(2, Math.round(scale * 1.5)), BOTTLE);
   };
 
-  if (now < TAKE) drawBottle(LYING, spot, ground - scale * 5);
+  // The sea washes the next bottle ashore.
+  if (now < TAKE) {
+    const ashore = ease(now / 0.9);
+
+    context.save();
+    context.globalAlpha = Math.ceil(clamp(now / 0.4) * 4) / 4;
+    drawBottle(LYING, spot, mix(shore - scale * 7, ground - scale * 5, ashore));
+    context.restore();
+  }
 
   const pose = {
     ...YOUNG,

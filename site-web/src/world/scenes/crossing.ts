@@ -15,9 +15,9 @@ const STARS = [0.06, 0.17, 0.31, 0.43, 0.58, 0.71, 0.83, 0.94] as const;
 
 /** The stones in the river: where they lie between its banks, and what each looks like. */
 const STONES = [
-  { at: 0.17, parts: rock(25, 13, 3) },
-  { at: 0.5, parts: rock(28, 14, 4) },
-  { at: 0.83, parts: rock(25, 13, 6) },
+  { at: 0.17, parts: rock(23, 13, 3) },
+  { at: 0.5, parts: rock(26, 14, 4) },
+  { at: 0.83, parts: rock(23, 13, 6) },
 ];
 
 /** Seconds: when the first stone falls, how far apart they come, and how long each falls. */
@@ -41,13 +41,13 @@ const sprites = new PaintedSprites();
 /** My work: Pyro makes a way out of an idea, stone by stone, and others get where they want to go. */
 export function drawCrossing({ view, time }: Stage) {
   const { context, width, height, ground } = view;
-  const scale = Math.min(height / 92, width / 235);
+  const scale = Math.min(height / 92, width / 268);
   const now = time % LENGTH;
   const middle = width / 2;
 
   /** The banks, and where a place between them is. */
-  const left = middle - 62 * scale;
-  const right = middle + 32 * scale;
+  const left = middle - 73 * scale;
+  const right = middle + 17 * scale;
   const across = (at: number) => mix(left, right, at);
   const top = ground - HIGH * scale;
 
@@ -90,7 +90,7 @@ export function drawCrossing({ view, time }: Stage) {
     blink: time % 3.3 < 0.12,
   };
 
-  const pyro = Math.round(right + 50 * scale);
+  const pyro = Math.round(right + 44 * scale);
 
   drawRaptor(context, pyro, top + 1, scale * 0.86, pose, { night: 0, flip: true });
 
@@ -98,7 +98,7 @@ export function drawCrossing({ view, time }: Stage) {
 
   /** One of those who use the way. It waits on the left bank, and hops from stone to stone. */
   function drawSmall(index: number) {
-    const waits = left - (14 + index * 19) * scale;
+    const waits = left - (13 + index * 14) * scale;
     const gone = (now - SETS_OFF - index * APART) / HOP;
     const places = [
       waits,

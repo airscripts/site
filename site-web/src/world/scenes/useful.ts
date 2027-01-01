@@ -59,8 +59,13 @@ const COLORS = { a: "#ffd447", b: "#ff85b7" };
 const SMILE = ["a.....a", "a.....a", ".......", "a.....a", ".a...a.", "..aaa.."];
 
 const LENGTH = 9;
+const FADES = 8.5;
 const WRITTEN = 3.8;
 const WORKS = 4.3;
+
+/** How fast the small one hops, and when it is back on the stone after the last of its hops. */
+const HOPS = 4.2;
+const LANDS = WORKS + (5 * Math.PI) / HOPS;
 
 const sprites = new PaintedSprites();
 
@@ -70,8 +75,8 @@ export function drawUseful({ view, scale, time }: Stage) {
   const { context, width, ground, night } = view;
   const now = time % LENGTH;
   const isWriting = now < WRITTEN;
-  const isHappy = within(now, WORKS, 8.5);
-  const hop = isHappy ? Math.abs(Math.sin((now - WORKS) * 4.2)) : 0;
+  const isHappy = within(now, WORKS, LANDS);
+  const hop = isHappy ? Math.abs(Math.sin((now - WORKS) * HOPS)) : 0;
   const x = Math.round(width * 0.7);
   const size = Math.max(2, Math.round(scale * 3.4));
 
@@ -79,7 +84,8 @@ export function drawUseful({ view, scale, time }: Stage) {
 
   const isDone = now >= WORKS;
   const picture = isDone ? SMILE : PROMPT;
-  const written = isDone ? 1 : now / WRITTEN;
+  // The smile goes row by row, and leaves the stone empty for the next prompt.
+  const written = isDone ? 1 - (now - FADES) / (LENGTH - FADES) : now / WRITTEN;
   const rows = picture.map((row, index) => {
     const part = clamp(written * picture.length - index);
 
