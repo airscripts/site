@@ -18,4 +18,5 @@ pnpm dev
 | `pnpm posts` | Gets the list of the latest posts, from the blog and dev.to |
 | `pnpm icons` | Makes every icon from the logo in `site-assets/` |
 | `pnpm share` | Takes the pictures beside shared links, while `pnpm preview` runs |
+| `pnpm screens` | Takes the pictures of the dialog that installs the site, in the same way |
 | `pnpm curtain` | Draws the pixels that fall between two pages |

@@ -56,6 +56,9 @@ The site can be installed, and every page works offline after one visit.
 - A new version is saved as a whole beside the old one, which goes when its last page is closed.
 - Pages and files outside `_astro` must be in the lists of `scripts/offline.ts`. A test in `tests/` finds
   what is missing.
+- The browser decides when it offers to install the site. `src/scripts/install.ts` then shows a button in
+  the footer, and leaves the banner of the browser alone. iPhones install from their Share menu only.
+- `pnpm screens` takes the pictures of the dialog, which the manifest names.
 - **To switch it off:** set `IS_OFFLINE` in `offline/switch.ts` to `false` and release. Every browser then
   forgets what it saved. Never just delete the worker, and never go back to a version before 2.1.0 for
   this, because browsers would keep it.

@@ -35,6 +35,22 @@ test("every file that a page names is there", () => {
   }
 });
 
+test("the manifest names pictures that are there, in the size it says", () => {
+  const { icons, screenshots } = JSON.parse(read("images/site.webmanifest")) as Record<
+    "icons" | "screenshots",
+    { src: string; sizes: string; type: string }[]
+  >;
+
+  for (const { src, sizes, type } of [...icons, ...screenshots]) {
+    const file = readFileSync(`dist${src}`);
+
+    // A PNG file holds its width and height at these two places.
+    if (type === "image/png") {
+      expect(`${file.readUInt32BE(16)}x${file.readUInt32BE(20)}`, src).toBe(sizes);
+    }
+  }
+});
+
 test("links that leave the site open in a new tab, and say so", () => {
   for (const page of pages) {
     const links = [...read(page).matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag);

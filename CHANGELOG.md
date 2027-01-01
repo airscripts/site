@@ -6,6 +6,13 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-01
+
+### Added
+
+- A button in the footer that installs the site, where the browser can do that.
+- Pictures of the site in the dialog that installs it.
+
 ## [2.1.0] - 2027-01-01
 
 ### Added
@@ -69,7 +76,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/airscripts/site/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/airscripts/site/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/airscripts/site/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/airscripts/site/compare/v1.1.0...v2.0.0

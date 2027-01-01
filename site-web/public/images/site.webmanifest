@@ -43,7 +43,51 @@
     }
   ],
   "shortcuts": [
-    { "name": "Run With Pyro", "short_name": "Game", "url": "/game/" },
-    { "name": "Terminal", "url": "/terminal/" }
+    {
+      "name": "Run With Pyro",
+      "short_name": "Game",
+      "url": "/game/"
+    },
+    {
+      "name": "Terminal",
+      "url": "/terminal/"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/images/screens/phone-home.png",
+      "sizes": "824x1784",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Hello from Pyro at sunrise"
+    },
+    {
+      "src": "/images/screens/phone-game.png",
+      "sizes": "824x1784",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Pyro Run, a game that needs no connection"
+    },
+    {
+      "src": "/images/screens/phone-story.png",
+      "sizes": "824x1784",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "My story, from an egg to today"
+    },
+    {
+      "src": "/images/screens/computer-home.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Hello from Pyro at sunrise"
+    },
+    {
+      "src": "/images/screens/computer-game.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Pyro Run, a game that needs no connection"
+    }
   ]
 }

@@ -40,6 +40,18 @@
   font-size: min(2.25rem, 8.75vw);
 }
 
+/* The ground is dark by day too, so the button keeps the colors of the night. */
+.footer .button {
+  margin-top: 1rem;
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.footer .button[hidden] {
+  display: none;
+}
+
 .footer .small {
   display: flex;
   flex-wrap: wrap;
