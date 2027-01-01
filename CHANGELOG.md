@@ -6,6 +6,17 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.4.1] - 2027-01-01
+
+### Changed
+
+- The installed app is called Airscript Site, next to Airscript Links.
+
+### Fixed
+
+- A tap on the sound of Pyro Run right after the page opens is no longer lost on phones.
+- The version in the footer is wide enough for a finger, whatever its numbers are.
+
 ## [2.4.0] - 2027-01-01
 
 ### Added
@@ -107,7 +118,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.4.1...HEAD
+[2.4.1]: https://github.com/airscripts/site/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/airscripts/site/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/airscripts/site/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/airscripts/site/compare/v2.1.0...v2.2.0
