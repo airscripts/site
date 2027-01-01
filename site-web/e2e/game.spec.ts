@@ -103,15 +103,60 @@ test("arrow keys walk through the main menu as on a console", async ({ page }) =
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });
 
+test("the menu marks one choice at a time, and Enter starts the marked one", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "needs a mouse");
+  await page.goto("/game/");
+
+  const marked = () =>
+    page
+      .locator(".ways button")
+      .evaluateAll((buttons) =>
+        buttons
+          .filter(
+            (button) => getComputedStyle(button.querySelector("b")!, "::before").opacity === "1",
+          )
+          .map((button) => button.querySelector("b")!.textContent),
+      );
+
+  expect(await marked()).toEqual(["Endless Run"]);
+  await page.locator('[data-start="daily"]').hover();
+  expect(await marked()).toEqual(["Daily Run"]);
+  await page.keyboard.press("ArrowUp");
+  expect(await marked()).toEqual(["Story"]);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#hud")).toBeVisible();
+});
+
+test("a result tells of an achievement, and the way to the menu does not again", async ({
+  page,
+}) => {
+  await page.goto("/game/");
+  await page.keyboard.press("Enter");
+  await lose(page);
+  await expect(page.getByRole("status")).toContainText("Achievement: Gravity Works.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("status")).toHaveText("Main menu.");
+});
+
 test("the boxes of the main menu have one size each, and every name fits", async ({ page }) => {
   await remember(page, { ...BOOK, scores: [1_234_567] });
 
   for (const [width, height] of [
     [320, 568],
     [360, 640],
+    [390, 664],
     [390, 844],
+    [568, 320],
     [844, 390],
+    [1000, 500],
+    [1280, 620],
+    [1366, 633],
     [1280, 800],
+    [3440, 1440],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/game/");
@@ -207,7 +252,7 @@ test("the leaderboard shows own runs among the rivals, and says who is invented"
 }) => {
   await remember(page, BOOK);
   await page.goto("/game/");
-  await expect(page.locator('[data-start=\"endless\"]')).toContainText("2,100");
+  await expect(page.locator('[data-start="endless"]')).toContainText("2,100");
   await page.getByRole("button", { name: "Leaderboard" }).click();
 
   const sheet = page.getByRole("dialog", { name: "Leaderboard" });
@@ -464,7 +509,7 @@ test("settings stay, and records are deleted only after a second yes", async ({ 
   await page.getByRole("button", { name: "Yes, Delete Them" }).click();
   expect(await saved(page)).toMatchObject({ runs: 0, scores: [], easy: true });
   await page.keyboard.press("Escape");
-  await expect(page.locator('[data-start=\"endless\"]')).toBeHidden();
+  await expect(page.locator('[data-start="endless"]')).toContainText("How far?");
 });
 
 test("a save moves to another browser as a file, and never replaces records unasked", async ({
@@ -491,7 +536,7 @@ test("a save moves to another browser as a file, and never replaces records unas
   await clean.locator("#save-file").setInputFiles(path);
   await expect(clean.locator("#records-hint")).toContainText("Welcome back!");
   expect(await saved(clean)).toMatchObject({ runs: 4, scores: [2100, 700] });
-  await expect(clean.locator('[data-start=\"endless\"]')).toContainText("2,100");
+  await expect(clean.locator('[data-start="endless"]')).toContainText("2,100");
 
   // A second time there is something to lose.
   await clean.locator("#save-file").setInputFiles(path);

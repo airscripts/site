@@ -142,7 +142,7 @@ export class Menus {
     }
   }
 
-  open(name: string) {
+  private open(name: string) {
     if (name === "leaderboard") {
       this.board(this.options.isDaily() ? "daily" : "all").checked = true;
       this.fillBoard();

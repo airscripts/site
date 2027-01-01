@@ -335,9 +335,11 @@ export function startGame() {
   /** Leaves the run for the main menu. What it brought is in the book, also when it was not over. */
   const leave = () => {
     const way = chapter !== undefined ? "story" : day === undefined ? "endless" : "daily";
-    const { last } = settle();
 
-    if (last.length > 0) cheer(last);
+    // The result has told of them already, and a pause has not.
+    const news = state === "over" ? [] : settle().last;
+
+    if (news.length > 0) cheer(news);
 
     run = new Run(1);
     others = rivals;
@@ -356,7 +358,7 @@ export function startGame() {
     find("ready")
       .querySelector<HTMLElement>(`[data-start="${way}"], [data-open="${way}"]`)!
       .focus();
-    say(["Main menu.", ...last.map(({ name }) => `Achievement: ${name}.`)].join(" "));
+    say(["Main menu.", ...news.map(({ name }) => `Achievement: ${name}.`)].join(" "));
   };
 
   const hear = (event: Event) => {
@@ -664,7 +666,9 @@ export function startGame() {
       return;
     }
 
-    if (code !== "Space" || !isFree(target) || state === "running") return;
+    const isGo = code === "Space" || code === "Enter" || code === "NumpadEnter";
+
+    if (!isGo || !isFree(target) || state === "running") return;
 
     event.preventDefault();
 
@@ -682,6 +686,15 @@ export function startGame() {
   for (const button of document.querySelectorAll<HTMLElement>("[data-start]")) {
     button.addEventListener("click", () => begin(button.dataset.start as "endless" | "daily"));
   }
+
+  // One choice is marked at a time: a mouse that moves takes the mark along with the focus.
+  find("ready").addEventListener("pointermove", ({ target, pointerType }) => {
+    const button = (target as Element).closest<HTMLElement>("button");
+
+    if (pointerType === "mouse" && button !== document.activeElement) {
+      button?.focus({ preventScroll: true });
+    }
+  });
 
   for (const button of document.querySelectorAll("[data-menu]")) {
     button.addEventListener("click", leave);
