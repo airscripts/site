@@ -6,6 +6,8 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.4.0] - 2027-01-01
+
 ### Added
 
 - A main menu for Pyro Run that stands on the landscape itself, as in a video game: three ways to run with what one
@@ -17,6 +19,7 @@ All notable changes to the site are documented here using
 
 - The buttons to jump and duck show only during a run.
 - What the keys do stands below the main menu, and in more detail in the Field Guide.
+- The profiles lead to [Links](https://links.airscript.it), which takes the place of Linktree.
 
 ## [2.3.0] - 2027-01-01
 
@@ -99,7 +102,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/airscripts/site/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/airscripts/site/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/airscripts/site/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/airscripts/site/compare/v2.0.1...v2.1.0

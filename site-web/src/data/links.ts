@@ -21,7 +21,7 @@ export const links: readonly Link[] = [
   },
   { name: "dev.to", url: "https://dev.to/airscript" },
   { name: "Blog", url: "https://blog.airscript.it" },
-  { name: "Linktree", url: "https://linktr.ee/airscript" },
+  { name: "Links", url: "https://links.airscript.it" },
   { name: "Sponsors", url: "https://github.com/sponsors/airscripts" },
   { name: "Ko-fi", url: "https://ko-fi.com/airscript" },
   { name: "Reddit", url: "https://www.reddit.com/user/airscripts" },
