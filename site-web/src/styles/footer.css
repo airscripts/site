@@ -86,7 +86,10 @@
   gap: 0 2rem;
 }
 
+/* A short link, such as the version, is wide enough for a finger whatever its letters are. */
 .footer .small a {
+  min-width: var(--control);
+  text-align: center;
   text-decoration: underline;
 }
 

@@ -131,6 +131,28 @@ test("the menu marks one choice at a time, and Enter starts the marked one", asy
   await expect(page.locator("#hud")).toBeVisible();
 });
 
+test("the title does not cover the button for the sound while it falls", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/game/");
+
+  const covered = await page.locator("#ready").evaluate((menu) => {
+    const button = menu.querySelector("[data-sound]")!;
+    const title = menu.querySelector<HTMLElement>("h2")!;
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+
+    // Each place it passes on its way down, whenever this test runs.
+    title.style.animation = "none";
+
+    return [-120, -90, -60, -30, 0, 8].filter((place) => {
+      title.style.translate = `0 ${place}%`;
+
+      return document.elementFromPoint((left + right) / 2, (top + bottom) / 2) !== button;
+    });
+  });
+
+  expect(covered).toEqual([]);
+});
+
 test("the button for the sound can be read, on or off, also with the focus", async ({ page }) => {
   await page.goto("/game/");
 
