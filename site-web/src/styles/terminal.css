@@ -438,4 +438,10 @@ button.row:hover {
   .dock form {
     margin-top: 0.75rem;
   }
+
+  /* Height is scarce here, so lines may be long. */
+  .talk,
+  .reply p {
+    max-width: none;
+  }
 }

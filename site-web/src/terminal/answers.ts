@@ -135,7 +135,7 @@ const files: Record<string, () => Answer> = {
   }),
 
   social: () => ({
-    head: { title: "Social", sign: "browser" },
+    head: { title: "Social", sign: "lookout" },
     look: "table",
     parts: ["You can follow me here. To write to me, ask for contact.", links.map(toRow)],
     next: ["qr", "contact", "blog", "projects"],

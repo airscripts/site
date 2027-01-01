@@ -6,6 +6,18 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.6.0] - 2027-01-01
+
+### Changed
+
+- The drawings belong to the world of Pyro: signs in a stone, a feather to share, rocks that stand calmly, a basket of twigs, and a way across a river for the work.
+- The services have signs of stone, amber, and shell.
+
+### Fixed
+
+- The gamepad in the menu is no longer cut off at its sides.
+- A long riddle in the terminal fits above the keyboard of a phone that lies on its side.
+
 ## [2.5.0] - 2027-01-01
 
 ### Added

@@ -1,15 +1,19 @@
+import { feather } from "../feather";
 import { clamp, ease, mix } from "../math";
 import { drawRaptor } from "../raptor";
 import type { Place } from "../sky";
-import { drawPicture, type Stage, within, YOUNG } from "./stage";
+import { PaintedSprites } from "../sprite";
+import { type Stage, within, YOUNG } from "./stage";
 
-const GEM = ["...ab...", "..abbc..", ".abbbcc.", "abbbbccd", ".bbbccd.", "..bccd..", "...cd..."];
-const GEM_COLORS = { a: "#ffffff", b: "#ffe57e", c: "#ffc93c", d: "#f7952f" };
+/** One of its own, which grows again. */
+const FEATHER = feather("gold");
 
 const LENGTH = 6;
 const LEAVES = 1.2;
 const ARRIVES = 2.6;
 const ENDS = 5.6;
+
+const sprites = new PaintedSprites();
 
 /** Shared Freely: a copy flies to the friend, and Pyro still has the first one. */
 export function drawShared({ view, scale, time }: Stage) {
@@ -28,8 +32,8 @@ export function drawShared({ view, scale, time }: Stage) {
   const isHappy = within(now, ARRIVES, 4.2);
   const hop = isHappy ? Math.max(0, Math.sin((now - ARRIVES) * 6)) * scale * 6 : 0;
 
-  const drawGem = ({ x, y }: Place) => {
-    drawPicture(view, GEM, x - radius, y - radius, unit, GEM_COLORS);
+  const drawFeather = ({ x, y }: Place) => {
+    sprites.draw(context, FEATHER, x, y + 11 * scale, scale * 0.95, night);
   };
 
   const drawGlow = ({ x, y }: Place) => {
@@ -71,7 +75,7 @@ export function drawShared({ view, scale, time }: Stage) {
   drawRaptor(context, Math.round(right), ground + 1 - hop, scale, friend, { night, flip: true });
 
   drawGlow(first);
-  drawGem(first);
+  drawFeather(first);
 
   const flown = clamp((now - LEAVES) / (ARRIVES - LEAVES));
 
@@ -81,7 +85,7 @@ export function drawShared({ view, scale, time }: Stage) {
 
   if (flown === 1) drawGlow(copy);
 
-  drawGem(copy);
+  drawFeather(copy);
 
   if (flown === 1) return;
 

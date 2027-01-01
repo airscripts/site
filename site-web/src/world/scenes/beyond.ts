@@ -1,10 +1,52 @@
 import { clamp, ease, mix, noise } from "../math";
 import { drawRaptor } from "../raptor";
-import { drawBox, drawPicture, type Material, type Stage, within, YOUNG } from "./stage";
+import { polygon, tube } from "../shapes";
+import { CENTER, FEET, PaintedSprites, type SpritePart } from "../sprite";
+import { drawPicture, type Stage, within, YOUNG } from "./stage";
 
-const BIN: Material = ["#fff3b0", "#ffc93c", "#f7952f", "#47134f"];
-const LID: Material = ["#ffffff", "#ffe57e", "#f7952f", "#47134f"];
-const ARROW = ["..x..", ".xxx.", "xxxxx", ".....", "xxxxx"];
+const X = CENTER;
+const Y = FEET;
+
+/** A strand from side to side of the basket, which is wider above. */
+const strand = (above: number, index: number): SpritePart => {
+  const half = 8.2 + above * 0.24;
+  const sag = index % 2 ? 0.7 : -0.5;
+
+  return {
+    material: index % 3 === 1 ? "gold" : "twig",
+    group: `strand ${index}`,
+    shape: tube([
+      [X - half, Y - above, 1.5],
+      [X, Y - above + sag, 1.7],
+      [X + half, Y - above, 1.5],
+    ]),
+  };
+};
+
+/** Pyro wove it out of twigs. */
+const BASKET: readonly SpritePart[] = [
+  {
+    material: "twig",
+    group: "back",
+    shape: polygon([
+      [X - 12, Y - 17],
+      [X + 12, Y - 17],
+      [X + 8.5, Y],
+      [X - 8.5, Y],
+    ]),
+  },
+  ...[2, 6, 10, 14].map(strand),
+  ...[-6, 0, 6].map((x): SpritePart => ({
+    material: "bronze",
+    group: `rib ${x}`,
+    shape: tube([
+      [X + x * 0.85, Y - 1, 0.9],
+      [X + x * 1.25, Y - 19, 0.8],
+    ]),
+  })),
+];
+
+const sprites = new PaintedSprites();
 
 const LYING = [".lllll..", "lbbwbblp", "dbbwbblp", ".ddddd.."];
 
@@ -14,7 +56,7 @@ const BOTTLE = { l: "#ffffff", b: "#c9f0ff", w: "#ff85b7", d: "#7fb6e0", p: "#fa
 
 const LENGTH = 10;
 
-/** Seconds: it reaches the bottle, takes it, turns back, reaches the bin, throws, and rests. */
+/** Seconds: it reaches the bottle, takes it, turns back, reaches the basket, throws, and rests. */
 const REACH = 1.8;
 const TAKE = 2.25;
 const TURN = 2.8;
@@ -24,7 +66,7 @@ const THROWN = 5.6;
 const LEAVE = 6.4;
 const LEAP = 7;
 
-/** Beyond Code: Pyro takes a bottle from the beach to the bin, and the sea answers. */
+/** Beyond Code: Pyro takes a bottle from the beach to a basket of twigs, and the sea answers. */
 export function drawBeyond(stage: Stage) {
   const { view, scale, time } = stage;
   const { context, width, height, night } = view;
@@ -38,10 +80,10 @@ export function drawBeyond(stage: Stage) {
   drawBeach(stage, shore);
 
   const spot = width * 0.69;
-  const bin = width * 0.13;
+  const basket = width * 0.13;
   const start = width * 0.36;
   const near = spot - scale * 25;
-  const back = bin + scale * 38;
+  const back = basket + scale * 38;
 
   const walk = (): number => {
     if (now < REACH) return mix(start, near, ease(now / REACH));
@@ -60,10 +102,6 @@ export function drawBeyond(stage: Stage) {
   const drawBottle = (picture: readonly string[], x: number, y: number) => {
     drawPicture(view, picture, x, y, Math.max(2, Math.round(scale * 1.5)), BOTTLE);
   };
-
-  drawBox(view, bin - scale * 7, ground - scale * 17, scale * 14, scale * 17, BIN);
-  drawBox(view, bin - scale * 8.5, ground - scale * 19, scale * 17, scale * 3, LID);
-  drawPicture(view, ARROW, bin - 3, ground - scale * 12, 1, { x: "#47134f" });
 
   if (now < TAKE) drawBottle(LYING, spot, ground - scale * 5);
 
@@ -92,10 +130,13 @@ export function drawBeyond(stage: Stage) {
 
     drawBottle(
       STANDING,
-      mix(mouthX, bin - scale * 2, t),
-      mix(mouthY, ground - scale * 22, t) - arc,
+      mix(mouthX, basket - scale * 2, t),
+      mix(mouthY, ground - scale * 4, t) - arc * 2,
     );
   }
+
+  // The basket comes last, so that it hides what falls into it.
+  sprites.draw(context, BASKET, basket, ground + 2, scale, night);
 }
 
 function drawSea({ view, time }: Stage, sea: number, shore: number) {

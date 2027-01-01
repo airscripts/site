@@ -45,6 +45,32 @@ const gear = (
   { material: "dark", group, shape: oval(X + x, Y + y, radius * 0.3, radius * 0.3), within: true },
 ];
 
+/** The mouth of the cave, and what lies in it. */
+const CAVE = rounded([
+  [X - 10, Y - 2],
+  [X - 11, Y - 14],
+  [X - 5, Y - 21],
+  [X + 5, Y - 21],
+  [X + 11, Y - 13],
+  [X + 11, Y - 2],
+]);
+
+const overlap = (shape: Shape): Shape => ({
+  box: shape.box,
+  contains: (x, y) => shape.contains(x, y) && CAVE.contains(x, y),
+});
+
+/** A hewn stone around X that stands on FOOT. */
+const stone = (x: number, foot: number, wide: number, high: number): Shape =>
+  rounded([
+    [x - wide * 0.5, foot],
+    [x - wide * 0.46, foot - high * 0.5],
+    [x - wide * 0.38, foot - high],
+    [x + wide * 0.4, foot - high * 0.96],
+    [x + wide * 0.48, foot - high * 0.45],
+    [x + wide * 0.47, foot],
+  ]);
+
 /** What stands beside each service, and on each tile of the menu. */
 export const SIGNS = {
   terminal: [
@@ -61,27 +87,6 @@ export const SIGNS = {
       within: true,
     },
     { material: "body", group: "case", shape: plate(0, -10, 7, -8), within: true },
-  ],
-
-  robot: [
-    { material: "gold", group: "bulb", shape: oval(X, Y - 26, 2.6, 2.6) },
-    { material: "silver", group: "neck", shape: plate(-1, -24, 1, -19) },
-    { material: "body", group: "ears", shape: plate(-15, -15, 15, -8) },
-    { material: "silver", group: "head", shape: plate(-12, -20, 12, -2) },
-    { material: "dark", group: "head", shape: plate(-9, -16, 9, -9), within: true },
-    { material: "gold", group: "head", shape: oval(X - 4.5, Y - 12.5, 2, 2.2), within: true },
-    { material: "gold", group: "head", shape: oval(X + 4.5, Y - 12.5, 2, 2.2), within: true },
-    { material: "stone", group: "head", shape: plate(-5, -6, 5, -4.5), within: true },
-  ],
-
-  browser: [
-    { material: "ice", group: "window", shape: plate(-15, -25, 15, -2) },
-    { material: "body", group: "window", shape: plate(-15, -25, 15, -19), within: true },
-    { material: "gold", group: "window", shape: oval(X + 7, Y - 14, 3.4, 3.4), within: true },
-    { material: "leaf", group: "window", shape: oval(X - 6, Y - 1, 12, 9), within: true },
-    { material: "leaf", group: "window", shape: oval(X + 10, Y, 9, 6), within: true },
-    { material: "white", group: "window", shape: oval(X - 11, Y - 22, 1.2, 1.2), within: true },
-    { material: "white", group: "window", shape: oval(X - 7, Y - 22, 1.2, 1.2), within: true },
   ],
 
   gears: [
@@ -113,6 +118,138 @@ export const SIGNS = {
       ]),
       within: true,
     },
+  ],
+
+  /** What Pyro scratches into a stone: a terminal of its time. */
+  tablet: [
+    {
+      material: "stone",
+      group: "stone",
+      shape: rounded([
+        [X - 13, Y - 1],
+        [X - 14, Y - 14],
+        [X - 11, Y - 25],
+        [X + 2, Y - 27],
+        [X + 13, Y - 23],
+        [X + 14, Y - 10],
+        [X + 12, Y - 1],
+      ]),
+    },
+    {
+      material: "gold",
+      group: "stone",
+      shape: tube([
+        [X - 8, Y - 20, 1.5],
+        [X - 3, Y - 15, 1.5],
+        [X - 8, Y - 10, 1.5],
+      ]),
+      within: true,
+    },
+    {
+      material: "body",
+      group: "stone",
+      shape: tube([
+        [X + 1, Y - 10, 1.3],
+        [X + 8, Y - 10, 1.3],
+      ]),
+      within: true,
+    },
+    { material: "leaf", group: "stone", shape: oval(X - 12, Y - 25, 6, 3), within: true },
+  ],
+
+  /** Amber with a spark of life in it. */
+  amber: [
+    {
+      material: "gold",
+      group: "amber",
+      shape: rounded([
+        [X - 1, Y - 28],
+        [X + 9, Y - 21],
+        [X + 13, Y - 10],
+        [X + 6, Y - 1],
+        [X - 7, Y - 1],
+        [X - 13, Y - 10],
+        [X - 9, Y - 21],
+      ]),
+    },
+    { material: "fire", group: "amber", shape: oval(X, Y - 12, 8.6, 8.6), within: true },
+    {
+      material: "white",
+      group: "amber",
+      shape: polygon([
+        [X, Y - 21],
+        [X + 2, Y - 14],
+        [X + 9, Y - 12],
+        [X + 2, Y - 10],
+        [X, Y - 3],
+        [X - 2, Y - 10],
+        [X - 9, Y - 12],
+        [X - 2, Y - 14],
+      ]),
+      within: true,
+    },
+    { material: "white", group: "amber", shape: oval(X - 5, Y - 22, 1.6, 2.4), within: true },
+  ],
+
+  /** The view out of a cave. */
+  lookout: [
+    {
+      material: "stone",
+      group: "cave",
+      shape: rounded([
+        [X - 13, Y - 1],
+        [X - 13, Y - 15],
+        [X - 8, Y - 26],
+        [X + 6, Y - 27],
+        [X + 13, Y - 17],
+        [X + 13, Y - 1],
+      ]),
+    },
+    { material: "ice", group: "cave", shape: CAVE, within: true },
+    {
+      material: "gold",
+      group: "cave",
+      shape: overlap(oval(X + 3, Y - 15, 3.4, 3.4)),
+      within: true,
+    },
+    { material: "leaf", group: "cave", shape: overlap(oval(X - 5, Y, 9, 9)), within: true },
+    { material: "leaf", group: "cave", shape: overlap(oval(X + 8, Y, 8, 6)), within: true },
+  ],
+
+  /** Three stones that carry each other. */
+  arch: [
+    { material: "wing", group: "left", shape: stone(X - 7, Y - 1, 10, 17) },
+    { material: "wing", group: "right", shape: stone(X + 7.5, Y - 1, 9, 17) },
+    { material: "stone", group: "top", shape: stone(X, Y - 16, 27, 10) },
+    { material: "leaf", group: "top", shape: oval(X - 9, Y - 26, 6, 2.6), within: true },
+  ],
+
+  /** The track of somebody who went ahead. */
+  track: [
+    { material: "body", group: "foot", shape: oval(X, Y - 6, 6.4, 5.4) },
+    ...[
+      [X - 11, Y - 18],
+      [X, Y - 24],
+      [X + 11, Y - 18],
+    ].flatMap(([x = 0, y = 0], index): SpritePart[] => [
+      {
+        material: "body",
+        group: "foot",
+        shape: tube([
+          [X, Y - 7, 3.6],
+          [x * 0.7 + X * 0.3, y * 0.7 + (Y - 7) * 0.3, 3.9],
+          [x, y, 2.6],
+        ]),
+      },
+      {
+        material: "gold",
+        group: `claw ${index}`,
+        shape: tube([
+          [x, y - 0.5, 2],
+          [x + (x - X) * 0.16, y - 5, 0.4],
+        ]),
+      },
+    ]),
   ],
 
   egg: [
@@ -152,13 +289,13 @@ export const SIGNS = {
   ],
 
   pad: [
-    { material: "wing", group: "pad", shape: oval(X - 9, Y - 10, 8, 9) },
-    { material: "wing", group: "pad", shape: oval(X + 9, Y - 10, 8, 9) },
+    { material: "wing", group: "pad", shape: oval(X - 7.6, Y - 10, 7.2, 9) },
+    { material: "wing", group: "pad", shape: oval(X + 7.6, Y - 10, 7.2, 9) },
     { material: "wing", group: "pad", shape: plate(-9, -19, 9, -6) },
-    { material: "white", group: "pad", shape: plate(-12, -14, -6, -12), within: true },
-    { material: "white", group: "pad", shape: plate(-10, -16, -8, -10), within: true },
-    { material: "gold", group: "pad", shape: oval(X + 7, Y - 11, 2, 2), within: true },
-    { material: "body", group: "pad", shape: oval(X + 11.4, Y - 14, 2, 2), within: true },
+    { material: "white", group: "pad", shape: plate(-11, -14, -5, -12), within: true },
+    { material: "white", group: "pad", shape: plate(-9, -16, -7, -10), within: true },
+    { material: "gold", group: "pad", shape: oval(X + 6, Y - 11, 2, 2), within: true },
+    { material: "body", group: "pad", shape: oval(X + 10.2, Y - 14, 2, 2), within: true },
   ],
 
   house: [

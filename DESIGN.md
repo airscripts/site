@@ -72,6 +72,9 @@ Drawings are made in code, so they are sharp on every screen and weigh little:
 - **Clean bands.** Shades meet in a clear line or in a checkerboard. No single pixels are left over.
 - **One light.** It comes from the sun or the moon, and moves with them.
 - **An outline** in ink around characters, and none around the landscape.
+- **Nothing made by humans**, unless it is what the picture is about, such as the bottle on the beach. What
+  Pyro uses is stone, twig, amber, shell, or feather. Words and screens belong to the page.
+- **One idea for each picture**, in front of a calm background.
 
 `site-web/src/world/` has the tools for shapes, colors, and the drawings themselves, `site-web/src/world/scenes/` the
 small scenes beside the values, and `site-web/src/story/` what grows in the story.

@@ -9,27 +9,27 @@ export interface Service {
 
 export const services: readonly Service[] = [
   {
-    sign: "terminal",
+    sign: "tablet",
     title: "CLI And TUI Tools",
     text: "Terminal programs people like to use every day.",
   },
   {
-    sign: "robot",
+    sign: "amber",
     title: "AI-Powered Applications",
     text: "Products, agents and automations that put a model to real work.",
   },
   {
-    sign: "browser",
+    sign: "lookout",
     title: "Websites And Web Apps",
     text: "From the first idea to something online.",
   },
   {
-    sign: "gears",
+    sign: "arch",
     title: "Infrastructure And Tooling",
     text: "The parts that let a team ship calmly.",
   },
   {
-    sign: "compass",
+    sign: "track",
     title: "Career And Technical Advice",
     text: "Interview prep, resume reviews and a second opinion.",
   },
