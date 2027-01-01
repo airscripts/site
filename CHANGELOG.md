@@ -6,13 +6,6 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
-## [2.5.0] - 2027-01-01
-
-### Added
-
-- A QR code of [Links](https://links.airscript.it) in the colors of the dawn: in the footer, and in the terminal
-  with `qr`.
-
 ## [2.4.0] - 2027-01-01
 
 ### Added
@@ -21,6 +14,8 @@ All notable changes to the site are documented here using
   reached in each, six tiles with drawings, and a calm tune when the music is on.
 - A way back to the main menu from a pause and from each result. What a run brought is kept.
 - The arrow keys walk through the menus of the game.
+- A QR code of [Links](https://links.airscript.it) in the colors of the dawn: in the footer, and in the terminal
+  with `qr`.
 
 ### Changed
 
@@ -112,8 +107,7 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.5.0...HEAD
-[2.5.0]: https://github.com/airscripts/site/compare/v2.4.0...v2.5.0
+[Unreleased]: https://github.com/airscripts/site/compare/v2.4.0...HEAD
 [2.4.0]: https://github.com/airscripts/site/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/airscripts/site/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/airscripts/site/compare/v2.1.0...v2.2.0
