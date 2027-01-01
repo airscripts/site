@@ -1,6 +1,7 @@
 import { type Plumage, PLUMAGE_NAMES } from "../world/raptor/skins";
 import type { Power } from "./course";
 import { paintIcon } from "./icons";
+import { paintTile, type Tile } from "./tiles";
 import { download, find, say, show } from "./page";
 import { dayOf } from "./random";
 import {
@@ -16,7 +17,7 @@ import {
 import { adopt, forget, hasProgress, LARGEST, readSave, toSave } from "./saves";
 import {
   showAwards,
-  showBests,
+  showBest,
   showBoard,
   showChapters,
   showCreatures,
@@ -54,6 +55,7 @@ const HINT = "Records are kept only in this browser.";
 /** The start screen's record, and the sheets with the leaderboard, achievements, and settings. */
 export class Menus {
   constructor(private readonly options: Options) {
+    this.startTiles();
     this.startSheets();
     this.startAwards();
     this.startShop();
@@ -62,6 +64,12 @@ export class Menus {
     this.startGuide();
     this.startStory();
     this.refresh();
+  }
+
+  private startTiles() {
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("[data-tile]")) {
+      paintTile(canvas, canvas.dataset.tile as Tile);
+    }
   }
 
   /** Each power is shown with the token that lies on the way. */
@@ -89,9 +97,9 @@ export class Menus {
     const { read, isCalm } = this.options;
     const book = read();
 
-    find("wealth").textContent = show(purseOf(book));
-    find("best").hidden = book.runs === 0;
-    showBests(find("best"), book);
+    for (const words of document.querySelectorAll<HTMLElement>("[data-best]")) {
+      showBest(words, words.dataset.best!, book);
+    }
 
     find<HTMLInputElement>("sound").checked = book.sound;
     find<HTMLInputElement>("music").checked = book.music;
@@ -123,7 +131,7 @@ export class Menus {
 
     for (const input of document.querySelectorAll<HTMLInputElement>('[name="page"]')) {
       input.addEventListener("change", () => {
-        for (const page of ["creatures", "keepsakes", "powers-page"]) {
+        for (const page of ["creatures", "keepsakes", "powers-page", "moves"]) {
           find(page).hidden = page !== input.value;
         }
       });

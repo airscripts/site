@@ -1,4 +1,5 @@
 import { type Achievement, achievements, earned, isLast } from "../game/achievements";
+import { isArrow, neighbourOf } from "../game/choose";
 import { captionAt, ENDS, HATCHES, STIRS } from "../game/finale";
 import { Hud } from "../game/hud";
 import { Controls } from "../game/input";
@@ -324,12 +325,38 @@ export function startGame() {
 
     showResult(run, {
       others,
-      isDaily: day !== undefined,
       isRecord: best > 0 && run.score > best,
       won,
     });
 
     find("again").focus({ preventScroll: true });
+  };
+
+  /** Leaves the run for the main menu. What it brought is in the book, also when it was not over. */
+  const leave = () => {
+    const way = chapter !== undefined ? "story" : day === undefined ? "endless" : "daily";
+    const { last } = settle();
+
+    if (last.length > 0) cheer(last);
+
+    run = new Run(1);
+    others = rivals;
+    day = undefined;
+    chapter = undefined;
+    held = undefined;
+    outcome = undefined;
+    owed = 0;
+    sinceEnd = 0;
+    countdown = 0;
+    party = 0;
+
+    hud.hideNotice();
+    menus.refresh();
+    enter("ready");
+    find("ready")
+      .querySelector<HTMLElement>(`[data-start="${way}"], [data-open="${way}"]`)!
+      .focus();
+    say(["Main menu.", ...last.map(({ name }) => `Achievement: ${name}.`)].join(" "));
   };
 
   const hear = (event: Event) => {
@@ -458,6 +485,15 @@ export function startGame() {
     );
   };
 
+  /** A calm tune for the main menu. Browsers let a page sound only once somebody has used it. */
+  const playMenu = () => {
+    const isHeard = book.sound && book.music && document.hasFocus();
+
+    if (isHeard && navigator.userActivation?.hasBeenActive) {
+      music.play({ zone: "meadow", level: 0, haste: 0.8 });
+    } else music.stop();
+  };
+
   /** Pyro lays the egg down, it moves, and it hatches. */
   const tellEnd = (step: number) => {
     const { title, text } = captionAt(sinceEnd);
@@ -534,7 +570,10 @@ export function startGame() {
     before = now;
 
     if (state === "running") advance(step);
-    if (state === "ready") dark = currentTheme() === "night";
+    if (state === "ready") {
+      dark = currentTheme() === "night";
+      playMenu();
+    }
 
     // A picture that waits stays as it is, unless its size changes.
     const rests =
@@ -569,6 +608,24 @@ export function startGame() {
 
   const look = () => ({ plumage: book.plumage, dark });
 
+  /** The arrow keys walk over the buttons of a screen, as in a game on a console. */
+  const walk = (code: string, target: EventTarget | null) => {
+    const screen = document.querySelector<HTMLElement>(".screen:not([hidden])")!;
+    const buttons = [...screen.querySelectorAll<HTMLElement>("button")].filter((button) =>
+      button.checkVisibility(),
+    );
+    const from = buttons.indexOf(target as HTMLElement);
+
+    // The first choice of the main menu is marked already, so the first key leads on from there.
+    const begin = from < 0 ? buttons.findIndex((button) => button.dataset.start) : from;
+
+    if (begin < 0) return;
+
+    const boxes = buttons.map((button) => button.getBoundingClientRect());
+
+    buttons[neighbourOf(boxes, begin, code)]!.focus();
+  };
+
   const onKey = (event: KeyboardEvent) => {
     const { code, repeat, target } = event;
 
@@ -586,8 +643,17 @@ export function startGame() {
     if ((code === "KeyP" && target === stage) || code === "Escape") {
       if (state === "running") pause();
       else if (state === "paused") resume();
+      else if (state === "over") leave();
 
       return;
+    }
+
+    if (isArrow(code) && state !== "running") {
+      if (!isFree(target) && !(target as Element).closest?.(".screen")) return;
+
+      event.preventDefault();
+
+      return walk(code, target);
     }
 
     if (code === "KeyM" && target === stage) {
@@ -617,12 +683,12 @@ export function startGame() {
     button.addEventListener("click", () => begin(button.dataset.start as "endless" | "daily"));
   }
 
+  for (const button of document.querySelectorAll("[data-menu]")) {
+    button.addEventListener("click", leave);
+  }
+
   find("again").addEventListener("click", () => begin(next()));
   find("comeback").addEventListener("click", comeBack);
-  find("other").addEventListener("click", () => {
-    if (chapter !== undefined) menus.open("story");
-    else begin(day === undefined ? "daily" : "endless");
-  });
   find("pause").addEventListener("click", pause);
   find("resume").addEventListener("click", resume);
   find("stop").addEventListener("click", finish);

@@ -6,6 +6,18 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+### Added
+
+- A main menu for Pyro Run that stands on the landscape itself, as in a video game: three ways to run with what one
+  reached in each, six tiles with drawings, and a calm tune when the music is on.
+- A way back to the main menu from a pause and from each result. What a run brought is kept.
+- The arrow keys walk through the menus of the game.
+
+### Changed
+
+- The buttons to jump and duck show only during a run.
+- What the keys do stands below the main menu, and in more detail in the Field Guide.
+
 ## [2.3.0] - 2027-01-01
 
 ### Added

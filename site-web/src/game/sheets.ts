@@ -76,6 +76,17 @@ function duration(seconds: number) {
   return hours > 0 ? `${show(hours)} h ${minutes % 60} min` : `${minutes} min`;
 }
 
+/** What BOOK remembers of a WAY to run, on its button in the main menu. */
+export function showBest(words: HTMLElement, way: string, book: Book) {
+  const { chapter, finished } = book.story;
+  const score = bestOf(book, way === "daily");
+
+  if (way === "story") {
+    words.textContent = finished > 0 ? "Finished" : `Chapter ${chapter + 1} of ${CHAPTERS.length}`;
+  } else if (score > 0) words.textContent = `Best ${show(score)}`;
+  else words.textContent = way === "daily" ? "New each day" : "How far?";
+}
+
 /** How far somebody is in the story, in a few words. */
 function storyOf({ chapter, finished, best }: Book["story"]) {
   if (finished === 0) return `${chapter} of ${CHAPTERS.length}`;

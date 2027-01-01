@@ -9,7 +9,6 @@ import type { Plumage } from "../world/raptor/skins";
 
 interface Result {
   others: readonly Entry[];
-  isDaily: boolean;
   isRecord: boolean;
   /** What this run earned. */
   won: readonly Achievement[];
@@ -35,7 +34,7 @@ function endOf(run: Run, reached: number) {
   };
 }
 
-export function showResult(run: Run, { others, isDaily, isRecord, won }: Result) {
+export function showResult(run: Run, { others, isRecord, won }: Result) {
   const { reached } = run;
   const end = reached === undefined ? undefined : endOf(run, reached);
   const next = nextRival(others, run.score);
@@ -57,7 +56,6 @@ export function showResult(run: Run, { others, isDaily, isRecord, won }: Result)
   find("best-combo").textContent = `x${run.bestMultiplier}`;
   find("goal").textContent = goal;
   find("again").textContent = end?.again ?? "Run Again";
-  find("other").textContent = end ? "Chapters" : isDaily ? "Endless Run" : "Daily Run";
 
   const lines = won.map(({ name, plumage, trophy }) => {
     const line = document.createElement("li");

@@ -137,6 +137,10 @@ rules, which know nothing of the browser, and what draws them. Both are plain Ty
 
 - **Story:** the volcano woke up. Pyro takes the last egg on its back and runs, and the lava comes
   after it. In Beyond one is safe for a moment, then it begins again.
+- **Main menu:** the title, three rows for the ways to run, and six tiles with drawings, straight on the
+  landscape and without a box around them. Pyro stays in sight at every size. One way is always marked, by
+  the mouse, the arrow keys (`choose.ts`), or as the first. Every pause and every result leads back here,
+  and the buttons for fingers show only during a run.
 - **The end** (`finale.ts`): Pyro lays the egg into a nest, it moves, and it hatches, each with a few
   words. From the first step of the story on one sees the egg on its back, so everybody knows whose it
   is. In the other modes it shows once it is warm.
