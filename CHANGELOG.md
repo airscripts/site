@@ -19,7 +19,10 @@ All notable changes to the site are documented here using
 
 - The buttons to jump and duck show only during a run.
 - What the keys do stands below the main menu, and in more detail in the Field Guide.
-- The profiles lead to [Links](https://links.airscript.it), which takes the place of Linktree.
+
+### Removed
+
+- Linktree from the profiles, because the footer already lists each of them.
 
 ## [2.3.0] - 2027-01-01
 

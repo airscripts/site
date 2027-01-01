@@ -29,7 +29,7 @@ const person = {
     jobTitle: ["Chief Technology Officer", "AI Engineer"],
     worksFor: { "@type": "Organization", name: "Beelzebub", url: "https://beelzebub.ai" },
     knowsAbout: services.map(({ title }) => title),
-    sameAs: links.map(({ url }) => url),
+    sameAs: [...links.map(({ url }) => url), "https://links.airscript.it"],
   },
 };
 
