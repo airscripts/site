@@ -27,7 +27,6 @@ const description =
           <div class="told">
             <h2>{title}</h2>
             <p>{text}</p>
-            <p class="aside">{aside}</p>
 
             {index === chapters.length - 1 && (
               <p class="actions">
@@ -41,6 +40,10 @@ const description =
               </p>
             )}
           </div>
+
+          <p class="aside">
+            <span>{aside}</span>
+          </p>
         </li>
       ))}
     </ol>

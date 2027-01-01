@@ -57,9 +57,21 @@
   text-wrap: balance;
 }
 
-.told .aside {
-  color: var(--aside);
-  font: 0.875rem/1.5 var(--font-mono);
+/* Closes the card as the dialogue box of an old game would. Two lines fit, so every card has the same. */
+.card .aside {
+  display: grid;
+  place-content: center;
+  min-height: 4.5rem;
+  padding: 0.5rem clamp(1rem, 5vw, 2.125rem);
+  border-top: 4px solid var(--line);
+  background: var(--ink);
+  color: var(--yellow);
+  font: 1.5rem/1.05 var(--font-pixel);
+  text-wrap: balance;
+}
+
+.aside .unsaid {
+  opacity: 0;
 }
 
 .story canvas {
@@ -165,16 +177,18 @@
 @media (max-width: 43.75rem) {
   .told {
     gap: 0.5rem;
-    padding-block: 0.875rem 1.125rem;
+    padding-block: 0.625rem 0.75rem;
+  }
+
+  .card .aside {
+    min-height: 3.375rem;
+    padding-block: 0.25rem;
+    font-size: 1.25rem;
   }
 
   .told p {
     font-size: 1rem;
     line-height: 1.45;
-  }
-
-  .told .aside {
-    font-size: 0.75rem;
   }
 }
 

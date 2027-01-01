@@ -51,6 +51,12 @@ test("the manifest names pictures that are there, in the size it says", () => {
   }
 });
 
+test("the footer names the version of the site", () => {
+  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+
+  expect(read("index.html")).toContain(`/releases/tag/v${version}"`);
+});
+
 test("links that leave the site open in a new tab, and say so", () => {
   for (const page of pages) {
     const links = [...read(page).matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag);

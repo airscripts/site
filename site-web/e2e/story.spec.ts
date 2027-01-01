@@ -216,3 +216,28 @@ test("the last step leaves the focus on a button that works", async ({ page }) =
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeFocused();
 });
+
+test("the last line is written letter by letter, and read out as a whole", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/story/");
+  await page.getByRole("button", { name: "Hatch" }).click();
+
+  const line = page.locator("#chapter-2 .aside");
+
+  await expect(line.locator(".unsaid")).toHaveText(/\S/);
+  await expect(line).toHaveText("Please insert disc 2.");
+  await expect(page.locator("#story > [role=status]")).toContainText("Please insert disc 2.");
+
+  await expect(line.locator(".unsaid")).toHaveCount(0);
+  await expect(line).toHaveText("Please insert disc 2.");
+});
+
+test("the last lines have one size in every chapter", async ({ page }) => {
+  await page.goto("/story/");
+
+  const heights = await page
+    .locator(".aside")
+    .evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().height));
+
+  expect(new Set(heights).size).toBe(1);
+});

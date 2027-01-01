@@ -5,6 +5,7 @@ import { Turns } from "../story/turns";
 import { clamp } from "../world/math";
 import { isCalm, startClock } from "./clock";
 import { cellSize } from "./hero";
+import { Typing } from "./typing";
 
 /** How long a gesture has no effect after a step, in milliseconds, so that one swipe is one step. */
 const PAUSE = 700;
@@ -57,6 +58,7 @@ export function startStory() {
   const dots = [...steps.querySelectorAll<HTMLButtonElement>("ol button")];
   const speech = new Speech(bubble, status);
   const growth = new Growth(canvas, speech);
+  const typing = new Typing();
 
   let current = -1;
   let lockedUntil = 0;
@@ -79,6 +81,8 @@ export function startStory() {
 
     cards[step]!.classList.toggle("up", !isForward);
     cards[step]!.classList.toggle("enter", arrives);
+
+    if (arrives && !isCalm()) typing.start(cards[step]!.querySelector(".aside span")!);
   };
 
   const goTo = (wanted: number, atOnce = isCalm()) => {
@@ -97,6 +101,7 @@ export function startStory() {
     clearTimeout(leaving);
     clearTimeout(talking);
     speech.stop();
+    typing.finish();
 
     // The first card is there to be read already, so it does not come in again.
     if (!old || atOnce) show(step, isForward, old !== undefined);
@@ -133,8 +138,7 @@ export function startStory() {
     if (held === next && next.disabled) back.focus();
     if (held === back && back.disabled) next.focus();
 
-    const told = cards[current]!.querySelector(".told")!;
-    const words = [...told.querySelectorAll("h2, p:not(.actions)")];
+    const words = [...cards[current]!.querySelectorAll("h2, p:not(.count, .actions)")];
 
     status.textContent = words.map((element) => element.textContent?.trim()).join(" ");
   };

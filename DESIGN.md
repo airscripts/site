@@ -112,7 +112,9 @@ small scenes beside the values, and `site-web/src/story/` what grows in the stor
   from side to side, as a sunrise in the colors of the logo. The story, the terminal, and the game fill
   the screen and have none.
 - **Story** shows one chapter at a time, by wheel, swipe, key, or button. Where a card does not fit
-  the screen, it is a list that scrolls.
+  the screen, it is a list that scrolls. Its last line closes the card like the dialogue box of an old
+  game: pixel letters, `#ffd447` on `#1d1238` by day and by night (12.3), always with room for two lines.
+  It is written letter by letter, and stands there at once for whoever asked for less motion.
 - **Terminal**, at `/terminal/`, fills the screen with nothing but a terminal, and is a conversation:
   one asks or types, and it prints. A sign in the bar beside the light opens and leaves it, and so do
   Ctrl with the backquote key and ten clicks on Pyro. Whatever it lists can be tapped, so it needs no

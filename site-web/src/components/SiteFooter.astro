@@ -1,6 +1,8 @@
 ---
 import "../styles/footer.css";
 
+import { version } from "../../package.json";
+
 import { links } from "../data/links";
 import { navigation, site } from "../data/site";
 import Away from "./Away.astro";
@@ -62,6 +64,8 @@ const year = new Date().getFullYear();
       <p>
         <span>No Cookies</span>
         <Away href="https://github.com/airscripts/site">Source Code</Away>
+
+        <Away href={`https://github.com/airscripts/site/releases/tag/v${version}`}>v{version}</Away>
       </p>
     </div>
   </div>
