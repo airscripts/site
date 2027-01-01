@@ -41,7 +41,7 @@ test("a run starts, ends, is remembered, and starts again with one key", async (
 
 test("a run waits while nobody looks", async ({ page }) => {
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
 
   await expect(page.locator("#paused")).toBeVisible();
@@ -58,10 +58,172 @@ test("a run waits while nobody looks", async ({ page }) => {
   await lose(page);
 });
 
+test("every run leads back to the main menu, and keeps what it brought", async ({ page }) => {
+  await remember(page, { ...BOOK, story: { chapter: 1, finished: 0, best: 0 } });
+  await page.goto("/game/");
+
+  // Out of a pause, before the run is over.
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Main Menu" }).click();
+  await expect(page.locator("#ready")).toBeVisible();
+  await expect(page.locator("#paused")).toBeHidden();
+  await expect(page.locator("#hud")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Endless Run/ })).toBeFocused();
+  expect(await saved(page)).toMatchObject({ runs: 5 });
+
+  // Another kind of run begins from there, and its result leads back with one key.
+  await page.getByRole("button", { name: /^Story/ }).click();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#hud")).toContainText("2/6");
+  await lose(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Story/ })).toBeFocused();
+  expect(await saved(page)).toMatchObject({ runs: 6 });
+
+  await page.getByRole("button", { name: /^Daily Run/ }).click();
+  await expect(page.locator("#hud")).toBeVisible();
+});
+
+test("arrow keys walk through the main menu as on a console", async ({ page }) => {
+  await page.goto("/game/");
+
+  for (const [key, name] of [
+    ["ArrowDown", /^Story/],
+    ["ArrowDown", /^Daily Run/],
+    ["ArrowDown", "Leaderboard"],
+    ["ArrowRight", "Stats"],
+    ["ArrowDown", "Settings"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(page.getByRole("button", { name })).toBeFocused();
+  }
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+});
+
+test("the menu marks one choice at a time, and Enter starts the marked one", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "needs a mouse");
+  await page.goto("/game/");
+
+  const marked = () =>
+    page
+      .locator(".ways button")
+      .evaluateAll((buttons) =>
+        buttons
+          .filter(
+            (button) => getComputedStyle(button.querySelector("b")!, "::before").opacity === "1",
+          )
+          .map((button) => button.querySelector("b")!.textContent),
+      );
+
+  expect(await marked()).toEqual(["Endless Run"]);
+  await page.locator('[data-start="daily"]').hover();
+  expect(await marked()).toEqual(["Daily Run"]);
+  await page.keyboard.press("ArrowUp");
+  expect(await marked()).toEqual(["Story"]);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#hud")).toBeVisible();
+});
+
+test("the button for the sound can be read, on or off, also with the focus", async ({ page }) => {
+  await page.goto("/game/");
+
+  const button = page.locator("#ready [data-sound]");
+
+  for (const words of ["Sound: On", "Sound: Off"]) {
+    await button.click();
+    await expect(button).toHaveText(words);
+    await expect(button).toBeFocused();
+
+    const [text, ground] = await button.evaluate((element) => {
+      const { color, backgroundColor } = getComputedStyle(element);
+
+      return [color, backgroundColor];
+    });
+
+    expect(text).not.toBe(ground);
+  }
+});
+
+test("a result tells of an achievement, and the way to the menu does not again", async ({
+  page,
+}) => {
+  await page.goto("/game/");
+  await page.keyboard.press("Enter");
+  await lose(page);
+  await expect(page.getByRole("status")).toContainText("Achievement: Gravity Works.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("status")).toHaveText("Main menu.");
+});
+
+test("the boxes of the main menu have one size each, and every name fits", async ({ page }) => {
+  await remember(page, { ...BOOK, scores: [1_234_567] });
+
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 664],
+    [390, 844],
+    [568, 320],
+    [844, 390],
+    [1000, 500],
+    [1280, 620],
+    [1366, 633],
+    [1280, 800],
+    [3440, 1440],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/game/");
+
+    for (const row of [".ways button", ".stalls button"]) {
+      const sizes = await page.locator(row).evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { width, height } = button.getBoundingClientRect();
+
+          return `${Math.round(width)}x${Math.round(height)}`;
+        }),
+      );
+
+      expect(new Set(sizes).size, `${row} at ${width}px`).toBe(1);
+    }
+
+    const broken = await page.locator(".stalls button").evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const words = document.createRange();
+
+          words.selectNode(button.lastChild!);
+
+          // A name of one word that takes two lines was cut in the middle.
+          return words.getClientRects().length > button.textContent!.trim().split(" ").length;
+        })
+        .map((button) => button.textContent!.trim()),
+    );
+
+    expect(broken, `${width}px`).toEqual([]);
+
+    const over = await page
+      .locator("#ready")
+      .evaluate((box) => box.scrollHeight - box.clientHeight);
+
+    expect(over, `${width}x${height} scrolls`).toBeLessThanOrEqual(0);
+  }
+});
+
 test("the buttons for fingers stand below the run, never over it", async ({ page, isMobile }) => {
   test.skip(!isMobile, "needs a touch screen");
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Run", exact: true }).tap();
+
+  // On the main menu there is nothing to jump over.
+  await expect(page.locator("#jump")).toBeHidden();
+  await expect(page.locator("#duck")).toBeHidden();
+  await page.getByRole("button", { name: /^Endless Run/ }).tap();
 
   for (const [width, height, text] of [
     [320, 568, 100],
@@ -87,7 +249,7 @@ test("the buttons for fingers stand below the run, never over it", async ({ page
 test("a run waits behind the menu of the site", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a wide screen has no such menu");
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Run", exact: true }).tap();
+  await page.getByRole("button", { name: /^Endless Run/ }).tap();
   await page.getByRole("button", { name: "Menu" }).tap();
   await expect(page.locator("#paused")).toBeVisible();
 });
@@ -110,7 +272,7 @@ test("the leaderboard shows own runs among the rivals, and says who is invented"
 }) => {
   await remember(page, BOOK);
   await page.goto("/game/");
-  await expect(page.locator("#best")).toContainText("2,100");
+  await expect(page.locator('[data-start="endless"]')).toContainText("2,100");
   await page.getByRole("button", { name: "Leaderboard" }).click();
 
   const sheet = page.getByRole("dialog", { name: "Leaderboard" });
@@ -138,7 +300,8 @@ test("the best scores of both runs stand apart, and the stats add up the rest", 
   });
 
   await page.goto("/game/");
-  await expect(page.locator("#best")).toHaveText(/Best Endless\s*2,100\s*Best Daily\s*1,800/);
+  await expect(page.locator('[data-start="endless"]')).toContainText("Best 2,100");
+  await expect(page.locator('[data-start="daily"]')).toContainText("Best 1,800");
   await page.getByRole("button", { name: "Stats" }).click();
 
   const stats = page.getByRole("dialog", { name: "Stats" });
@@ -186,7 +349,7 @@ test("the field guide shows whom one met, and keeps the others secret", async ({
       }),
     );
 
-    expect(fits, `${width}px`).toEqual([true, true, true]);
+    expect(fits, `${width}px`).toEqual([true, true, true, true]);
   }
 
   await guide.getByLabel("Powers").check();
@@ -212,7 +375,7 @@ test("the field guide opens after a run too, and shows what somebody kept", asyn
 test("the story goes on from the chapter one reached", async ({ page }) => {
   await remember(page, { ...BOOK, story: { chapter: 2, finished: 0, best: 0 } });
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Story", exact: true }).click();
+  await page.getByRole("button", { name: /^Story/ }).click();
 
   const story = page.getByRole("dialog", { name: "The Last Egg" });
 
@@ -226,14 +389,14 @@ test("the story goes on from the chapter one reached", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Try Again" })).toBeFocused();
   expect(await saved(page)).toMatchObject({ runs: 5, scores: [2100, 700], story: { chapter: 2 } });
 
-  await page.getByRole("button", { name: "Chapters" }).click();
-  await expect(story).toBeVisible();
+  await page.getByRole("button", { name: "Main Menu" }).click();
+  await expect(page.getByRole("button", { name: /^Story Chapter 3 of 6/ })).toBeFocused();
 });
 
 test("a Legendary Feather brings one back into the same run", async ({ page }) => {
   await remember(page, { ...BOOK, legends: 1 });
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
   await lose(page);
   expect(await saved(page)).toMatchObject({ runs: 5, legendsSpent: 0 });
 
@@ -303,7 +466,7 @@ test("the shop sells for feathers, and only what one can pay", async ({ page }) 
   expect(await saved(page)).toMatchObject({ spent: 60, supplies: { egg: true } });
 
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
   await expect(page.locator("#powers")).toContainText("Egg Shield");
   expect(await saved(page)).toMatchObject({ supplies: { egg: false } });
 });
@@ -311,7 +474,7 @@ test("the shop sells for feathers, and only what one can pay", async ({ page }) 
 test("an egg from the shop gives a second life to whoever taps", async ({ page }) => {
   await remember(page, { ...BOOK, supplies: { phoenix: true } });
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
   await expect(page.locator("#toast")).toContainText("Tap Or Hold!", { timeout: 20_000 });
 
   for (let tap = 0; tap < 9; tap += 1) await page.keyboard.press("Space", { delay: 40 });
@@ -336,7 +499,7 @@ test("the sound is off until one wants it, and then plays a tune", async ({ page
   const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones);
 
   await page.goto("/game/");
-  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
   await page.waitForTimeout(700);
   expect(await tones()).toBe(0);
 
@@ -366,7 +529,7 @@ test("settings stay, and records are deleted only after a second yes", async ({ 
   await page.getByRole("button", { name: "Yes, Delete Them" }).click();
   expect(await saved(page)).toMatchObject({ runs: 0, scores: [], easy: true });
   await page.keyboard.press("Escape");
-  await expect(page.locator("#best")).toBeHidden();
+  await expect(page.locator('[data-start="endless"]')).toContainText("How far?");
 });
 
 test("a save moves to another browser as a file, and never replaces records unasked", async ({
@@ -393,7 +556,7 @@ test("a save moves to another browser as a file, and never replaces records unas
   await clean.locator("#save-file").setInputFiles(path);
   await expect(clean.locator("#records-hint")).toContainText("Welcome back!");
   expect(await saved(clean)).toMatchObject({ runs: 4, scores: [2100, 700] });
-  await expect(clean.locator("#best")).toContainText("2,100");
+  await expect(clean.locator('[data-start="endless"]')).toContainText("2,100");
 
   // A second time there is something to lose.
   await clean.locator("#save-file").setInputFiles(path);

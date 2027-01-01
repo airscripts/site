@@ -69,7 +69,7 @@ test("a save, a picture, and a shared result need no connection", async ({ page,
   await page.keyboard.press("Escape");
 
   // The first thing on the way ends the run.
-  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: /^Endless Run/ }).click();
   await expect(page.locator("#over")).toBeVisible({ timeout: 20_000 });
 
   const picture = page.waitForEvent("download");

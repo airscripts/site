@@ -40,6 +40,23 @@ const game = {
   author: { "@type": "Person", name: "Francesco", alternateName: site.title },
 };
 
+/** What one can run, largest on the main menu. */
+const WAYS = [
+  { way: "endless", name: "Endless Run" },
+  { way: "story", name: "Story" },
+  { way: "daily", name: "Daily Run" },
+];
+
+/** Everything else one can open from there. */
+const TILES = [
+  { sheet: "nest", name: "The Nest" },
+  { sheet: "leaderboard", name: "Leaderboard" },
+  { sheet: "stats", name: "Stats" },
+  { sheet: "awards", name: "Achievements" },
+  { sheet: "guide", name: "Field Guide" },
+  { sheet: "settings", name: "Settings" },
+];
+
 /** What a key, or a finger, does. */
 const MOVES = [
   { name: "Jump", key: "Space", touch: "Tap", text: "Hold to go higher." },
@@ -137,59 +154,51 @@ const MOVES = [
     </div>
 
     <section class="screen" id="ready" aria-labelledby="ready-title">
-      <div class="slate">
-        <header class="head">
+      <button class="sound-toggle" type="button" data-sound></button>
+
+      <div class="opening">
+        <header class="marquee">
           <h2 id="ready-title">Pyro Run</h2>
-          <button class="sound-toggle" type="button" data-sound></button>
+          <p>The volcano woke up. Take the last egg and run!</p>
         </header>
-        <p>The volcano woke up. Take the last egg and run!</p>
 
-        <ul class="keys">
-          {MOVES.map(({ name, key, touch, text }) => (
-            <li>
-              <kbd class="for-keys">{key}</kbd>
-              <kbd class="for-touch">{touch}</kbd>
-              <b>{name}</b>
-              <span>{text}</span>
-            </li>
-          ))}
-        </ul>
+        <div class="choices">
+          <ul class="ways">
+            {WAYS.map(({ way, name }) => (
+              <li>
+                <button
+                  type="button"
+                  data-start={way === "story" ? undefined : way}
+                  data-open={way === "story" ? way : undefined}
+                >
+                  <b>{name}</b> <span data-best={way} />
+                </button>
+              </li>
+            ))}
+          </ul>
 
-        <p class="actions">
-          <button class="button" type="button" data-start="endless">
-            Run
-          </button>
-          <button class="button plain" type="button" data-open="story">
-            Story
-          </button>
-          <button class="button plain" type="button" data-start="daily">
-            Daily
-          </button>
-        </p>
-
-        <dl class="bests" id="best" hidden></dl>
-
-        <p class="tiles">
-          <button type="button" data-open="nest">
-            The Nest <span id="wealth"></span>
-          </button>
-          <button type="button" data-open="leaderboard">
-            Leaderboard
-          </button>
-          <button type="button" data-open="stats">
-            Stats
-          </button>
-          <button type="button" data-open="awards">
-            Achievements
-          </button>
-          <button type="button" data-open="guide">
-            Field Guide
-          </button>
-          <button type="button" data-open="settings">
-            Settings
-          </button>
-        </p>
+          <ul class="stalls">
+            {TILES.map(({ sheet, name }) => (
+              <li>
+                <button type="button" data-open={sheet}>
+                  <canvas data-tile={sheet} width="36" height="36" />
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
+
+      <ul class="hints" aria-label="Controls">
+        {MOVES.map(({ name, key, touch }) => (
+          <li>
+            <kbd class="for-keys">{key}</kbd>
+            <kbd class="for-touch">{touch}</kbd>
+            {name}
+          </li>
+        ))}
+      </ul>
     </section>
 
     <section class="screen" id="paused" aria-labelledby="paused-title" hidden>
@@ -204,12 +213,15 @@ const MOVES = [
           <button class="button" type="button" id="resume">
             Go On
           </button>
-          <button class="button plain" type="button" id="stop">
-            End Run
+          <button class="button plain" type="button" data-menu>
+            Main Menu
           </button>
         </p>
 
         <p class="tiles">
+          <button type="button" id="stop">
+            End Run
+          </button>
           <button type="button" data-open="settings">
             Settings
           </button>
@@ -246,7 +258,9 @@ const MOVES = [
           <button class="button" type="button" id="again">
             Run Again
           </button>
-          <button class="button plain" type="button" id="other"></button>
+          <button class="button plain" type="button" data-menu>
+            Main Menu
+          </button>
           <button class="button plain comeback" type="button" id="comeback" hidden>
             <canvas data-icon="legend"></canvas>
             <span>
@@ -470,6 +484,9 @@ const MOVES = [
         <label>
           <input type="radio" name="page" value="powers-page" /> Powers
         </label>
+        <label>
+          <input type="radio" name="page" value="moves" /> Moves
+        </label>
       </fieldset>
 
       <ul class="creatures" id="creatures"></ul>
@@ -484,6 +501,17 @@ const MOVES = [
           </div>
         ))}
       </dl>
+
+      <ul class="keys" id="moves" hidden>
+        {MOVES.map(({ name, key, touch, text }) => (
+          <li>
+            <kbd class="for-keys">{key}</kbd>
+            <kbd class="for-touch">{touch}</kbd>
+            <b>{name}</b>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
     </dialog>
 
     <dialog class="sheet" id="story" aria-labelledby="story-title">
