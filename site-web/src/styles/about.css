@@ -1,0 +1,42 @@
+/* One screen that says who this is, with Pyro strolling by below. */
+
+/* The page has the color of the highest sky, so the land below begins without a line. Without scripts
+ * there is no land, and the usual color stays. */
+:root[data-theme="day"] .about {
+  --surface: #ff7fb3;
+}
+
+:root[data-theme="night"] .about {
+  --surface: #0e0522;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--bar));
+  padding-top: clamp(2.5rem, 7vh, 5rem);
+}
+
+.about .meet > div > p:not(.actions) {
+  max-width: 58ch;
+  margin-top: 1rem;
+  font-size: 1.1875rem;
+}
+
+.about .big {
+  font-size: clamp(min(3.5rem, 17vw), 9vw, 7rem);
+}
+
+.about .sub {
+  margin-top: 0.75rem;
+}
+
+/* A column would make it as narrow as its words. */
+.about > .wrap {
+  width: 100%;
+}
+
+/* The land fills what the words leave, so the page never ends in the middle of the sky. */
+.about .ending {
+  flex: 1 0 15rem;
+}

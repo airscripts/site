@@ -19,6 +19,7 @@ export const site = {
 /** The pictures beside a shared link, made by `pnpm share`, with what one sees in each. */
 export const pictures = {
   home: "Hey there! Pyro, a pink pyroraptor, stands in front of a volcano at sunrise.",
+  about: "About Me. Pyro roars in front of a volcano at sunrise.",
   story: "My Story, from an egg to today. Pyro stands beside a nest with an egg.",
   game: "Pyro Run. Pyro runs through a valley at sunrise, with a volcano behind it.",
   terminal: "Terminal. A field to ask anything, with commands to tap above it.",

@@ -5,7 +5,7 @@ import type { AstroIntegration } from "astro";
 
 import { IS_OFFLINE } from "../offline/switch.ts";
 
-const PAGES = ["", "story/", "terminal/", "game/", "offline/"];
+const PAGES = ["", "about/", "story/", "terminal/", "game/", "offline/"];
 
 /** What the pages need beside the files with a hash in their name. */
 const FILES = [

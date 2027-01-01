@@ -6,6 +6,16 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.5.0] - 2027-01-01
+
+### Added
+
+- A page about me that one reads in a minute, at `/about/`. The story leads there, and back.
+
+### Changed
+
+- What one touches goes down a little, in place of the colored box that browsers lay over it.
+
 ## [2.4.1] - 2027-01-01
 
 ### Changed
@@ -118,7 +128,8 @@ All notable changes to the site are documented here using
 
 - The homepage of the site.
 
-[Unreleased]: https://github.com/airscripts/site/compare/v2.4.1...HEAD
+[Unreleased]: https://github.com/airscripts/site/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/airscripts/site/compare/v2.4.1...v2.5.0
 [2.4.1]: https://github.com/airscripts/site/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/airscripts/site/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/airscripts/site/compare/v2.2.0...v2.3.0

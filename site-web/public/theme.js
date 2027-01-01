@@ -12,4 +12,7 @@
 
   document.documentElement.dataset.theme =
     saved === "day" || saved === "night" ? saved : dark ? "night" : "day";
+
+  // Safari shows that something is pressed only on a page that listens for touches.
+  document.addEventListener("touchstart", () => {}, { passive: true });
 })();

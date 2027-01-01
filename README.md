@@ -11,6 +11,7 @@ The personal site of Airscript. It says who I am and what I build, and it is hom
 drawn pixel by pixel in code.
 
 - **[Home](https://www.airscript.it):** my work, projects, and latest writing, by day and by night
+- **[About](https://www.airscript.it/about/):** who I am, in a minute
 - **[Story](https://www.airscript.it/story/):** from an egg to today, one chapter at a time
 - **[Pyro Run](https://www.airscript.it/game/):** a game with seven lands, six bosses, and a volcano
 - **[Terminal](https://www.airscript.it/terminal/):** the whole site as a conversation, with a few secrets
