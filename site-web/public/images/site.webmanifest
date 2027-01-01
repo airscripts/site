@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Airscript",
-  "short_name": "Airscript",
+  "name": "Airscript Site",
+  "short_name": "Airscript Site",
   "description": "The home of Airscript: projects, a story, a terminal, and a game with Pyro.",
   "lang": "en",
   "start_url": "/",
