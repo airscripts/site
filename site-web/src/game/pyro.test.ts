@@ -20,6 +20,9 @@ const FRAME = 1 / 30;
 /** Longer than this nobody takes for one step. */
 const STILL = 0.25;
 
+/** Longer than this nobody should see another body than the one that gets hit. */
+const LATE = 1;
+
 /** The seconds that an old phone needs for each picture. */
 const SLOW = 0.09;
 
@@ -64,12 +67,13 @@ class SlowPainter {
 
 const nothing = () => {};
 
-/** Takes every call and every color, and keeps the name of the last picture of Pyro. */
+/** Takes every call and every color, and keeps what was seen last of Pyro. */
 function watch() {
-  const seen = { name: "" };
+  const seen = { name: "", hasShell: false };
 
   const drawImage = ({ name }: { name: string }) => {
     if (name.startsWith("raptor")) seen.name = name;
+    if (name.startsWith("shell")) seen.hasShell = true;
   };
 
   const context = new Proxy(
@@ -90,7 +94,7 @@ beforeEach(() => {
 });
 
 it.each([3, 8])(
-  "keeps the legs going on a slow phone, whatever Pyro turns into: run %i",
+  "keeps the legs going on a slow phone, and shows soon what Pyro turns into: run %i",
   (seed) => {
     const painter = new SlowPainter();
     const sprites = new Sprites(painter as unknown as Painter);
@@ -110,10 +114,12 @@ it.each([3, 8])(
     let shown = "";
     let still = 0;
     let longest = 0;
+    let bare = 0;
+    let barest = 0;
 
     sprites.fit(1.5);
 
-    while (run.meters < 3_200) {
+    while (run.meters < 6_000) {
       for (let tick = 0; tick < FRAME / TICK; tick += 1) {
         // Nothing hurts, so the run goes on.
         Object.assign(run, { mercy: 5 });
@@ -129,6 +135,7 @@ it.each([3, 8])(
 
       const view = { context, brush: context, ground: 200, width: 900, night: look.night };
 
+      seen.hasShell = false;
       pyro.follow(run, FRAME);
       pyro.draw(run, look, { view: view as unknown as View, scale: 1.5, stand: 100 });
       while (sprites.takeTurn() && pyro.prepare(run, look));
@@ -138,8 +145,14 @@ it.each([3, 8])(
       still = isRunning && seen.name === shown ? still + FRAME : 0;
       longest = Math.max(longest, still);
       shown = seen.name;
+
+      const isBare = isRunning && run.powers.has("egg") && !seen.hasShell;
+
+      bare = isBare ? bare + FRAME : 0;
+      barest = Math.max(barest, bare);
     }
 
     expect(longest).toBeLessThan(STILL);
+    expect(barest).toBeLessThan(LATE);
   },
 );
