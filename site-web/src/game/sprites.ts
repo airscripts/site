@@ -80,7 +80,7 @@ function isLike({ layers }: Shot, night: number) {
 }
 
 /** The lights in which a picture is needed: day, night, or both on the way between them. */
-const lightsOf = (night: number) => (night === 0 || night === 1 ? [night] : LIGHTS);
+export const lightsOf = (night: number) => (night === 0 || night === 1 ? [night] : LIGHTS);
 
 /** Puts the newest at the end, so that the first is the one that nobody has needed longest. */
 function keep<T>(all: Map<string, T>, name: string, one: T, most: number) {
@@ -132,6 +132,11 @@ export class Sprites {
     this.turn += 1;
 
     return this.turn % PREPARES === 0;
+  }
+
+  /** Whether all of SUBJECTS can be shown at once. */
+  has(subjects: readonly Subject[], night: number): boolean {
+    return this.isReady(subjects, lightsOf(night));
   }
 
   /** Has the first of SUBJECTS painted that is not there yet, and tells whether there was one. */

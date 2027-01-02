@@ -34,7 +34,7 @@
   border-bottom: 4px solid var(--line);
   background: var(--yellow);
   color: var(--ink);
-  font: 700 0.8125rem/1.4 var(--font-mono);
+  font: 700 0.875rem/1.4 var(--font-mono);
 }
 
 .told {
@@ -163,7 +163,7 @@
   border: var(--pixel) solid #1d1238;
   background: #ffffff;
   color: #1d1238;
-  font: 700 0.9375rem/1 var(--font-mono);
+  font: 700 1rem/1 var(--font-mono);
 }
 
 .steps .next {
