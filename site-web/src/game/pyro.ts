@@ -7,7 +7,7 @@ import { LEAP, REX_SIZE, type Run, TINY } from "./run";
 import type { Power } from "./course";
 import { drawEggHome, drawHaven, drawHearts, isHatched, laidAt } from "./finale";
 import { MOUND_FRAMES } from "./signs";
-import { type Look as Dress, raptorSubjects, type Sprites } from "./sprites";
+import { lightsOf, type Look as Dress, raptorSubjects, type Sprites } from "./sprites";
 import { MOUNT_FRAMES, type Subject } from "./subjects";
 
 /** Pictures for one turn of the legs. A larger Pyro takes slower steps, and fewer pictures. */
@@ -74,12 +74,26 @@ interface Outfit {
   shelled?: boolean;
 }
 
+/** What Pyro wears, and how large it is while it does. */
+interface Worn {
+  worn: Pose;
+  look: Dress;
+  size: number;
+}
+
 /** Where the picture of Pyro goes. */
 interface Place {
   view: View;
   scale: number;
   stand: number;
 }
+
+/** Whether both are shown with the same pictures, those of the day, of the night, or both. */
+const isLike = (one: Worn, other: Worn) =>
+  one.size === other.size &&
+  one.worn.age === other.worn.age &&
+  one.look.shelled === other.look.shelled &&
+  lightsOf(one.look.night).join() === lightsOf(other.look.night).join();
 
 const stridesOf = (size: number) => (size > 1 ? LARGE_STRIDES : STRIDES);
 
@@ -99,11 +113,35 @@ const stepOf = (frame: number, strides: number, low: number): Picture => ({
   },
 });
 
-/** All pictures of a turn of the legs. */
-const stepsOf = (size: number) => {
+/** So many pictures of a turn are enough for a moment, while the others are painted. */
+const ROUGH = 5;
+
+/** The picture of a rough turn that is nearest before FRAME. */
+function roughOf(frame: number, strides: number) {
+  const apart = Math.ceil(strides / ROUGH);
+
+  return frame - (frame % apart);
+}
+
+/** All pictures of a turn of the legs, first those of a rough one. */
+function turnOf(strides: number): Picture[] {
+  const frames = Array.from({ length: strides }, (_, frame) => frame);
+  const isRough = (frame: number) => roughOf(frame, strides) === frame;
+
+  return [...frames.filter(isRough), ...frames.filter((frame) => !isRough(frame))].map((frame) =>
+    stepOf(frame, strides, 0),
+  );
+}
+
+const TURN_STEPS = turnOf(STRIDES);
+const LARGE_TURN_STEPS = turnOf(LARGE_STRIDES);
+
+const stepsOf = (size: number) => (size > 1 ? LARGE_TURN_STEPS : TURN_STEPS);
+
+const roughStepsOf = (size: number) => {
   const strides = stridesOf(size);
 
-  return Array.from({ length: strides }, (_, frame) => stepOf(frame, strides, 0));
+  return stepsOf(size).slice(0, Math.ceil(strides / Math.ceil(strides / ROUGH)));
 };
 
 /** A large Pyro takes so long to paint that every second picture of a jump has to do. */
@@ -166,7 +204,7 @@ function movesFor(strides: number): Picture[] {
   const jumps = Array.from({ length: JUMP_FRAMES }, (_, frame) => jumpFrameFor(frame, strides));
 
   return [
-    ...Array.from({ length: strides }, (_, frame) => stepOf(frame, strides, 0)),
+    ...turnOf(strides),
     LOAD,
     ...[...new Set(jumps)].map(jumpOf),
     ...BEATS.map((_, beat) => beatOf(beat)),
@@ -204,6 +242,9 @@ export class Pyro {
   /** From 1, pushing off, to -1, reaching for the ground. */
   private rise = 1;
 
+  /** The run that Pyro was seen in last, and what it wore there. */
+  private seen: { run: Run; dressed: Worn } | undefined;
+
   constructor(private readonly sprites: Sprites) {}
 
   /** Follows the jump, so that no picture leaps to the next one. */
@@ -238,8 +279,18 @@ export class Pyro {
     return this.isUp ? run.height * heightSeen(this.air) : run.height;
   }
 
+  /** How often the legs have turned since the feet touched the ground. */
+  private turnsOf(run: Run, size: number) {
+    return (run.x - Math.max(0, this.landed)) / (TURN * size);
+  }
+
+  /** Which picture of the turn it is. */
+  private frameOf(run: Run, size: number) {
+    return Math.floor((this.turnsOf(run, size) % 1) * stridesOf(size));
+  }
+
   /** What Pyro does right now, on the ground or in the air. */
-  private moving(run: Run, time: number): Picture {
+  private moving(run: Run, time: number, size: number): Picture {
     if (run.gliding) return glideOf(Math.floor(time * 7) % 2);
 
     if (!run.grounded) {
@@ -247,16 +298,30 @@ export class Pyro {
 
       if (this.beat < BEAT) return beatOf(Math.floor((this.beat / BEAT) * BEATS.length));
 
-      return jumpOf(jumpFrameFor(jumpFrame(this.rise), stridesOf(run.size)));
+      return jumpOf(jumpFrameFor(jumpFrame(this.rise), stridesOf(size)));
     }
 
-    const strides = stridesOf(run.size);
-    const turns = (run.x - Math.max(0, this.landed)) / (TURN * run.size);
-    const frame = Math.floor((turns % 1) * strides);
+    const strides = stridesOf(size);
+    const turns = this.turnsOf(run, size);
+    const frame = this.frameOf(run, size);
 
     if (run.ducking) return stepOf(frame, strides, 1);
 
     return stepOf(frame, strides, turns < 1 && this.landed > 0 ? weightAt(frame / strides) : 0);
+  }
+
+  /** The same, with a step of the rough turn for one that is not painted yet. */
+  private stepping(run: Run, time: number, dressed: Worn): Picture {
+    const { size } = dressed;
+    const moving = this.moving(run, time, size);
+    const isStep = run.grounded && !run.gliding && !run.ducking;
+
+    if (!isStep || this.isPainted([moving], dressed)) return moving;
+
+    const strides = stridesOf(size);
+    const rough = stepOf(roughOf(this.frameOf(run, size), strides), strides, 0);
+
+    return this.isPainted([rough], dressed) ? rough : moving;
   }
 
   draw(run: Run, look: Look, place: Place) {
@@ -341,11 +406,36 @@ export class Pyro {
     run: Run,
     { plumage, night }: Look,
     { age = run.growth, size = run.size, shelled = run.powers.has("egg") }: Outfit = {},
-  ): { worn: Pose; look: Dress } {
+  ): Worn {
     return {
+      size,
       worn: { age, shell: shelled || age === 0 },
       look: { night, plumage, size: size * (STOUT + (1 - STOUT) * age), shelled },
     };
+  }
+
+  /** What Pyro wears while it runs. Another look, or another light, waits until a rough turn of its legs
+   * is painted, and Pyro runs on in the last one, because its legs must never stand still. */
+  private dressed(run: Run, seen: Look): Worn {
+    const wanted = this.dress(run, seen);
+    const last = this.seen?.run === run ? this.seen.dressed : undefined;
+
+    if (last && !isLike(last, wanted) && !this.isPainted(roughStepsOf(wanted.size), wanted)) {
+      // Nobody runs in daylight through the dark.
+      const isFar = Math.abs(seen.night - last.look.night) > 0.5;
+
+      return isFar ? { ...last, look: { ...last.look, night: seen.night } } : last;
+    }
+
+    this.seen = { run, dressed: wanted };
+
+    return wanted;
+  }
+
+  private isPainted(pictures: readonly Picture[], { worn, look }: Worn) {
+    return pictures.every(({ name, pose }) =>
+      this.sprites.has(raptorSubjects(name, { ...worn, ...pose }, look), look.night),
+    );
   }
 
   /** Has one picture painted before it is needed, because that takes long, and tells whether there
@@ -378,7 +468,10 @@ export class Pyro {
     if (power === "pack") return this.sprites.prepare(chicksOf(look), Math.round(look.night));
 
     const size = power === "rex" ? REX_SIZE : power === "tiny" ? run.size * TINY : run.size;
-    const dress = this.dress(run, look, { size, shelled: power === "egg" });
+    const dress = this.dress(run, look, {
+      size,
+      shelled: power === "egg" || run.powers.has("egg"),
+    });
 
     return this.paintOne(power === "ride" ? RIDING : stepsOf(size), dress, look.night);
   }
@@ -391,7 +484,7 @@ export class Pyro {
   ) {
     return this.sprites.prepare(
       pictures.flatMap(({ name, pose }) => raptorSubjects(name, { ...worn, ...pose }, look)),
-      Math.round(night),
+      night,
     );
   }
 
@@ -400,11 +493,11 @@ export class Pyro {
     const { sprites } = this;
     const { scale, stand } = this.place;
     const { context, night } = this.place.view;
-    const { growth } = run;
-    const shelled = run.powers.has("egg") && !posing;
-    const size = posing ? 1 : run.size * (STOUT + (1 - STOUT) * growth);
-    const look = { night, plumage, size, shelled };
-    const worn = { age: posing ? 1 : growth, shell: shelled || (growth === 0 && !posing) };
+    const isRunning = !posing && !waiting && !run.riding && !run.over && !run.isHome;
+    const dressed = isRunning ? this.dressed(run, seen) : this.dress(run, seen);
+    const { worn } = dressed;
+    const look = posing ? { night, plumage, size: 1, shelled: false } : dressed.look;
+    const { size } = look;
 
     // It rides on the back once it is warm, and in the story all the way: that is what it is about.
     const isCarried = run.warmth === 1 || run.reached !== undefined;
@@ -447,7 +540,7 @@ export class Pyro {
 
       sprites.raptor(context, stand, feet, name, pose, look);
     } else {
-      const { name, pose } = this.moving(run, time);
+      const { name, pose } = this.stepping(run, time, dressed);
 
       sprites.raptor(context, stand, feet, name, { ...worn, ...pose }, look);
     }
@@ -499,20 +592,29 @@ export class Pyro {
   private drawBelow(run: Run, look: Look) {
     const { scale, stand } = this.place;
     const { context, ground, width } = this.place.view;
+    const { size } = this.dressed(run, look);
 
     context.save();
     context.beginPath();
     context.rect(0, 0, width, ground - 2 * scale);
     context.clip();
-    this.drawRaptor(run, look, ground + 31 * run.size * scale);
+    this.drawRaptor(run, look, ground + 31 * size * scale);
     context.restore();
 
     const turn = look.calm ? 0 : Math.floor(look.time * 12) % MOUND_FRAMES;
+
+    // The earth rises out of the ground, so nothing of it lies over the ground.
+    context.save();
+    context.beginPath();
+    context.rect(0, 0, width, ground + 1);
+    context.clip();
 
     this.sprites.sign(context, stand + 16 * scale, ground + 3 * scale, {
       kind: "mound",
       frame: turn,
     });
+
+    context.restore();
   }
 
   private drawFlames(feet: number, time: number) {

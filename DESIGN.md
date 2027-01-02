@@ -49,7 +49,7 @@ Contrast is at least 4.5 for text and 3 for the borders of controls:
 
 - **Jersey 10** for titles only, and from 1.5 rem up, because its pixels blur when they are small.
 - **Space Grotesk** for everything one reads.
-- **Martian Mono** for labels, buttons, dates, and the terminal.
+- **JetBrains Mono** for labels, buttons, dates, and the terminal.
 
 The fonts come with the site, so no other server hears of a visitor. Titles, buttons, and labels are
 in Title Case.
@@ -72,6 +72,10 @@ Drawings are made in code, so they are sharp on every screen and weigh little:
 - **Clean bands.** Shades meet in a clear line or in a checkerboard. No single pixels are left over.
 - **One light.** It comes from the sun or the moon, and moves with them.
 - **An outline** in ink around characters, and none around the landscape.
+- **Nothing made by humans**, unless it is what the picture is about, such as the bottle on the
+  beach or the bulb of an idea. What Pyro uses is stone, twig, amber, shell, or feather. Words and
+  screens belong to the page.
+- **One idea for each picture**, in front of a calm background.
 
 `site-web/src/world/` has the tools for shapes, colors, and the drawings themselves, `site-web/src/world/scenes/` the
 small scenes beside the values, and `site-web/src/story/` what grows in the story.

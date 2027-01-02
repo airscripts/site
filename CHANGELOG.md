@@ -6,6 +6,23 @@ All notable changes to the site are documented here using
 
 ## [Unreleased]
 
+## [2.6.0] - 2027-01-02
+
+### Changed
+
+- The drawings belong to the world of Pyro: signs in a stone, an idea to share, rocks that stand calmly, a basket of twigs, and a way across a river for the work.
+- The services have signs of stone, amber, and shell.
+- The titles of cards and lists on the pages are in the pixel font, like the large ones.
+- Labels, buttons, and dates are in JetBrains Mono, which is narrower and as tall as the text beside it.
+
+### Fixed
+
+- In the game the legs of Pyro never stand still while it grows or a power changes how it looks, and the new look
+  shows soon on slow phones, too.
+- No strip of grass runs through the earth that Pyro throws up while it digs.
+- The gamepad in the menu is no longer cut off at its sides.
+- A long riddle in the terminal fits above the keyboard of a phone that lies on its side.
+
 ## [2.5.0] - 2027-01-01
 
 ### Added

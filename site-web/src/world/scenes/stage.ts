@@ -11,12 +11,6 @@ export interface Stage {
   time: number;
 }
 
-/** Lit edge, base, shade, and outline. */
-export type Material = readonly [lit: string, base: string, shade: string, line: string];
-
-export const VIOLET: Material = ["#8353c6", "#5f36a4", "#452585", "#1c0c42"];
-export const GOLD: Material = ["#ffe57e", "#ffc93c", "#f7952f", "#47134f"];
-
 /** Draws small PICTURE rows, in which each letter stands for one of COLORS. */
 export function drawPicture(
   { context }: View,
@@ -42,34 +36,6 @@ export function drawPicture(
       );
     });
   });
-}
-
-/** A box with a lit top, a shaded side, and an outline. */
-export function drawBox(
-  { context }: View,
-  left: number,
-  top: number,
-  wide: number,
-  high: number,
-  [lit, base, shade, line]: Material,
-) {
-  const x = Math.round(left);
-  const y = Math.round(top);
-  const width = Math.round(wide);
-  const height = Math.round(high);
-  const side = Math.ceil(width * 0.22);
-  const foot = Math.ceil(height * 0.2);
-
-  context.fillStyle = line;
-  context.fillRect(x - 1, y, width + 2, height);
-  context.fillRect(x, y - 1, width, height + 2);
-  context.fillStyle = base;
-  context.fillRect(x, y, width, height);
-  context.fillStyle = shade;
-  context.fillRect(x + width - side, y, side, height);
-  context.fillRect(x, y + height - foot, width, foot);
-  context.fillStyle = lit;
-  context.fillRect(x, y, width, Math.max(1, Math.round(height * 0.12)));
 }
 
 /** Turf without the depth of the meadow, for small pictures. */

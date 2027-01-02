@@ -8,7 +8,8 @@ test("the story leads to the page about me, and that page back to the story", as
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hey there!");
 
   await page.getByRole("link", { name: "Hatch My Story" }).click();
-  await expect(page).toHaveURL(/\/story\/$/);
+  // The story notes the chapter in the address, which may be the first one by now.
+  await expect(page).toHaveURL(/\/story\/(#chapter-1)?$/);
 });
 
 test("the land of the page about me reaches the footer on every screen", async ({ page }) => {

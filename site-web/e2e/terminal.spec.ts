@@ -125,7 +125,12 @@ test("a riddle leads to a secret, and a hint to the riddle", async ({ page }) =>
   ).toBeVisible();
 });
 
-test("an answer can be read above the keyboard of a small phone", async ({ page }) => {
+test("the longest riddle can be read above the keyboard of a small phone", async ({ page }) => {
+  // The game starts with the last riddle of its pack, which is the longest.
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+
   for (const [width, height] of [
     [320, 315],
     [844, 190],

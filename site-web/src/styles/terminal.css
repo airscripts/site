@@ -43,9 +43,11 @@
   }
 }
 
+/* Joined signs, such as two hyphens drawn as one dash, cannot be read as what to type. */
 .ask {
   color: var(--row);
-  font: 700 1rem/1.45 var(--font-mono);
+  font: 700 1.0625rem/1.45 var(--font-mono);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 
@@ -71,7 +73,7 @@
   gap: 1.25rem;
   padding-block: 0.5rem;
   color: var(--row);
-  font: 700 1rem/1.4 var(--font-mono);
+  font: 700 1.0625rem/1.4 var(--font-mono);
 }
 
 @media (forced-colors: active) {
@@ -124,7 +126,8 @@
 
 .row b {
   color: var(--row);
-  font: 700 1rem/1.4 var(--font-mono);
+  font: 700 1.0625rem/1.4 var(--font-mono);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 
@@ -137,7 +140,7 @@
 
 .row small {
   color: var(--aside);
-  font: 700 0.8125rem/1.5 var(--font-mono);
+  font: 700 0.875rem/1.5 var(--font-mono);
 }
 
 .row .lead {
@@ -334,7 +337,7 @@ button.row:hover {
   border: var(--pixel) solid var(--rule);
   background: none;
   color: var(--row);
-  font: 0.875rem/1 var(--font-mono);
+  font: 0.9375rem/1 var(--font-mono);
 }
 
 .suggestions button:hover {
@@ -358,7 +361,7 @@ button.row:hover {
 
 .dock form > span {
   color: var(--row);
-  font: 700 1.0625rem/1 var(--font-mono);
+  font: 700 1.125rem/1 var(--font-mono);
 }
 
 .dock input {
@@ -369,7 +372,8 @@ button.row:hover {
   background: none;
   caret-color: var(--hot);
   color: var(--text);
-  font: 1rem/1 var(--font-mono);
+  font: 1.0625rem/1 var(--font-mono);
+  font-variant-ligatures: none;
 }
 
 /* The frame around the field shows the focus. */
@@ -426,7 +430,7 @@ button.row:hover {
 /* How many of the hidden commands somebody has seen. */
 .found {
   color: var(--row);
-  font: 700 0.8125rem/1.55 var(--font-mono);
+  font: 700 0.875rem/1.55 var(--font-mono);
 }
 
 /* A phone on its side with its keyboard open: only the answer and the field have room. */
@@ -437,5 +441,11 @@ button.row:hover {
 
   .dock form {
     margin-top: 0.75rem;
+  }
+
+  /* Height is scarce here, so lines may be long. */
+  .talk,
+  .reply p {
+    max-width: none;
   }
 }

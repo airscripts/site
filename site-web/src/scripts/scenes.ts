@@ -1,10 +1,10 @@
 import { drawBeyond } from "../world/scenes/beyond";
 import { Ending } from "../world/scenes/ending";
+import { drawCrossing } from "../world/scenes/crossing";
 import { drawChase } from "../world/scenes/chase";
 import { drawShared } from "../world/scenes/shared";
 import { drawSimple } from "../world/scenes/simple";
 import { Meadow, SmallSky, type Stage } from "../world/scenes/stage";
-import { drawLaunch } from "../world/scenes/launch";
 import { drawUseful } from "../world/scenes/useful";
 import { drawWander } from "../world/scenes/wander";
 import { paintSign, type Sign } from "../world/signs";
@@ -21,18 +21,18 @@ const SCENES: Record<
   simple: { draw: drawSimple, hasMeadow: true },
   beyond: { draw: drawBeyond },
   chase: { draw: drawChase, hasWords: true },
-  launch: { draw: drawLaunch, isBare: true },
+  crossing: { draw: drawCrossing, isBare: true },
   wander: { draw: drawWander, hasMeadow: true },
 };
 
 /** The moment at which a scene tells the most, for people who see one still picture. */
 const STILL: Record<string, number> = {
-  useful: 5.1,
+  useful: 5.05,
   shared: 3.2,
   simple: 7,
   beyond: 7.8,
   chase: 2.6,
-  launch: 5.9,
+  crossing: 6,
   wander: 6,
 };
 

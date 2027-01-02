@@ -1,145 +1,130 @@
 import { clamp } from "../math";
-import { YELLOW } from "../palette";
 import { drawRaptor } from "../raptor";
-import {
-  drawBox,
-  drawPicture,
-  GOLD,
-  type Material,
-  type Stage,
-  VIOLET,
-  within,
-  YOUNG,
-} from "./stage";
+import { oval, rounded, tube } from "../shapes";
+import { CENTER, FEET, PaintedSprites, type SpritePart } from "../sprite";
+import { drawPicture, type Stage, within, YOUNG } from "./stage";
 
-const CREAM: Material = ["#ffffff", "#ffe6df", "#eebccb", "#47134f"];
-const RUNNER = ["...aa", "..aaa", "aaa..", ".aa..", ".a.a."];
+const X = CENTER;
+const Y = FEET;
 
-/** The lines of the program, as parts of the width of the screen. */
-const LINES = [0.5, 0.72, 0.38, 0.6, 0.8];
-const LINE_COLORS = [YELLOW, "#ff85b7", "#b99bff"];
+/** A tall stone with a smooth face to write on, moss on its shoulder, and grass at its foot. */
+const STONE: readonly SpritePart[] = [
+  {
+    material: "stone",
+    group: "stone",
+    shape: rounded([
+      [X - 21, Y - 1],
+      [X - 24, Y - 20],
+      [X - 21, Y - 36],
+      [X - 9, Y - 43],
+      [X + 9, Y - 43],
+      [X + 21, Y - 36],
+      [X + 24, Y - 18],
+      [X + 20, Y - 1],
+    ]),
+  },
+  {
+    material: "wing",
+    group: "stone",
+    within: true,
+    shape: rounded([
+      [X - 16, Y - 8],
+      [X - 18, Y - 22],
+      [X - 15, Y - 34],
+      [X + 1, Y - 37],
+      [X + 15, Y - 34],
+      [X + 17, Y - 20],
+      [X + 15, Y - 8],
+      [X, Y - 7],
+    ]),
+  },
+  { material: "leaf", group: "stone", within: true, shape: oval(X - 17, Y - 40, 11, 5) },
+  { material: "leaf", group: "stone", within: true, shape: oval(X + 23, Y - 6, 5, 7) },
+  {
+    material: "dark",
+    group: "stone",
+    within: true,
+    shape: tube([
+      [X + 21, Y - 34, 0.5],
+      [X + 18, Y - 29, 0.6],
+      [X + 20, Y - 24, 0.4],
+    ]),
+  },
+];
+
+/** What Pyro scratches: a prompt, which turns into a smile once it works. */
+const PROMPT = ["a......", ".a.....", "..a....", ".a.....", "a...bbb"];
+const COLORS = { a: "#ffd447", b: "#ff85b7" };
+
+const SMILE = ["a.....a", "a.....a", ".......", "a.....a", ".a...a.", "..aaa.."];
 
 const LENGTH = 9;
-const TYPED = 3.6;
-const BUILT = 4.2;
+const FADES = 8.5;
+const WRITTEN = 3.8;
+const WORKS = 4.3;
 
-/** How many hurdles come in a second. */
-const PACE = 1.15;
+/** How fast the small one hops, and when it is back on the stone after the last of its hops. */
+const HOPS = 4.2;
+const LANDS = WORKS + (5 * Math.PI) / HOPS;
 
-interface Screen {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+const sprites = new PaintedSprites();
 
-/** Useful And Fun: Pyro writes a program, it becomes a small game, and Pyro plays along. */
+/** Happiness Through Code: Pyro scratches a prompt into a stone, it turns into a smile, and a small one
+ * hops for joy. */
 export function drawUseful({ view, scale, time }: Stage) {
   const { context, width, ground, night } = view;
   const now = time % LENGTH;
-  const isTyping = now < TYPED;
-  const isPlaying = within(now, BUILT, 8.6);
-  const beat = ((now - BUILT) * PACE) % 1;
-  const hop = isPlaying ? Math.sin(clamp(beat * 1.7) * Math.PI) : 0;
+  const isWriting = now < WRITTEN;
+  const isHappy = within(now, WORKS, LANDS);
+  const hop = isHappy ? Math.abs(Math.sin((now - WORKS) * HOPS)) : 0;
+  const x = Math.round(width * 0.7);
+  const size = Math.max(2, Math.round(scale * 3.4));
 
-  const wide = Math.round(scale * 46);
-  const high = Math.round(scale * 34);
-  const x = Math.round(width * 0.75 - wide / 2);
-  const y = Math.round(ground - scale * 11 - high);
+  sprites.draw(context, STONE, x, ground + 3, scale, night);
 
-  drawBox(view, x + wide * 0.36, y + high, wide * 0.28, scale * 7, VIOLET);
-  drawBox(view, x + wide * 0.12, ground - scale * 4, wide * 0.76, scale * 4, GOLD);
-  drawBox(view, x, y, wide, high, CREAM);
+  const isDone = now >= WORKS;
+  const picture = isDone ? SMILE : PROMPT;
+  // The smile goes row by row, and leaves the stone empty for the next prompt.
+  const written = isDone ? 1 - (now - FADES) / (LENGTH - FADES) : now / WRITTEN;
+  const rows = picture.map((row, index) => {
+    const part = clamp(written * picture.length - index);
 
-  const edge = Math.max(2, Math.round(scale * 2.4));
+    return row.slice(0, Math.ceil(row.length * part));
+  });
 
-  const screen: Screen = {
-    x: x + edge,
-    y: y + edge,
-    width: wide - edge * 2,
-    height: high - edge * 2,
-  };
+  const top = ground - 22 * scale - (picture.length / 2) * size;
 
-  context.fillStyle = "#1d1238";
-  context.fillRect(screen.x, screen.y, screen.width, screen.height);
+  drawPicture(view, rows, x - 3.5 * size, top, size, COLORS);
 
-  if (isTyping) drawProgram(view.context, screen, now);
-  else if (now < BUILT) drawProgress(view.context, screen, (now - TYPED) / (BUILT - TYPED));
-  else drawGame(view, screen, now - BUILT, beat, hop);
-
-  const tapping = 0.16 + (Math.sin(time * 20) > 0 ? 0.06 : 0);
+  const scratch = isWriting ? Math.sin(time * 16) : 0;
 
   const pose = {
     ...YOUNG,
-    look: 0.55,
+    look: isWriting ? 0.6 : 0.4,
     sway: time * 2,
-    crouch: isTyping ? tapping : 0,
-    flap: hop * 0.6,
-    jaw: hop > 0.2 ? 0.55 : 0,
+    crouch: isWriting ? 0.1 + scratch * 0.04 : 0,
+    flap: isWriting ? 0.35 + scratch * 0.2 : isHappy ? 0.4 : 0,
+    jaw: isHappy ? 0.5 : 0,
     blink: time % 3.1 < 0.12,
   };
 
-  const feet = ground + 1 - hop * scale * 9;
+  drawRaptor(context, Math.round(width * 0.27), ground + 1, scale, pose, { night });
 
-  drawRaptor(context, Math.round(width * 0.27), feet, scale, pose, { night });
-}
+  const small = {
+    age: 0,
+    stride: 0,
+    look: -0.3,
+    sway: time * 2.6,
+    flap: hop * 0.8,
+    jaw: hop > 0.3 ? 0.6 : 0,
+    blink: time % 2.7 < 0.12,
+  };
 
-function drawProgram(context: CanvasRenderingContext2D, screen: Screen, now: number) {
-  const row = Math.max(2, Math.round(screen.height / 6));
-  const written = (now / 3.4) * LINES.length;
+  // It sits on the stone, where it sees everything.
+  const feet = ground - 40 * scale - hop * 8 * scale;
 
-  LINES.forEach((wide, index) => {
-    const part = clamp(written - index);
-
-    if (part <= 0) return;
-
-    const x = screen.x + 2 + (index % 3) * 2;
-    const y = screen.y + 2 + index * row;
-    const length = Math.round(wide * (screen.width - 8) * part);
-
-    context.fillStyle = LINE_COLORS[index % LINE_COLORS.length]!;
-    context.fillRect(x, y, length, Math.max(1, row - 2));
-
-    if (part < 1 && now % 0.3 < 0.16) {
-      context.fillStyle = "#ffffff";
-      context.fillRect(x + length + 1, y, 2, Math.max(1, row - 2));
-    }
+  drawRaptor(context, x + 2, feet, scale * 0.42, small, {
+    night,
+    flip: true,
   });
-}
-
-function drawProgress(context: CanvasRenderingContext2D, screen: Screen, done: number) {
-  const x = screen.x + screen.width * 0.15;
-  const y = screen.y + screen.height / 2 - 1;
-  const width = screen.width * 0.7;
-
-  context.fillStyle = "#3a2466";
-  context.fillRect(x, y, width, 3);
-  context.fillStyle = YELLOW;
-  context.fillRect(x, y, width * done, 3);
-}
-
-function drawGame(view: Stage["view"], screen: Screen, played: number, beat: number, hop: number) {
-  const { context } = view;
-  const floor = screen.y + screen.height - 3;
-  const last = screen.x + screen.width - 3;
-  const hurdle = screen.x + screen.width - ((beat + 0.08) % 1) * screen.width;
-  const points = Math.min(5, Math.floor(played * PACE) + 1);
-
-  context.fillStyle = "#ff85b7";
-  context.fillRect(screen.x, floor, screen.width, 3);
-  context.fillStyle = YELLOW;
-  context.fillRect(Math.round(clamp(hurdle, screen.x, last)), floor - 5, 4, 5);
-
-  drawPicture(
-    view,
-    RUNNER,
-    screen.x + screen.width * 0.4,
-    floor - 5 - hop * screen.height * 0.5,
-    1,
-    { a: "#ffffff" },
-  );
-
-  const score = Array.from({ length: points }, () => "*").join(".");
-
-  drawPicture(view, [score], screen.x + 3, screen.y + 3, 2, { "*": YELLOW });
 }
