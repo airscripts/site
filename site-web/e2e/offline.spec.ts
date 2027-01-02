@@ -17,7 +17,7 @@ test("every page opens without a connection", async ({ page, context }) => {
   await visit(page);
   await context.setOffline(true);
 
-  for (const path of ["/", "/story/", "/terminal/", "/game/"]) {
+  for (const path of ["/", "/about/", "/story/", "/terminal/", "/game/"]) {
     const errors: string[] = [];
 
     page.on("pageerror", ({ message }) => errors.push(message));

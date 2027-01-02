@@ -576,6 +576,12 @@ canvas {
   translate: 0 -4px;
 }
 
+@media (hover: none) {
+  .menu a:active {
+    translate: 0 2px;
+  }
+}
+
 @media (min-width: 36em) {
   .menu ul {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1273,6 +1279,18 @@ canvas {
 .direct a:hover {
   background: var(--ink);
   color: #ffffff;
+}
+
+/* A touch presses things down, in place of the colored box that browsers lay over them. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A mouse needs none of that, and a thing that moves from under it would lose the click. */
+@media (hover: none) {
+  :where(a, button, summary, label):active {
+    translate: 0 2px;
+  }
 }
 
 /* Used by more than one page. */

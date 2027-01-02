@@ -43,7 +43,7 @@ function cutOff(page: Page): Promise<string[]> {
   });
 }
 
-for (const path of ["/", "/story/", "/terminal/", "/game/"]) {
+for (const path of ["/", "/about/", "/story/", "/terminal/", "/game/"]) {
   test(`${path} cuts no word off with text at 200 percent`, async ({ page }) => {
     await page.goto(path);
 

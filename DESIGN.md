@@ -78,6 +78,7 @@ small scenes beside the values, and `site-web/src/story/` what grows in the stor
 
 ## Motion
 
+- What a finger touches goes down two pixels, in place of the colored box that browsers lay over it.
 - Motion shows a change or gives life, and never blocks a click.
 - What is below the screen fades in once somebody scrolls to it. Without scripts it simply stands there.
 - The sun and the moon trade places over the landscape. On the rest of the site the theme changes at

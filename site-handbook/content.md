@@ -6,6 +6,7 @@ terminal, and in `llms.txt`.
 | To Change | Edit |
 | --- | --- |
 | The greeting, the summary, titles of the first page | `site.ts` |
+| The page about me | `about.ts` |
 | What I care about | `values.ts` |
 | Projects, at most five on the home page | `projects.ts` |
 | Work and services | `work.ts`, `services.ts` |

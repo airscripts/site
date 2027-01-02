@@ -1,0 +1,56 @@
+---
+import "../styles/about.css";
+
+import SiteFooter from "../components/SiteFooter.astro";
+import { about } from "../data/about";
+import { site } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="About" picture="about" description={about[0]}>
+  <section class="band first about">
+    <div class="wrap">
+      <div class="meet">
+        <img
+          src="/images/portrait.png"
+          alt="Francesco, drawn in the colors of dawn"
+          width="320"
+          height="320"
+        />
+
+        <div>
+          <h1>
+            <span class="big">{site.greeting}</span>
+            <span class="sub">I'm Francesco, known as Airscript on the web.</span>
+          </h1>
+
+          {about.map((text) => (
+            <p>{text}</p>
+          ))}
+
+          <p class="actions">
+            <a class="button" href="/#contact">
+              Write To Me
+            </a>
+
+            <a class="button plain" href="/story/">
+              Hatch My Story
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="scene ending" aria-hidden="true">
+      <canvas data-scene="wander"></canvas>
+    </div>
+  </section>
+
+  <script>
+    import { startScenes } from "../scripts/scenes";
+
+    startScenes(document.querySelector("main")!);
+  </script>
+
+  <SiteFooter slot="footer" />
+</Base>

@@ -11,7 +11,7 @@ const pages = readdirSync("dist", { recursive: true, encoding: "utf8" }).filter(
 });
 
 test("keeps the addresses that the old site had", () => {
-  expect(read("_redirects")).toContain("/about/ /story/ 301");
+  expect(existsSync("dist/about/index.html")).toBe(true);
   expect(existsSync("dist/images/avatar.webp")).toBe(true);
   expect(read("_redirects")).toContain("/images/logo-open-graph.png /images/share/home.png 301");
 });
@@ -136,7 +136,7 @@ test("a shared link shows a title, a text, and a picture of the size it promises
 test("search engines and assistants find every page, and who this is", () => {
   expect(read("robots.txt")).toContain("Sitemap: https://www.airscript.it/sitemap-index.xml");
 
-  for (const path of ["", "story/", "game/", "terminal/"]) {
+  for (const path of ["", "about/", "story/", "game/", "terminal/"]) {
     const address = `https://www.airscript.it/${path}`;
 
     expect(read("sitemap-0.xml")).toContain(`<loc>${address}</loc>`);
@@ -163,6 +163,7 @@ test("search engines and assistants find every page, and who this is", () => {
 test("every page has a title of its own and a picture for shared links", () => {
   const pages = {
     "index.html": ["Airscript: CTO and AI Engineer", "home"],
+    "about/index.html": ["Airscript | About", "about"],
     "story/index.html": ["Airscript | Story", "story"],
     "terminal/index.html": ["Airscript | Terminal", "terminal"],
     "game/index.html": ["Airscript | Pyro Run", "game"],

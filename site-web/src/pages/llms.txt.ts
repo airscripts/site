@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 
+import { about } from "../data/about";
 import { questions } from "../data/faq";
 import { links } from "../data/links";
 import { projects } from "../data/projects";
@@ -25,6 +26,7 @@ export const GET: APIRoute = ({ site: home }) => {
 
   const pages = [
     { name: "Home", url: at("/"), text: "Who I am, my projects, my work, and my latest posts." },
+    { name: "About Me", url: at("/about/"), text: "Who I am, in a minute." },
     { name: "My Story", url: at("/story/"), text: "From an egg to today, in eleven chapters." },
     { name: "Pyro Run", url: at("/game/"), text: site.game },
     { name: "Terminal", url: at("/terminal/"), text: "The same answers, as a conversation." },
@@ -33,6 +35,8 @@ export const GET: APIRoute = ({ site: home }) => {
   const parts = [
     `# ${site.title}`,
     `> ${site.summary}`,
+    "## About Me",
+    about.join(" "),
     "## Pages",
     list(pages),
     "## Projects",

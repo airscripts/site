@@ -22,6 +22,12 @@ const PICTURES = [
     text: "I'm Francesco known as Airscript.",
   },
   {
+    file: share("about"),
+    path: "/story/#chapter-8",
+    title: "About Me",
+    text: "CTO, AI Engineer, dinosaurs.",
+  },
+  {
     file: share("story"),
     path: "/story/#chapter-11",
     title: "My Story",
