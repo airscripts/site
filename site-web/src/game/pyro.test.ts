@@ -20,7 +20,7 @@ const FRAME = 1 / 30;
 /** Longer than this nobody takes for one step. */
 const STILL = 0.25;
 
-/** Longer than this nobody should see another body than the one that gets hit. */
+/** Longer than this nobody should wait for the shell that already protects Pyro. */
 const LATE = 1;
 
 /** The seconds that an old phone needs for each picture. */

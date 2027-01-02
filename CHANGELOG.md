@@ -18,7 +18,7 @@ All notable changes to the site are documented here using
 ### Fixed
 
 - In the game the legs of Pyro never stand still while it grows or a power changes how it looks, and the new look
-  shows within a second on slow phones, too.
+  shows soon on slow phones, too.
 - No strip of grass runs through the earth that Pyro throws up while it digs.
 - The gamepad in the menu is no longer cut off at its sides.
 - A long riddle in the terminal fits above the keyboard of a phone that lies on its side.
